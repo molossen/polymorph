@@ -406,7 +406,9 @@ public sealed partial class EditorApp
             bool keep = o.Id == cur || Selected.Contains(o.Id);
             if (!keep && entOf.TryGetValue(o.Id, out var de))
             {
-                float lod = MathF.Max(de.Ent.LodDist, 30) * 1.15f;
+                // a map opened for editing is hidden from the game's view: its objects are drawn from further away
+                bool editing = mapPinned.Contains(de.Doc.Name) || de.Doc.Name == mapActive;
+                float lod = editing ? MathF.Max(de.Ent.LodDist, 150) * 1.5f : MathF.Max(de.Ent.LodDist, 30) * 1.15f;
                 if (Vector3.DistanceSquared(o.Position, eye) > lod * lod) { mapCulled.Add(o.Id); continue; }
             }
             if (!keep && vr > 0 && o.Mesh != null && o.Mesh.Verts.Count > 0)
@@ -584,6 +586,14 @@ public sealed partial class EditorApp
                 if (o.Id < 0 && (FarSteppedAside(o, eye) || !FarLodVisible(o, eye))) continue; // far model not shown at this distance
                 s.Priority = MathF.Min(s.Priority, Vector3.DistanceSquared(o.Position, eye) / 100f); // like the world's: distance over size (about 10 m)
             }
+            // a map opened by hand (or the active one) loads all its models, even those culled from far: it is being edited
+            if (mapPinned.Count > 0 || mapActive != null)
+                foreach (var o in Scene.Objects)
+                {
+                    if (o.InstanceKey == null || !mapSlotOf.TryGetValue(o.InstanceKey, out var s) || s.State != 0) continue;
+                    if (!entOf.TryGetValue(o.Id, out var de) || !(mapPinned.Contains(de.Doc.Name) || de.Doc.Name == mapActive)) continue;
+                    s.Priority = MathF.Min(s.Priority, Vector3.DistanceSquared(o.Position, eye) / 100f);
+                }
             WorldPriorities(eye);
             archQueue.Clear(); archQueue.AddRange(archSlots.Values.Where(s => s.State == 0 && s.Priority < float.MaxValue).OrderBy(s => s.Priority));
             archQueuePos = 0;

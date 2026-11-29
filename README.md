@@ -7,7 +7,7 @@
   &nbsp;·&nbsp;
   <a href="https://molossen.github.io/polymorph/">Website</a>
   &nbsp;·&nbsp;
-  <a href="https://molossen.github.io/polymorph/#tutorials">18 video tutorials</a>
+  <a href="https://molossen.github.io/polymorph/#tutorials">Tutorials</a>
   &nbsp;·&nbsp;
   <a href="CHANGELOG.md">Changelog</a>
   &nbsp;·&nbsp;
@@ -22,112 +22,56 @@
 
 # Polymorph
 
-**The 3D editor made for GTA V and FiveM creators.** Model a prop, build an MLO interior or edit the real map,
-then export a FiveM resource that is ready to `ensure` — in one free program, without the usual chain of
-3ds Max + GIMS, Blender + Sollumz and CodeWalker.
-
-- **Modelling you already know** — the modifier stack and the snaps of 3ds Max, the speed and shortcuts of Blender.
-- **GTA built in** — the game's shaders, `.ydr .yft .ybn .ytyp .ymap` in and out, a checker that fixes what would crash in game.
-- **The whole map in the viewport** — like CodeWalker, with real models streaming around the camera, and every modelling tool working on it.
-- **Free forever**, for personal and commercial work. What you make is yours.
-
-## What's new
-
-- **2.1.0 — Map engine**: the game's map drawn by a new engine (the city sharp at once, 60 frames a second while flying), click any map model to edit it, much lighter memory, collision files imported as groups with their RoomID.
-- **2.0.1 — Model on the map**: Add this model to my project button, all modeling tabs and 4-layer paint in MAP mode, windows lit only at night, twice as smooth in the city, sun rays, optional Molo look.
-- **2.0.0 — Play mode and the real sea**: walk on your map at eye height (jump, swim), the game's open sea with waves and foam, pools and rivers filled, smooth streaming (no holes while the city loads), File > Import map folder for a whole FiveM resource.
-- **1.9.0 — New MAP mode**: the whole game map at once with its levels of detail (about 800,000 objects, 60 FPS), a click opens any object's .ymap for editing; new lighting of the hour, HDR image (glow, ambient occlusion), sky worked out from the air, clouds in volume with weather presets, sun shadows up to 800 m, the game's water (waves, foam, reflections), city lights at night, PXM relief.
-- **1.8.9 — My own shortcuts**: give any command your own key (Preferences > Keymap, or right-click it in the search), replace or free the keymap's keys, export / import your keymap as a .json to share it. **Ctrl+X** cuts objects.
-- **1.8.8 — Copy / paste objects**: Ctrl+C / Ctrl+V, Ctrl+Shift+V at the 3D cursor; copy a game prop in MAP mode and paste it in MODEL mode as a plain editable model.
-- **1.8.7 — Terrain painting**: F frames the view on the object while painting the 4 terrain layers.
-- **1.8.6 — Very big scenes**: Delete and Ctrl+Z quick again on millions of faces / tens of thousands of objects (3.4 s → 0.1 s), much less memory for the undo history.
-- **1.8.5 — View radius in MODEL mode**: only the objects near the camera are drawn and picked; the **None** button hides the whole game map in MAP mode.
-- **1.8.4 — MAP mode view radius** for big custom maps.
-- **1.8.3 — Fixes**: Asset Browser pictures (no more white items, Refresh works, faster), the gizmo stays on the model even with a far-away pivot, updates install over a running copy.
-- **1.8.2 — Other monitors**: floating panels (Asset Browser, Material Editor...) can be dragged out of the window, onto another screen.
-- **1.8.1 — MAP mode Save and Undo**: Save / Save As write your map work to a .mmx, Ctrl+Z after deleting faces on the map; the Asset Browser docks at the bottom.
-- **1.8.0 — Ped Forge**: any character or animal becomes a FiveM ped.
-- **1.7.9 — FBX import**, no more 60k vertex warning.
-- **1.7.8 — Multi-selection X / Y / Z fields**, viewport [+] menu.
-- **1.7.5 – 1.7.7 — Scan to block-out**: Scan button in the toolbar, the AI sees the block-out clearly over the scan and goes on to a clean room.
-- **1.7.4 — Scan to block-out**: one button copies the prompt; your AI connected through MCP stands the scan up, scales it and models the room over it.
-- **1.7.2 — Bone animations**: keyed bones go to GTA as a .ycd clip the model plays by itself.
-- **1.7.1 — Skinned export**: a mesh with a Skin modifier goes to GTA as a skinned .ydr (skeleton + weights).
-- **1.7.0 — Tools**: Target Weld, FFD, ProOptimizer, easier UV selection, Rectangle / Circle / Arc + Lathe, bones + Skin + weight paint.
-- **1.6.5 — Start-up fix** for Windows in Chinese / Japanese / Korean.
-- **1.6.4 — Edge clicks**: edges running behind the camera inside a room can be clicked; the click stays on the mesh you edit.
-- **1.6.3 — Scale box**: drag a side, an edge or a corner of the box around the selection to scale it only that way.
-- **1.6.2 — QuickSlice**: cut a whole object along a line in two clicks; Wall Opening much faster on big rooms; edge clicks fixed in X-ray.
-- **1.6.1 — MLO fix**: exported interiors no longer crash the FiveM client.
-- **1.6.0 — Molo Paint upgrade**: 80 brush alphas and 80 reliefs (CC0), eyedropper, radial symmetry, scatter, new masks and filters.
-
-  | 80 alphas + scatter | Relief tab | Radial symmetry + eyedropper |
-  |---|---|---|
-  | [![alphas](docs/media/paint16_alphas.gif)](docs/videos/24_paint_alphas.mp4) | [![relief](docs/media/paint16_relief.gif)](docs/videos/25_paint_relief.mp4) | [![radial](docs/media/paint16_radial.gif)](docs/videos/26_paint_radial_eyedropper.mp4) |
-
-- **1.5.3 — Line tool, round corners and profile sweep**: fillet / chamfer the corners, sweep a moulding section you drew.
-- **1.5.2 — Line tool**: click points snapped on vertices, edges and faces, then turn the line into a door frame casing, a beam, a pipe or an extrusion.
-- **1.5.0 — Node materials** in Molo Paint: noise, voronoi, bricks, warp, ramps and mixes wired in a node graph.
-- **1.4.x — Molo Paint** procedural textures, 14 blend modes, filters, picked-parts mask, drips brush; GIMS-style model export.
-- **1.4.0 — Gaussian splat scans** as modelling references, and a **path-traced photo render** (F12).
-
-Every version: [CHANGELOG.md](CHANGELOG.md).
-
-## See it
+**The 3D editor made for GTA V and FiveM.** Model a prop, build an MLO interior or edit the game's map, then export a
+FiveM resource ready to `ensure`, in one free program.
 
 | | |
 |---|---|
-| ![MAP mode](docs/img/map.jpg) **MAP mode** — the whole GTA V map, HD models around the camera | ![Edit the map](docs/img/mapedit.jpg) **Edit the map** — game models become your own copy, in place |
-| ![MLO Room Builder](docs/img/mlo.jpg) **MLO Room Builder** — draw the plan, closed rooms, portals and door frames follow | ![Paint](docs/img/paint.jpg) **Sculpt & Paint** — smart materials, wear and dust, export to GTA textures |
-| ![Wall Opening](docs/img/wop.jpg) **Wall Opening** — trace a door or a window on any wall, no boolean | ![Vehicle Forge](docs/img/vehicle.jpg) **Vehicle Forge** — any car model becomes a FiveM vehicle |
+| ![MAP mode](docs/img/map.jpg) **The whole map** drawn like the game, every model clickable and editable | ![MLO Room Builder](docs/img/mlo.jpg) **MLO interiors** from a floor plan: closed rooms, portals, doors |
+| ![Modelling](docs/img/mapedit.jpg) **Modelling** with a modifier stack, snaps and Edit Poly | ![Paint](docs/img/paint.jpg) **Paint and GTA textures**: layers, smart materials, export to DDS |
 
-## Learn it — 18 short videos
+## Workflows
 
-Recorded in the app itself, real clicks and keys. Watch the tour, then go part by part.
+Each one from start to finish, in the app as it is today.
 
-| Part | Videos |
-|---|---|
-| **1 · Discover** | [01 The tour](https://molossen.github.io/polymorph/tuto/01_the_tour.mp4) — the best of 3ds Max, Blender and the GTA V tools in one app |
-| **2 · The basics** | [02 Navigation](https://molossen.github.io/polymorph/tuto/02_navigation.mp4) · [03 Modeling](https://molossen.github.io/polymorph/tuto/03_modeling.mp4) · [04 Snaps](https://molossen.github.io/polymorph/tuto/04_snaps.mp4) · [05 Edit mode tricks](https://molossen.github.io/polymorph/tuto/05_edit_mode_tricks.mp4) |
-| **3 · Shape faster** | [06 Boolean](https://molossen.github.io/polymorph/tuto/06_boolean.mp4) · [07 Wall Opening](https://molossen.github.io/polymorph/tuto/07_wall_opening.mp4) · [08 Modifiers](https://molossen.github.io/polymorph/tuto/08_modifiers.mp4) |
-| **4 · Surface** | [09 Materials & UVs](https://molossen.github.io/polymorph/tuto/09_materials_uvs.mp4) · [10 Sculpt & Paint](https://molossen.github.io/polymorph/tuto/10_sculpt_paint.mp4) · [11 Animation](https://molossen.github.io/polymorph/tuto/11_animation.mp4) |
-| **5 · GTA V & FiveM** | [12 GTA lights](https://molossen.github.io/polymorph/tuto/12_gta_lights.mp4) · [13 MLO Room Builder](https://molossen.github.io/polymorph/tuto/13_mlo_room_builder.mp4) · [14 MAP mode](https://molossen.github.io/polymorph/tuto/14_map_mode.mp4) · [15 Modeling on the map](https://molossen.github.io/polymorph/tuto/15_modeling_on_the_map.mp4) · [16 Weapon Forge](https://molossen.github.io/polymorph/tuto/16_weapon_forge.mp4) · [17 Vehicle Forge](https://molossen.github.io/polymorph/tuto/17_vehicle_forge.mp4) · [18 The GTA panel](https://molossen.github.io/polymorph/tuto/18_the_gta_panel.mp4) |
+### 1 · A model in the game
+1. **MODEL** tab. Build it (Create menu) or bring it in: *File > Import model* (`.fbx .obj .glb .ydr .yft`...).
+2. Give it GTA materials in the **Material Editor** (shader, textures).
+3. Open the **GTA panel** (`F10`) and run the **checker**: its one-click fixes take care of what would break in game.
+4. **Export resource**: a name, an output folder, the position where it goes (paste a `vector3` from FiveM), **EXPORT**.
+5. Put the folder in your server's `resources`, add `ensure <name>` to `server.cfg` (or click **SEND TO MY FIVEM SERVER**).
 
-All of them, with chapters, on the [website](https://molossen.github.io/polymorph/#tutorials).
+### 2 · Edit the game's map
+1. **MAP** tab. The first time, show Polymorph your GTA V folder (*GTA > Game files browser*).
+2. Click any model: its map opens for editing. Move, turn, delete it; add game props from **Place props**.
+3. **Layers**: parked cars (car generators), occlusion and the navmesh around the camera. Click a car spot or an
+   occluder to edit it; **Box from selection** puts an occluder inside a building.
+4. **SAVE MAP RESOURCE** writes a FiveM resource with every changed `.ymap`.
+
+### 3 · An MLO interior
+1. *GTA > MLO Room Builder*: draw the rooms on the plan (or read them from a picture), add doors and windows.
+2. **BUILD IN THE SCENE**: closed rooms, portals between them, door frames, the shell in the limbo room.
+3. Finish the rooms like any model, then **Export resource** (workflow 1, step 4).
+
+### 4 · Characters and animations
+*GTA > Characters*: the game's 1,100 peds and animals, their outfits and the 20,000 animation dictionaries, played in
+a loop. One click copies the `TaskPlayAnim` line for your script.
+
+Video tutorials: on the [website](https://molossen.github.io/polymorph/#tutorials).
 
 ## What's inside
 
-**Modelling**
-- Edit Poly and Unwrap UVW as non-destructive modifiers, plus Array, Mirror, Solidify, Subdivision, Weld, Displace, Smooth…
-- Extrude, inset, bevel, chamfer, bridge, knife, loop cut, connect; booleans that leave clean topology.
-- **Wall Opening**: drag a rectangle on a wall, pull the sides, Enter. Rect, arch or round, any number of segments; stays editable.
-- Shift + move copies faces or pulls new faces out of edges; drop a vertex exactly on another one; material pipette.
-- Vertex, edge and face snaps with visible targets: corner on corner, face against face.
-- **Line tool**: draw a path point by point on the snaps, then make it a door frame casing, a beam, a pipe or an extrusion.
-- Game-style fly camera (right button + ZQSD / WASD) and a view cube you can drag.
-- **Ctrl+C / Ctrl+X / Ctrl+V** objects, also from the game map into your model.
-- **Your own shortcuts** for any command, with keymaps you can export and share; Standard (Blender-like) or Industry Compatible base keymap.
-- Panels you can take out onto other monitors; a view radius that keeps huge scenes smooth.
+- **Modelling**: Edit Poly and Unwrap UVW as modifiers, Array, Mirror, Solidify, Subdivision, booleans, Wall Opening,
+  Line tool, vertex / edge / face snaps, copy and paste between the model and the map, your own shortcuts.
+- **Surface**: GTA shaders, Smart UV, sculpt brushes, **Molo Paint** (layers, masks, smart materials, node materials),
+  bake, export to DDS / PNG / TGA, animation timeline written as a `.ycd`.
+- **GTA V and FiveM**: `.ydr .yft .ydd .ybn .ytyp .ymap` in and out, collisions with materials and RoomID, GTA lights,
+  MLO Room Builder, the checker, **Ped Forge**, **Weapon Forge**, **Vehicle Forge**.
+- **MAP mode**: the whole map with its levels of detail, water, sky, shadows and night lights; edit any map; car spots,
+  occlusion, navmesh; walk on it (**Play**); open a FiveM resource folder and edit it in place.
+- **Scripting**: Python inside the app (`import poly`), add-ons, and an MCP server so an AI assistant can drive it.
 
-**Surface**
-- GTA shaders, drag & drop materials, Smart UV, Lightmap Pack, Cube / Cylinder / Sphere / From View projections.
-- Sculpt brushes; **Molo Paint**: layers, masks, smart materials, procedural textures, node materials, drips, high-to-low bake, export to DDS / PNG / TGA.
-- Gaussian splat scans (.ply / .spz / .splat) as references, and a path-traced photo render (F12).
-- Animation timeline with auto key, texture scroll and camera keys, written as a GTA `.ycd`.
-
-**GTA V & FiveM**
-- Import and export `.ydr .yft .ydd .ybn .ytyp .ymap`; textures embedded or in a `.ytd`.
-- GTA checker with one-click fixes (shell in limbo, collision on the shell, vertex colours, sizes…).
-- **MLO Room Builder**: rooms, portals, doors, windows, frames, skirting and dirt, with live 3D.
-- **GTA lights**: point, spot and capsule with every game field, written the way Sollumz reads them.
-- **MAP mode**: the whole map with its levels of detail, real models loading around the camera; move, delete and place props,
-  edit game interiors, model right on the map, save everything as one FiveM resource.
-- **Ped Forge**: any character or animal becomes a FiveM ped.
-- **Weapon Forge** and **Vehicle Forge**: a game weapon or car lends its skeleton, your model is fitted on it, the metas are written.
-- One key (F10) exports a FiveM resource with its `fxmanifest.lua`; it can be sent to your test server and restarted.
-
-**Built to hold up** — every release runs hundreds of automatic tests (and every reported bug becomes one that replays the user's gestures), plus random "chaos" runs: thousands of modelling operations,
-GTA and `.glb` export round trips, and thousands of random clicks and keys in the real window.
+Every version and what changed: [CHANGELOG.md](CHANGELOG.md).
 
 ## Install
 
@@ -140,8 +84,6 @@ Prefer no installer? The same app as a zip on the [download page](https://moloss
 
 Needs Windows 10 / 11 64-bit and a DirectX 11 graphics card. For the game files, your own copy of GTA V:
 Polymorph reads your install and ships no game file.
-
-What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 
 ## Help & bugs
 

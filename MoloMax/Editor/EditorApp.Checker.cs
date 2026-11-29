@@ -25,7 +25,8 @@ public sealed partial class EditorApp
         if (ImGui.Button("Check again", new Vector2(100, 0))) RunGtaChecks();
         ImGui.SameLine();
         if (fixable == 0) ImGui.BeginDisabled();
-        if (ImGui.Button($"Fix all ({fixable})", new Vector2(120, 0)))
+        bool fixAllClicked = ImGui.Button($"Fix all ({fixable})", new Vector2(120, 0)); TutRect("chk:fixall");
+        if (fixAllClicked)
         {
             List<string> done = null;
             Do("GTA fix all", () => { done = GtaChecker.FixAll(Scene); foreach (var o in Scene.Objects) o.Touch(); });

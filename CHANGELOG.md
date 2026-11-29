@@ -6,6 +6,7 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 
 | Version | Highlights |
 |---|---|
+| [2.2.0](#220) | MAP layers: parked cars, occlusion and navmesh, edited and saved; Characters window (peds, animals, animations); workflow films |
 | [2.1.3](#213) | No more flickering far away: decals, night windows and props laid on other surfaces stay steady |
 | [2.1.2](#212) | A map resource opened in MAP mode shows its textures (no more white models); steadier clouds |
 | [2.1.1](#211) | Night: street lamps light the ground without blinding halos |
@@ -53,6 +54,23 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 | [1.0.0](#100) | First public release |
 
 ---
+
+## 2.2.0
+
+**The map's hidden layers, and the game's characters.**
+
+- **Car spots** (car generators): every parking spot around the camera shows as a blue frame. A click opens its map:
+  move and turn the spot, set the car model, pop group, colours, livery and flags, add or delete spots. Saved in the
+  map's `.ymap`.
+- **Occlusion**: the game's occluders (boxes and models) around the camera, in pink. A click opens their map: move,
+  resize, delete; **Box from selection** puts an occluder a little inside a building. A building removed without its
+  occluder leaves a hole in the city behind it: now you can see and fix it.
+- **Navmesh**: where peds walk, coloured by surface (pavement, road, ground, slopes, interiors, water). The game bakes
+  it from the collision; the layer shows where your changes stand on it.
+- **Characters** (*GTA > Characters*): the game's 1,100 peds and animals with their outfits, and the 20,000
+  animation dictionaries played in a loop. One click copies the `TaskPlayAnim` line for a script.
+- A game map opened for editing shows all its models at once, textured (no more white boxes until you fly close).
+- New README and website built around **workflows**, each with its film recorded in the app.
 
 ## 2.1.3
 

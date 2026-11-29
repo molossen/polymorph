@@ -110,12 +110,14 @@ public sealed partial class EditorApp
         ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.95f, 0.42f, 0.11f, 1)); ImGui.PushStyleColor(ImGuiCol.ButtonHovered, new Vector4(1f, 0.52f, 0.2f, 1)); ImGui.PushStyleColor(ImGuiCol.Text, new Vector4(1, 1, 1, 1));
         ImGui.BeginDisabled(meshes + drawables == 0 || exportTask is { IsCompleted: false });
         if (ImGui.Button(exportTask is { IsCompleted: false } ? "Exporting..." : "Export now", new Vector2(b3, 30))) { hubPage = HubPage.Export; StartExport(); }
+        TutRect("g:exportnow");
         ImGui.EndDisabled();
         ImGui.PopStyleColor(3);
         Theme.Tip("Writes the FiveM resource to " + Path.Combine(Scene.Gta.OutputFolder ?? "", Scene.Gta.ResourceName));
         ImGui.SameLine(0, 4);
         ImGui.BeginDisabled(hubIssues.Count == 0);
         if (ImGui.Button($"Fix all ({hubIssues.Count})", new Vector2(b3, 30))) { Do("Fix all", () => MoloMax.Core.Gta.Check.GtaChecker.FixAll(Scene)); hubIssuesTime = -10; }
+        TutRect("g:fixall");
         ImGui.EndDisabled();
         Theme.Tip("Vertex colours, names, normals: what the checker can fix by itself.");
         ImGui.SameLine(0, 4);
@@ -284,6 +286,7 @@ public sealed partial class EditorApp
             ImGui.PushStyleColor(ImGuiCol.ButtonHovered, HubAccent);
             ImGui.PushStyleColor(ImGuiCol.Text, new Vector4(0.08f, 0.07f, 0.05f, 1));
             if (ImGui.Button("EXPORT", new Vector2(-1, 38))) StartExport();
+            TutRect("g:EXPORT");
             ImGui.PopStyleColor(3);
             bool sending = sendTask is { IsCompleted: false };
             if (sending) ImGui.BeginDisabled();

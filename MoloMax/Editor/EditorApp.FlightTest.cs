@@ -585,4 +585,54 @@ public sealed partial class EditorApp
         charOpen = false;
         SetMapMode(false);
     }
+
+    // A game map opened for editing (a click with the map engine on): do its models show their textures?
+    IEnumerable<object> OpenMapTexDiag(string gtaFolder)
+    {
+        Fresh();
+        SetMapMode(true); ClearMapBuild();
+        if (game == null) { Settings.GtaFolder = gtaFolder; if (gameTask == null || gameTask.IsCompleted) StartGameLoad(gtaFolder); }
+        yield return Until(() => game != null || gameError != null, 400);
+        yield return Until(() => world != null, 600);
+        Settings.MapEngine = true;
+        var vp = Viewports[ActiveViewport]; Maximized = true; vp.Camera.Ortho = false; vp.Shading = MoloMax.Rendering.ShadingMode.Realistic; Hour = 14;
+        var cam = vp.Camera; cam.Yaw = 0.9f; cam.Pitch = 0.5f; cam.Distance = 55; cam.Target = new Vector3(1155, -640, 57);
+        yield return Until(() => MapEngineReady, 300);
+        IEnumerable<object> Wait(double sec) { var t = DateTime.Now; while ((DateTime.Now - t).TotalSeconds < sec) yield return Frames(1); }
+        foreach (var x in Wait(12)) yield return x;
+        yield return Shot("opentex_before");
+        MapEngineClick(vp, new Vector2(vp.X + vp.W / 2, vp.Y + vp.H / 2));
+        yield return Until(() => Selected.Count > 0, 60);
+        var doc = Current?.Folder;
+        Note($"opened: {doc} ({Current?.Name})");
+        foreach (var sec in new[] { 3, 15, 40 })
+        {
+            foreach (var x in Wait(sec == 3 ? 3 : sec == 15 ? 12 : 25)) yield return x;
+            var objs = Scene.Objects.Where(o => o.Folder == doc && o.Mesh != null && o.Mesh.Faces.Count > 0).ToList();
+            var mats = objs.SelectMany(o => o.Mesh.Faces.Select(f => f.MatId)).Distinct().Select(id => Scene.Material(id)).Where(m => m != null).ToList();
+            int with = 0, shown = 0; var bad = new List<string>();
+            foreach (var m in mats)
+            {
+                if (string.IsNullOrEmpty(m.DiffuseTexture)) { if (bad.Count < 12) bad.Add($"{m.Name}: NO diffuse ({m.Shader})"); continue; }
+                with++;
+                bool ok = renderer.Textures.Get(m.DiffuseTexture) != null;
+                if (ok) shown++; else if (bad.Count < 12) bad.Add($"{m.Name}: {m.DiffuseTexture} -> {(renderer.Textures.Resolve(m.DiffuseTexture) ?? "NOT FOUND")} ({m.Shader})");
+            }
+            int boxes = objs.Count(o => placeholderOf.ContainsKey(o.Mesh));
+            var slots = objs.Where(o => o.InstanceKey != null && mapSlotOf.ContainsKey(o.InstanceKey)).Select(o => mapSlotOf[o.InstanceKey]).Distinct().ToList();
+            Note($"   slots: {string.Join(", ", slots.GroupBy(x => x.State).Select(g => $"state {g.Key}: {g.Count()}"))}; in flight {archInFlight.Count} (running {archInFlight.Count(x => x.Task != null && !x.Task.IsCompleted)}), queue {archQueue.Count} at {archQueuePos}, loading {archLoading}; prio of waiting: {string.Join(" ", slots.Where(x => x.State == 0).Take(5).Select(x => x.Priority.ToString("0")))}; errors: {string.Join(" | ", slots.Where(x => x.Error != null).Take(4).Select(x => x.Name + ": " + x.Error))}");
+            Note($"after {sec} s: {objs.Count} objects ({boxes} still boxes), {mats.Count} materials, {with} with a diffuse, {shown} shown; pending {renderer.Textures.Pending}, let go {renderer.Textures.Trimmed}, card {renderer.Textures.GpuBytes / 1048576:N0} MB / budget {MapTextureBudget() / 1048576:N0} MB");
+            foreach (var b in bad) Note("   " + b);
+            var live = MapLive().Select(o => o.Id).ToHashSet();
+            foreach (var d in mapDocs.Values)
+            {
+                var all = Scene.Objects.Where(o => o.Folder == d.Name).ToList();
+                var bx = all.Where(o => o.Mesh != null && placeholderOf.ContainsKey(o.Mesh)).ToList();
+                Note($"   doc {d.Name}: {all.Count} objects, {all.Count(o => live.Contains(o.Id))} live, {bx.Count} boxes ({string.Join(", ", bx.Take(6).Select(o => o.Name + (live.Contains(o.Id) ? "*" : "")))}), pinned {mapPinned.Contains(d.Name)}");
+            }
+        }
+        Selected.Clear(); SelectionChanged();
+        yield return Shot("opentex_after");
+        SetMapMode(false);
+    }
 }
