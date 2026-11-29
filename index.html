@@ -126,7 +126,7 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
     <img src="lockup.png" alt="Polymorph">
     <nav aria-label="Sections">
       <a href="#features">Features</a>
-      <a href="#tutorials">Tutorials</a>
+      <a href="#workflows">Workflows</a>
       <a href="#scale">GTA scale</a>
       <a href="#download">Download</a>
     </nav>
@@ -141,17 +141,15 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
       <h1>Model it, paint it, <em>drop it in the city.</em></h1>
       <p class="lede">A free 3D modeller made for GTA V and FiveM. Build a building, unwrap it, dress it with the game's own shaders, then place it on the real map and export a working resource.</p>
       <div class="ctas">
-        <a class="btn primary" href="Polymorph-Setup-2.1.3.exe">Download for Windows (64 MB)</a>
+        <a class="btn primary" href="Polymorph-Setup-2.2.0.exe">Download for Windows (64 MB)</a>
         <a class="btn ghost" href="https://github.com/molossen/polymorph">Source on GitHub</a>
       </div>
-      <div class="meta"><span><b>v2.1.3</b> · Windows 10/11 x64</span><span>Free forever · personal &amp; commercial use</span><span>One-click installer, no admin rights · or the <a href="Polymorph-2.1.3-win-x64.zip" style="color:inherit">zip</a></span></div>
+      <div class="meta"><span><b>v2.2.0</b> · Windows 10/11 x64</span><span>Free forever · personal &amp; commercial use</span><span>One-click installer, no admin rights · or the <a href="Polymorph-2.2.0-win-x64.zip" style="color:inherit">zip</a></span></div>
       <figure class="shot" style="margin:8px 0 0">
         <div class="viewlabel"><span>[Perspective] [Realistic] · MAP</span><span>Little Seoul, Los Santos</span></div>
-        <video controls playsinline preload="none" poster="map.jpg">
-          <source src="trailer.mp4" type="video/mp4">
-        </video>
+        <a href="#workflows"><img src="map.jpg" alt="Polymorph's MAP mode: the game's city around your model" style="display:block;width:100%;height:auto"></a>
       </figure>
-      <p class="meta" style="margin:0">Trailer (1 min 39) · if it does not play here, <a href="https://github.com/molossen/polymorph/releases/latest">watch it on the release page</a>.</p>
+      <p class="meta" style="margin:0"><a href="#workflows" style="color:inherit">Watch the two workflows below</a>: a model from zero to the game, and editing the game's map.</p>
     </div>
   </div>
 
@@ -211,103 +209,70 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
         <div class="cell"><h4>Vehicle Forge</h4><p>Finds the four wheels, fits your car on a donor like <code>sultan2</code>, writes the .yft, handling and <code>/spawn</code>.</p></div>
         <div class="cell"><h4>Sculpt</h4><p>Draw, inflate, smooth, pinch and grab on any mesh, then clean it for the game.</p></div>
         <div class="cell"><h4>Game lights</h4><p>Point, spot and capsule lights with GTA's own values, Sollumz-compatible.</p></div>
-        <div class="cell"><h4>FiveM export</h4><p>One key (F10) writes .ydr, .ytd, .ybn and the fxmanifest, checked by loading them back.</p></div>
+        <div class="cell"><h4>FiveM export</h4><p>The GTA panel (F10) checks the scene, fixes it and writes .ydr, .ytd, .ybn, .ytyp, .ymap and the fxmanifest.</p></div>
         <div class="cell"><h4>Send to my server</h4><p>Push the resource straight to your test server and restart it.</p></div>
       </div>
     </div>
   </section>
 
-  <section id="v210" style="padding:72px 24px 0;max-width:1100px;margin:0 auto">
-    <p style="font-family:'IBM Plex Mono',monospace;color:#F26B1D;letter-spacing:.08em;font-size:13px;margin:0 0 10px">NEW · 2.1</p>
-    <h2 style="margin:0 0 16px">A new map engine: the whole city, sharp at once</h2>
-    <p style="color:#9AA3AE;line-height:1.6;margin:0 0 20px;max-width:760px">MAP mode now draws the game's map with an engine built for it: the city is sharp from the first second and a flight over Legion Square holds 60 frames a second. Click any model of the map and its map opens for editing. Long sessions use far less memory, collision files arrive as groups with their RoomID, and no white boxes show while a model is being read. 2.1.1: at night the street lamps light the ground softly, without blinding halos. 2.1.2: a map resource opened in MAP mode shows all its textures. 2.1.3: no more flickering far away - decals, night windows and props laid on other surfaces stay steady.</p>
-    <div style="display:flex;flex-wrap:wrap;gap:16px">
-      <img src="map-210-engine.jpg" alt="Polymorph 2.1.0: the hills of Tataviam drawn by the map engine" loading="lazy" style="flex:1;min-width:280px;max-width:100%;border-radius:14px">
-      <img src="map-211-night.jpg" alt="Polymorph 2.1.1: Legion Square at night, street lamps lighting the ground" loading="lazy" style="flex:1;min-width:280px;max-width:100%;border-radius:14px">
-    </div>
-  </section>
-
-  <section id="v201" style="padding:72px 24px 0;max-width:1100px;margin:0 auto">
-    <p style="font-family:'IBM Plex Mono',monospace;color:#F26B1D;letter-spacing:.08em;font-size:13px;margin:0 0 10px">2.0.1</p>
-    <h2 style="margin:0 0 16px">Model directly on the map</h2>
-    <p style="color:#9AA3AE;line-height:1.6;margin:0 0 20px;max-width:760px">Click any model of the game map, press <b>Add this model to my project</b> and you get your own copy, with every modeling tool of MODEL mode: modifiers, materials, paint, 4-layer terrain. Windows and neon light up only at night, the city streams twice as smoothly, and the sun now spills its rays between the palms and the buildings. An optional Molo look (black, orange, green) is in the View menu.</p>
-    <div style="display:flex;flex-wrap:wrap;gap:16px">
-      <img src="map-201-rays.jpg" alt="Polymorph 2.0.1: sun rays at Vespucci beach" loading="lazy" style="flex:1;min-width:280px;max-width:100%;border-radius:14px">
-    </div>
-  </section>
-
-  <section id="v200" style="padding:72px 24px 0;max-width:1100px;margin:0 auto">
-    <p style="font-family:'IBM Plex Mono',monospace;color:#F26B1D;letter-spacing:.08em;font-size:13px;margin:0 0 10px">2.0.0</p>
-    <h2 style="margin:0 0 16px">Polymorph 2.0: walk on your map, the real sea</h2>
-    <p style="color:#9AA3AE;line-height:1.6;margin:0 0 20px;max-width:760px">Press Play in MAP mode and walk on the map at eye height: steps, walls, jump, swim. The game's open sea with its swell, waves rolling in along the shore, foam and sun glints; pools and rivers filled. Smooth streaming like the game (no holes while the city loads), shadows up to 1 km, and File &gt; Import map folder to open a whole FiveM map resource.</p>
-    <div style="display:flex;flex-wrap:wrap;gap:16px">
-      <img src="map-200-play.jpg" alt="Polymorph 2.0 Play mode: walking in Legion Square" loading="lazy" style="flex:1;min-width:280px;max-width:100%;border-radius:14px">
-      <img src="map-200-sea.jpg" alt="Polymorph 2.0: the game's sea at Vespucci beach" loading="lazy" style="flex:1;min-width:280px;max-width:100%;border-radius:14px">
-    </div>
-  </section>
-
-  <section id="map-190" style="padding:72px 24px 0;max-width:1100px;margin:0 auto">
-    <p style="font-family:'IBM Plex Mono',monospace;color:#F26B1D;letter-spacing:.08em;font-size:13px;margin:0 0 10px">1.9.0</p>
-    <h2 style="margin:0 0 16px">MAP mode rebuilt: the whole GTA V map, at 60 FPS</h2>
-    <p style="color:#9AA3AE;line-height:1.6;margin:0 0 20px;max-width:760px">Every map object of the game drawn with its levels of detail, like the game does. New lighting with an HDR image, a sky worked out from the air, clouds in volume, sun shadows up to 800 m, the game's water with waves and reflections, city lights at night. Read only until you click: one click opens the .ymap for editing.</p>
-    <div style="display:flex;flex-wrap:wrap;gap:16px">
-      <img src="map-190.jpg" alt="MAP mode 1.9.0: hills, road and city far away" loading="lazy" style="flex:1;min-width:280px;max-width:100%;border-radius:14px">
-      <img src="map-190-water.jpg" alt="MAP mode 1.9.0: the sea at the pier" loading="lazy" style="flex:1;min-width:280px;max-width:100%;border-radius:14px">
-    </div>
-  </section>
-
-  <section id="scan-to-blockout" style="padding:72px 24px;max-width:1100px;margin:0 auto;display:flex;flex-wrap:wrap;gap:40px;align-items:center;justify-content:center">
-    <video controls playsinline preload="none" poster="scan-to-blockout.jpg" style="width:320px;max-width:100%;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.5)"><source src="scan-to-blockout.mp4" type="video/mp4"></video>
-    <div style="flex:1;min-width:280px;max-width:560px">
-      <p style="font-family:'IBM Plex Mono',monospace;color:#F26B1D;letter-spacing:.08em;font-size:13px;margin:0 0 10px">1.8.9</p>
-      <h2 style="margin:0 0 16px">Scan to block-out, by AI</h2>
-      <p style="color:#9AA3AE;line-height:1.6;margin:0 0 14px">Make a world in <a href="https://marble.worldlabs.ai" style="color:#1FB5A3">Marble by World Labs</a> (or any Gaussian splat scan), export it as <b>.spz</b>, and click <b>Scan</b> in Polymorph. One click copies the prompt for your AI connected through MCP: it stands the scan up, gives it its real size, models the block-out over it, then rebuilds the room clean — walls, doors, windows, trims — ready for GTA V &amp; FiveM.</p>
-      <p style="margin:0"><a href="https://discord.gg/RWB28mvJU9" style="display:inline-block;padding:10px 18px;border-radius:10px;background:#5865F2;color:#fff;text-decoration:none;font-weight:600">Join the Polymorph Discord</a></p>
-    </div>
-  </section>
-  <section id="tutorials">
+  <section id="workflows">
     <div class="wrap">
-      <p class="eyebrow">Video tutorials</p>
-      <h2>From zero to FiveM-ready</h2>
-      <p class="intro">18 short films recorded in the app itself, in the order you need them: watch the tour, then go part by part. Each one shows the real clicks and keys.</p>
-      <div class="course">
-        <div class="chapter"><div class="ch-head"><span class="ch-n">Part 1</span><h3>Discover</h3><p>What Polymorph is, in two minutes</p></div>
-        <div class="tuts tuts-one">
-          <figure class="tut tut-big"><video controls playsinline preload="none" poster="tuto/01_the_tour.jpg"><source src="tuto/01_the_tour.mp4" type="video/mp4"></video><figcaption><span class="num">01<i>2:01</i></span><b>The tour</b><span>The best of 3ds Max, Blender and the GTA V tools — in one free app</span></figcaption></figure>
-        </div></div>
-        <div class="chapter"><div class="ch-head"><span class="ch-n">Part 2</span><h3>The basics</h3><p>Move around and model</p></div>
-        <div class="tuts">
-          <figure class="tut"><video controls playsinline preload="none" poster="tuto/02_navigation.jpg"><source src="tuto/02_navigation.mp4" type="video/mp4"></video><figcaption><span class="num">02<i>0:40</i></span><b>Navigation</b><span>Fly like in the game, snap to any view with the cube</span></figcaption></figure>
-          <figure class="tut"><video controls playsinline preload="none" poster="tuto/03_modeling.jpg"><source src="tuto/03_modeling.mp4" type="video/mp4"></video><figcaption><span class="num">03<i>0:57</i></span><b>Modeling</b><span>Shift-copy, pull edges, bridge — everything one right click away</span></figcaption></figure>
-          <figure class="tut"><video controls playsinline preload="none" poster="tuto/04_snaps.jpg"><source src="tuto/04_snaps.mp4" type="video/mp4"></video><figcaption><span class="num">04<i>1:05</i></span><b>Snaps</b><span>Corners, edges, faces: things land exactly where they belong</span></figcaption></figure>
-          <figure class="tut"><video controls playsinline preload="none" poster="tuto/05_edit_mode_tricks.jpg"><source src="tuto/05_edit_mode_tricks.mp4" type="video/mp4"></video><figcaption><span class="num">05<i>1:07</i></span><b>Edit mode tricks</b><span>Vertex onto vertex, copy and paste materials, Alt+W wireframe</span></figcaption></figure>
-        </div></div>
-        <div class="chapter"><div class="ch-head"><span class="ch-n">Part 3</span><h3>Shape faster</h3><p>Cut, open, stack modifiers</p></div>
-        <div class="tuts">
-          <figure class="tut"><video controls playsinline preload="none" poster="tuto/06_boolean.jpg"><source src="tuto/06_boolean.mp4" type="video/mp4"></video><figcaption><span class="num">06<i>0:38</i></span><b>Boolean</b><span>Doors and windows cut in a wall — clean topology by itself</span></figcaption></figure>
-          <figure class="tut"><video controls playsinline preload="none" poster="tuto/07_wall_opening.jpg"><source src="tuto/07_wall_opening.mp4" type="video/mp4"></video><figcaption><span class="num">07<i>0:48</i></span><b>Wall Opening</b><span>Trace an opening, pull the sides, Enter. No boolean needed</span></figcaption></figure>
-          <figure class="tut"><video controls playsinline preload="none" poster="tuto/08_modifiers.jpg"><source src="tuto/08_modifiers.mp4" type="video/mp4"></video><figcaption><span class="num">08<i>1:04</i></span><b>Modifiers</b><span>13 modifiers stacked live: Array, Mirror, Solidify, Subdivision...</span></figcaption></figure>
-        </div></div>
-        <div class="chapter"><div class="ch-head"><span class="ch-n">Part 4</span><h3>Surface</h3><p>Materials, UVs, sculpt, paint, animate</p></div>
-        <div class="tuts">
-          <figure class="tut"><video controls playsinline preload="none" poster="tuto/09_materials_uvs.jpg"><source src="tuto/09_materials_uvs.mp4" type="video/mp4"></video><figcaption><span class="num">09<i>0:34</i></span><b>Materials and UVs</b><span>Drag and drop materials, unwrap in one click</span></figcaption></figure>
-          <figure class="tut"><video controls playsinline preload="none" poster="tuto/10_sculpt_paint.jpg"><source src="tuto/10_sculpt_paint.mp4" type="video/mp4"></video><figcaption><span class="num">10<i>1:36</i></span><b>Sculpt and Paint</b><span>Brushes and smart materials, like Substance — built in</span></figcaption></figure>
-          <figure class="tut"><video controls playsinline preload="none" poster="tuto/10b_paint_alphas.jpg"><source src="tuto/10b_paint_alphas.mp4" type="video/mp4"></video><figcaption><span class="num">10b<i>0:34</i></span><b>Paint: 80 alphas</b><span>Bullet impacts, grime streaks, scatter</span></figcaption></figure>
-          <figure class="tut"><video controls playsinline preload="none" poster="tuto/10c_paint_relief.jpg"><source src="tuto/10c_paint_relief.mp4" type="video/mp4"></video><figcaption><span class="num">10c<i>0:33</i></span><b>Paint: Relief tab</b><span>80 tileable reliefs, one click each</span></figcaption></figure>
-          <figure class="tut"><video controls playsinline preload="none" poster="tuto/10d_paint_radial_eyedropper.jpg"><source src="tuto/10d_paint_radial_eyedropper.mp4" type="video/mp4"></video><figcaption><span class="num">10d<i>0:30</i></span><b>Paint: radial and eyedropper</b><span>Radial symmetry, pick a colour with I</span></figcaption></figure>
-          <figure class="tut"><video controls playsinline preload="none" poster="tuto/11_animation.jpg"><source src="tuto/11_animation.mp4" type="video/mp4"></video><figcaption><span class="num">11<i>1:29</i></span><b>Animation</b><span>Keys, auto key, texture scroll, camera — out as a GTA .ycd</span></figcaption></figure>
-        </div></div>
-        <div class="chapter"><div class="ch-head"><span class="ch-n">Part 5</span><h3>GTA V &amp; FiveM</h3><p>Lights, MLO rooms, the whole map, weapons and cars</p></div>
-        <div class="tuts">
-          <figure class="tut"><video controls playsinline preload="none" poster="tuto/12_gta_lights.jpg"><source src="tuto/12_gta_lights.mp4" type="video/mp4"></video><figcaption><span class="num">12<i>0:33</i></span><b>GTA lights</b><span>Point, spot, capsule — with every Sollumz property</span></figcaption></figure>
-          <figure class="tut"><video controls playsinline preload="none" poster="tuto/13_mlo_room_builder.jpg"><source src="tuto/13_mlo_room_builder.mp4" type="video/mp4"></video><figcaption><span class="num">13<i>1:48</i></span><b>MLO Room Builder</b><span>Draw the floor plan, the rooms build themselves</span></figcaption></figure>
-          <figure class="tut"><video controls playsinline preload="none" poster="tuto/14_map_mode.jpg"><source src="tuto/14_map_mode.mp4" type="video/mp4"></video><figcaption><span class="num">14<i>0:47</i></span><b>MAP mode</b><span>The whole GTA V map, HD around the camera, place props</span></figcaption></figure>
-          <figure class="tut"><video controls playsinline preload="none" poster="tuto/15_modeling_on_the_map.jpg"><source src="tuto/15_modeling_on_the_map.mp4" type="video/mp4"></video><figcaption><span class="num">15<i>1:10</i></span><b>Modeling on the map</b><span>Every tool in MAP mode — edit game models in place</span></figcaption></figure>
-          <figure class="tut"><video controls playsinline preload="none" poster="tuto/16_weapon_forge.jpg"><source src="tuto/16_weapon_forge.mp4" type="video/mp4"></video><figcaption><span class="num">16<i>0:39</i></span><b>Weapon Forge</b><span>Any model becomes a GTA weapon</span></figcaption></figure>
-          <figure class="tut"><video controls playsinline preload="none" poster="tuto/17_vehicle_forge.jpg"><source src="tuto/17_vehicle_forge.mp4" type="video/mp4"></video><figcaption><span class="num">17<i>0:45</i></span><b>Vehicle Forge</b><span>Any car model becomes a FiveM vehicle</span></figcaption></figure>
-          <figure class="tut"><video controls playsinline preload="none" poster="tuto/18_the_gta_panel.jpg"><source src="tuto/18_the_gta_panel.mp4" type="video/mp4"></video><figcaption><span class="num">18<i>1:20</i></span><b>The GTA panel</b><span>Create by category, tools, checks, properties, export — laid out like GIMS</span></figcaption></figure>
-        </div></div>
-      </div>
+      <p class="eyebrow">Workflows</p>
+      <h2>From start to finish, step by step</h2>
+      <p class="intro">Each workflow as it is in the app today, with its film: real clicks, real keys, nothing cut.</p>
+
+      <article class="feat">
+        <figure class="shot" style="margin:0"><video controls playsinline preload="none" poster="tuto/w1_model_in_game.jpg"><source src="tuto/w1_model_in_game.mp4" type="video/mp4"></video></figure>
+        <div>
+          <h3>1 · A model in the game</h3>
+          <ul>
+            <li>MODEL tab: build it, or File &gt; Import model (.fbx .obj .glb .ydr .yft)</li>
+            <li>Material Editor (M): a GTA shader and its textures</li>
+            <li>GTA panel (F10): the checker and Fix all</li>
+            <li>Export now: ydr, ytyp, ymap and fxmanifest</li>
+            <li>In your server: <code>ensure &lt;name&gt;</code>, or Send to my FiveM server</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="feat">
+        <figure class="shot" style="margin:0"><video controls playsinline preload="none" poster="tuto/w2_edit_the_map.jpg"><source src="tuto/w2_edit_the_map.mp4" type="video/mp4"></video></figure>
+        <div>
+          <h3>2 · Edit the game's map</h3>
+          <ul>
+            <li>MAP tab: the whole map from your own GTA V files</li>
+            <li>Click any model: its .ymap opens for editing</li>
+            <li>Move, turn, delete; add game props from Place props</li>
+            <li>Layers: parked cars, occlusion, navmesh</li>
+            <li>SAVE MAP RESOURCE: one FiveM resource</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="feat">
+        <figure class="shot" style="margin:0"><img src="mlo.jpg" alt="MLO rooms with door frames built from a floor plan" loading="lazy"></figure>
+        <div>
+          <h3>3 · An MLO interior</h3>
+          <ul>
+            <li>GTA &gt; MLO Room Builder: draw the rooms, or read them from a picture</li>
+            <li>Doors and windows on the plan</li>
+            <li>BUILD IN THE SCENE: closed rooms, portals, frames, shell in limbo</li>
+            <li>Finish the rooms, then Export now (workflow 1)</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="feat">
+        <figure class="shot" style="margin:0"><img src="map-220-characters.jpg" alt="A GTA V police ped shown in the Characters window" loading="lazy"></figure>
+        <div>
+          <h3>4 · Characters and animations</h3>
+          <ul>
+            <li>GTA &gt; Characters: the game's 1,100 peds and animals</li>
+            <li>Their outfits, 20,000 animation dictionaries played in a loop</li>
+            <li>One click copies the <code>TaskPlayAnim</code> line for your script</li>
+          </ul>
+        </div>
+      </article>
     </div>
   </section>
 
@@ -340,14 +305,14 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
       <div class="dl">
         <div>
           <p class="eyebrow" style="margin-bottom:6px">Download</p>
-          <h2 style="margin-bottom:8px">Polymorph 2.1.3</h2>
+          <h2 style="margin-bottom:8px">Polymorph 2.2.0</h2>
           <p>Windows 10 or 11, 64-bit, a DirectX 11 graphics card. Run the installer, then start Polymorph from the Start menu; updates install over it and keep your settings. Prefer no installer? Unzip the zip and run <code style="font:500 13px var(--mono);color:var(--teal)">Polymorph.exe</code>. For MAP mode and the forges, point it at your GTA V folder.</p>
           <div class="code">git clone https://github.com/molossen/polymorph
 cd polymorph &amp;&amp; build.bat</div>
         </div>
         <div class="ctas" style="flex-direction:column;align-items:stretch">
-          <a class="btn primary" href="Polymorph-Setup-2.1.3.exe">Download the installer (64 MB)</a>
-          <a class="btn ghost" href="Polymorph-2.1.3-win-x64.zip">Download the zip (87 MB)</a>
+          <a class="btn primary" href="Polymorph-Setup-2.2.0.exe">Download the installer (64 MB)</a>
+          <a class="btn ghost" href="Polymorph-2.2.0-win-x64.zip">Download the zip (87 MB)</a>
           <a class="btn ghost" href="https://github.com/molossen/polymorph/issues">Report a bug</a>
         </div>
       </div>
