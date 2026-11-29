@@ -179,6 +179,7 @@ public sealed partial class EditorApp : IDisposable
             DrawChecker();
             PumpImports();
             DrawGameBrowser();
+            DrawCharacters();
             DrawOpenBrowser();
             DrawAssetBrowser();
             AssetDropOnView();

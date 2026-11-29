@@ -210,6 +210,7 @@ public sealed partial class EditorApp
             T("FLIGHT: the reference flight over Legion Square (filmed from outside), frame times", () => FlightTest(gtaFolder));
             T("MAP ENGINE: the game's map by the map engine, click a model, night", () => EngineTest(gtaFolder));
             if ((Environment.GetEnvironmentVariable("POLYMORPH_ST_ONLY") ?? "").Contains("STREAM TEX DIAG")) T("STREAM TEX DIAG: the textures of a stream folder", () => StreamTexDiag(gtaFolder));
+            if ((Environment.GetEnvironmentVariable("POLYMORPH_ST_ONLY") ?? "").Contains("CHARACTERS")) T("CHARACTERS: peds, animals, animations; navmesh layer", () => CharactersTest(gtaFolder));
             if ((Environment.GetEnvironmentVariable("POLYMORPH_ST_ONLY") ?? "").Contains("OCCLUSION")) T("OCCLUSION: occluders shown, clicked, moved, resized, deleted, made, saved", () => OcclusionTest(gtaFolder));
             if ((Environment.GetEnvironmentVariable("POLYMORPH_ST_ONLY") ?? "").Contains("CAR SPOTS")) T("CAR SPOTS: parking spots shown, clicked, moved, saved", () => CarSpotTest(gtaFolder));
             if ((Environment.GetEnvironmentVariable("POLYMORPH_ST_ONLY") ?? "").Contains("MAP DRAG")) T("MAP DRAG: move and click with reversed depth", () => MapDragDiag(gtaFolder));

@@ -1194,6 +1194,8 @@ public sealed partial class EditorApp
             Theme.Tip("A box occluder a little inside the selected building(s), in the map that receives new things.");
             if (ShowOccluders && occLayer == null && occLayerTask != null) Ui.TextDisabled("reading the occluder maps...");
             ImGui.Checkbox("Navmesh (where peds walk)", ref ShowNavMesh);
+            if (ImGui.SmallButton("Characters (peds, animals, animations)...")) OpenCharacters();
+            Theme.Tip("The game's 1,100 peds and animals with every animation of the game, in a large view.");
             Theme.Tip("The game's navmesh around the camera, coloured by surface. Peds walk through what you add on it and walk in the air where you delete a building: check it after big changes.");
             NavMeshLegend();
         }

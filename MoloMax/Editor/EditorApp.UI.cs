@@ -154,6 +154,7 @@ public sealed partial class EditorApp
         {
             if (ImGui.MenuItem("GTA panel", "F10", HubOpen)) HubOpen = !HubOpen;
             if (ImGui.MenuItem("Game files browser (GTA V)...")) OpenGameBrowser();
+            if (ImGui.MenuItem("Characters (peds, animals, animations)...")) OpenCharacters();
             if (ImGui.MenuItem("Asset Browser")) OpenAssetBrowser();
             if (ImGui.MenuItem("Import MLO (.ytyp)...")) ImportMloDialog();
             if (ImGui.MenuItem("MLO Room Builder (floor plan)...")) OpenRoomBuilder();

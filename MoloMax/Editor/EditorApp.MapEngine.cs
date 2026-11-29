@@ -71,6 +71,7 @@ public sealed partial class EditorApp
             if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder)) return;
             if (mapEngine == null || mapEngineFolder != folder)
             {
+                try { charViewer?.Dispose(); } catch { } charViewer = null;
                 mapEngine?.Dispose();
                 mapEngine = new MapEngineHost(gpu.Device.NativePointer, gpu.Context.NativePointer);
                 mapEngineFolder = folder;
@@ -101,7 +102,7 @@ public sealed partial class EditorApp
     bool engineHiddenWorld;
     double engineLastOn; bool engineHolds; int engineIdleFrames; bool engineWasOn;
     /// <summary>Lets the map engine go (its models and textures leave the graphics card); it starts again when needed.</summary>
-    internal void MapEngineClose() { try { mapEngine?.Dispose(); } catch { } mapEngine = null; mapEngineFolder = null; engineHiddenCount = -1; mapEngineFrameSet = false; }
+    internal void MapEngineClose() { try { charViewer?.Dispose(); } catch { } charViewer = null; try { mapEngine?.Dispose(); } catch { } mapEngine = null; mapEngineFolder = null; engineHiddenCount = -1; mapEngineFrameSet = false; }
     static bool wireOnlyView(Viewport vp) => vp.WireframeOnly;
 
     /// <summary>A click on a model drawn by the map engine: its map opens for editing and the model is selected.</summary>

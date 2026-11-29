@@ -528,4 +528,61 @@ public sealed partial class EditorApp
         UI.ImGuiBackend.SyntheticInput = false;
         SetMapMode(false);
     }
+
+    // Characters: a ped and an animal shown, an animation of the game played on the ped; the navmesh layer at Legion.
+    IEnumerable<object> CharactersTest(string gtaFolder)
+    {
+        Fresh();
+        SetMapMode(true); ClearMapBuild();
+        if (game == null) { Settings.GtaFolder = gtaFolder; if (gameTask == null || gameTask.IsCompleted) StartGameLoad(gtaFolder); }
+        yield return Until(() => game != null || gameError != null, 400);
+        yield return Until(() => world != null, 600);
+        Settings.MapEngine = true;
+        var vp = Viewports[ActiveViewport]; Maximized = true; vp.Camera.Ortho = false; vp.Shading = MoloMax.Rendering.ShadingMode.Realistic; Hour = 13;
+        GoTo(new Vector3(200, -880, 30)); vp.Camera.Distance = 60; vp.Camera.Pitch = 0.8f;
+        IEnumerable<object> Wait(double sec) { var t = DateTime.Now; while ((DateTime.Now - t).TotalSeconds < sec) yield return Frames(1); }
+        yield return Until(() => MapEngineReady, 300);
+        // navmesh layer
+        ShowNavMesh = true;
+        foreach (var x in Wait(12)) yield return x;
+        Expect(NavMeshPolygonsShown > 0, $"navmesh polygons around Legion Square: {NavMeshPolygonsShown}");
+        yield return Shot("navmesh_layer");
+        ShowNavMesh = false;
+        // characters
+        OpenCharacters();
+        yield return Frames(5);
+        Expect(CharacterShow("s_m_y_cop_01"), "a ped asked: s_m_y_cop_01");
+        yield return Until(() => CharacterNames() != null, 120);
+        Expect(CharacterNames()?.Count > 500, $"the game's peds listed: {CharacterNames()?.Count}");
+        yield return Until(() => !CharacterLoading, 120);
+        foreach (var x in Wait(2)) yield return x;
+        Expect(CharacterError == null && CharacterImageShown, $"ped shown ({CharacterError ?? "no error"})");
+        yield return Shot("character_cop");
+        yield return Until(() => CharacterAnimFiles() != null, 180);
+        var files = CharacterAnimFiles();
+        Expect(files?.Count > 1000, $"animation dictionaries listed: {files?.Count}");
+        var dict = files?.FirstOrDefault(f => f.Equals("amb@world_human_smoking@male@male_a@base", StringComparison.OrdinalIgnoreCase)) ?? files?.FirstOrDefault(f => f.Contains("smoking"));
+        if (dict != null)
+        {
+            yield return Until(() => CharacterClips(dict) != null, 60);
+            var clips = CharacterClips(dict);
+            Expect(clips?.Count > 0, $"{dict}: {clips?.Count} clip(s): {string.Join(", ", clips?.Take(5) ?? Array.Empty<string>())}");
+            if (clips?.Count > 0)
+            {
+                Expect(CharacterPlay(dict, clips[0]), $"clip played: {clips[0]}");
+                foreach (var x in Wait(1.5)) yield return x;
+                yield return Shot("character_cop_anim_a");
+                foreach (var x in Wait(1.2)) yield return x;
+                yield return Shot("character_cop_anim_b");
+            }
+        }
+        else Expect(false, "a smoking dictionary found");
+        CharacterShow("a_c_shepherd");
+        yield return Until(() => !CharacterLoading, 120);
+        foreach (var x in Wait(2)) yield return x;
+        Expect(CharacterError == null, $"animal shown ({CharacterError ?? "no error"})");
+        yield return Shot("character_dog");
+        charOpen = false;
+        SetMapMode(false);
+    }
 }
