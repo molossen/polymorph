@@ -239,6 +239,7 @@ public sealed partial class EditorApp
             var own = GpuPickMap(hv, Input.Mouse, o => o.Frozen);
             if (own.HasValue && own.Value.Object.Id >= 0) return false;
             if (CarSpotLayerClick(hv, Input.Mouse)) return true;
+            if (OccluderLayerClick(hv, Input.Mouse)) return true;
             return MapEngineClick(hv, Input.Mouse);
         }
         if (world == null || backdrop.Count == 0 && !LodTreeOn) return false;

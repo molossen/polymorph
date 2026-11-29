@@ -585,7 +585,7 @@ public sealed partial class EditorApp : IDisposable
         ModalPreviewLines();
         PaintCursorLines();
         SculptCursorLines(); SnapMarkerLines(); ShelfDropPreviewLines();
-        if (vp == Viewports[ActiveViewport]) CarSpotLayerLines();
+        if (vp == Viewports[ActiveViewport]) { CarSpotLayerLines(); OccluderLayerLines(); NavMeshLayerLines(); }
         lines.Flush(viewProj, 0.0004f);
         MoloMax.Rendering.DepthMode.Set(ctx, false); // previews, thumbnails and shadow maps draw with standard depth
     }

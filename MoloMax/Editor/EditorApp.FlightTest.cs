@@ -452,4 +452,80 @@ public sealed partial class EditorApp
         yield break;
 #endif
     }
+
+    // Occlusion: the layer reads the occluder maps, a click opens one, a box is moved and resized, a model deleted,
+    // saved and read back; a box made from a selection in a new map, saved and read back.
+    IEnumerable<object> OcclusionTest(string gtaFolder)
+    {
+        Fresh();
+        UI.ImGuiBackend.SyntheticInput = true;
+        SetMapMode(true); ClearMapBuild();
+        if (game == null) { Settings.GtaFolder = gtaFolder; if (gameTask == null || gameTask.IsCompleted) StartGameLoad(gtaFolder); }
+        yield return Until(() => game != null || gameError != null, 400);
+        yield return Until(() => world != null, 600);
+        Settings.MapEngine = true; ShowOccluders = true;
+        var vp = Viewports[ActiveViewport]; Maximized = true; vp.Camera.Ortho = false; vp.Shading = MoloMax.Rendering.ShadingMode.Realistic; Hour = 13;
+        GoTo(new Vector3(200, -880, 30)); vp.Camera.Distance = 220; vp.Camera.Pitch = 0.75f;
+        var t0 = DateTime.Now;
+        yield return Until(() => occLayer != null, 300);
+        Expect(occLayer != null, $"occluder maps read in {(DateTime.Now - t0).TotalSeconds:0} s: {occLayer?.Count} maps, {occLayer?.Sum(m => m.Boxes.Count)} boxes, {occLayer?.Sum(m => m.Models.Count)} models {occLayerError}");
+        if (occLayer == null) { UI.ImGuiBackend.SyntheticInput = false; yield break; }
+        IEnumerable<object> Wait(double sec) { var t = DateTime.Now; while ((DateTime.Now - t).TotalSeconds < sec) yield return Frames(1); }
+        foreach (var x in Wait(15)) yield return x;
+        yield return Shot("occlusion_layer");
+        // the box nearest Legion Square, looked at
+        var near = occLayer.SelectMany(m => m.Boxes.Select((b, i) => (m, b, i))).OrderBy(x => Vector2.Distance(new Vector2(x.b.Center.X, x.b.Center.Y), new Vector2(200, -880))).FirstOrDefault();
+        Expect(near.m != null, $"a box occluder near Legion Square: {near.m?.Name} #{near.i} at {near.b?.Center} size {near.b?.Size}");
+        if (near.m == null) { UI.ImGuiBackend.SyntheticInput = false; yield break; }
+        vp.Camera.Target = near.b.Center; vp.Camera.Distance = MathF.Max(40, near.b.Size.Length() * 1.6f); vp.Camera.Pitch = 0.6f;
+        foreach (var x in Wait(5)) yield return x;
+        var at = ScreenOf(vp, near.b.Center);
+        bool took = OccluderLayerClick(vp, at);
+        Expect(took, "a click on the occluder is taken");
+        yield return Until(() => Current != null && occOf.ContainsKey(Current.Id), 120);
+        var cur = Current;
+        Expect(cur != null && occOf.ContainsKey(cur.Id), $"its map opened and the occluder is selected: {cur?.Name} in {cur?.Folder}");
+        if (cur == null || !occOf.TryGetValue(cur.Id, out var dm)) { UI.ImGuiBackend.SyntheticInput = false; yield break; }
+        yield return Shot("occluder_selected");
+        var doc = dm.Doc; int boxes0 = doc.OccluderBoxes.Count, models0 = doc.OccludeModels.Count;
+        int bi = doc.OccluderBoxes.IndexOf(dm.Box);
+        cur.Position += new Vector3(2, 0, 0); cur.Scale = new Vector3(1.5f, 1, 1); cur.Touch();
+        var want = dm.Box.Center + new Vector3(2, 0, 0); var wantSize = dm.Box.Size * new Vector3(1.5f, 1, 1);
+        // a model deleted, when the map has one
+        if (models0 > 0 && occObj.TryGetValue(doc.OccludeModels[0], out var mid)) { Selected.Clear(); Selected.Add(mid); ActiveId = mid; DeleteSelection(); yield return Frames(3); }
+        var dir = Path.Combine(Path.GetTempPath(), "pm_occl_test");
+        if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        SaveMaps(dir);
+        var file = Path.Combine(dir, "stream", doc.Name + ".ymap");
+        Expect(File.Exists(file), $"map saved: {file}");
+        if (File.Exists(file))
+        {
+            var back = MapDocument.LoadFile(file);
+            var bb = bi >= 0 && bi < back.OccluderBoxes.Count ? back.OccluderBoxes[bi] : null;
+            Expect(back.OccluderBoxes.Count == boxes0 && bb != null && Vector3.Distance(bb.Center, want) < 0.3f && Vector3.Distance(bb.Size, wantSize) < 0.3f,
+                $"read back: {back.OccluderBoxes.Count}/{boxes0} boxes, box {bi} at {bb?.Center} (want {want}) size {bb?.Size} (want {wantSize}), angle {bb?.Angle:0.000} (was {dm.Box.Angle:0.000})");
+            Expect(back.OccludeModels.Count == Math.Max(0, models0 - 1), $"models: {back.OccludeModels.Count} (were {models0}, one deleted)");
+        }
+        // a box from a selection, in a new map
+        var nd = MapDocument.New("pm_occl_new"); mapDocs[nd.Name] = nd; mapPinned.Add(nd.Name); Scene.Folders.Add(nd.Name); mapActive = nd.Name;
+        var box = Prim(CreateKind.Box, new Vector3(200, -880, 30)); box.Mesh = MoloMax.Core.Mesh.Primitives.Box(20, 10, 15); box.Touch();
+        Selected.Clear(); Selected.Add(box.Id); ActiveId = box.Id;
+        OccluderFromSelection(); yield return Frames(3);
+        var wantC = box.Position + new Vector3(0, 0, 7.5f);
+        Expect(nd.OccluderBoxes.Count == 1 && Vector3.Distance(nd.OccluderBoxes[0].Center, wantC) < 0.05f, $"box from selection: {nd.OccluderBoxes.Count} box, centre {nd.OccluderBoxes.FirstOrDefault()?.Center} (box at {box.Position}), size {nd.OccluderBoxes.FirstOrDefault()?.Size}");
+        Scene.Objects.Remove(box);
+        SaveMaps(dir);
+        var nf = Path.Combine(dir, "stream", nd.Name + ".ymap");
+        if (File.Exists(nf))
+        {
+            var nb = MapDocument.LoadFile(nf);
+            var b0 = nb.OccluderBoxes.FirstOrDefault();
+            Expect(nb.OccluderBoxes.Count == 1 && b0 != null && Vector3.Distance(b0.Center, wantC) < 0.3f && Vector3.Distance(b0.Size, new Vector3(18, 9, 13.5f)) < 0.3f,
+                $"new map read back: {nb.OccluderBoxes.Count} box at {b0?.Center} size {b0?.Size}");
+        }
+        else Expect(false, "new occluder map saved");
+        yield return Shot("occluder_after");
+        UI.ImGuiBackend.SyntheticInput = false;
+        SetMapMode(false);
+    }
 }

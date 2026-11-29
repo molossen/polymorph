@@ -242,7 +242,8 @@ public sealed partial class EditorApp
         if (ym == null) return false;
         if (mapDocs.TryGetValue(ym.Name, out var doc)) { SelectCarSpot(doc, hit.Index); return true; }
         pendingCarSpot = (ym.Name, hit.Index);
-        StartMapLoad(ym, true);
+        mapPinned.Add(ym.Name);
+        if (!mapLoadQueue.Contains(ym)) mapLoadQueue.Enqueue(ym);
         SetStatus($"Opening {ym.Name} for editing...");
         return true;
     }

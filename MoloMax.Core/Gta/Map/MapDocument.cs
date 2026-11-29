@@ -48,6 +48,26 @@ public sealed class MapCarGen
     internal Cw.YmapCarGen Def;
 }
 
+/// <summary>A box occluder of a map: the game does not draw what is hidden behind it. Turned around Z only; stored in
+/// quarters of a metre.</summary>
+public sealed class MapOccluderBox
+{
+    public Vector3 Center, Size = new(4);
+    /// <summary>Direction of the box's X axis, radians around Z.</summary>
+    public float Angle;
+    internal Cw.YmapBoxOccluder Def;
+}
+
+/// <summary>An occluder model of a map: triangles in world coordinates (at most 256 corners per model in the file).</summary>
+public sealed class MapOccludeModel
+{
+    public Vector3[] Vertices = Array.Empty<Vector3>();
+    /// <summary>Corner numbers, three per triangle.</summary>
+    public int[] Triangles = Array.Empty<int>();
+    public uint Flags;
+    internal Cw.YmapOccludeModel Def;
+}
+
 /// <summary>
 /// A .ymap opened for editing: a game map, a file from disk or a new one. Everything CodeWalker reads is kept
 /// (LOD links, car generators, occluders, lights...), only the entities are edited, so saving a game map gives back
@@ -60,6 +80,9 @@ public sealed class MapDocument
     public readonly List<MapEntity> Entities = new();
     /// <summary>Parking spots (car generators) of the map; edited and saved with it.</summary>
     public readonly List<MapCarGen> CarGens = new();
+    /// <summary>Occluders of the map (the game keeps most of them in maps of their own, *_occl*).</summary>
+    public readonly List<MapOccluderBox> OccluderBoxes = new();
+    public readonly List<MapOccludeModel> OccludeModels = new();
     public bool Modified;
     /// <summary>Came from the game archives (else from disk or new).</summary>
     public bool FromGame;
@@ -152,7 +175,42 @@ public sealed class MapDocument
                     PopGroup = HashName(c.popGroup.Hash, names), Livery = c.livery, Def = g,
                 });
             }
+        if (y.BoxOccluders != null)
+            foreach (var b in y.BoxOccluders)
+            {
+                if (b == null) continue;
+                var bx = b._Box;
+                // X axis of the box: (cos a, sin a); the file keeps sin a in iCosZ and cos a in iSinZ (CodeWalker's names)
+                d.OccluderBoxes.Add(new MapOccluderBox
+                {
+                    Center = new Vector3(bx.iCenterX, bx.iCenterY, bx.iCenterZ) / 4f, Size = new Vector3(bx.iLength, bx.iWidth, bx.iHeight) / 4f,
+                    Angle = MathF.Atan2(bx.iCosZ, bx.iSinZ), Def = b,
+                });
+            }
+        if (y.OccludeModels != null)
+            foreach (var m in y.OccludeModels)
+            {
+                if (m?.Vertices == null || m.Indices == null) continue;
+                d.OccludeModels.Add(new MapOccludeModel
+                {
+                    Vertices = m.Vertices.Select(V).ToArray(), Triangles = m.Indices.Select(i => (int)i).ToArray(), Flags = m._OccludeModel.flags, Def = m,
+                });
+            }
         return d;
+    }
+
+    public void RemoveOccluderBox(MapOccluderBox b)
+    {
+        if (!OccluderBoxes.Remove(b)) return;
+        if (b.Def != null) Ymap.RemoveBoxOccluder(b.Def);
+        Modified = true;
+    }
+
+    public void RemoveOccludeModel(MapOccludeModel m)
+    {
+        if (!OccludeModels.Remove(m)) return;
+        if (m.Def != null) Ymap.RemoveOccludeModel(m.Def);
+        Modified = true;
     }
 
     static string HashName(uint h, Func<uint, string> names)
@@ -266,6 +324,37 @@ public sealed class MapDocument
             if (g.Def == null) { g.Def = new Cw.YmapCarGen(Ymap, c); Ymap.AddCarGen(g.Def); }
             else { g.Def._CCarGen = c; g.Def.Position = c.position; g.Def.CalcOrientation(); }
         }
+        foreach (var b in OccluderBoxes)
+        {
+            if (b.Def == null) { b.Def = new Cw.YmapBoxOccluder(Ymap, new Cw.BoxOccluder()); Ymap.AddBoxOccluder(b.Def); }
+            b.Def.Position = S(b.Center);
+            b.Def.SetSize(S(Vector3.Max(b.Size, new Vector3(0.25f))));
+            b.Def.Orientation = SDX.Quaternion.RotationAxis(SDX.Vector3.UnitZ, b.Angle);
+        }
+        if (OccluderBoxes.Count == 0) { Ymap.BoxOccluders = null; Ymap.CBoxOccluders = null; }
+        // occluder models: at most 256 corners each in the file, bigger ones are cut into several
+        foreach (var m in OccludeModels.ToList())
+        {
+            var parts = SplitOccludeModel(m);
+            if (parts.Count == 0) { RemoveOccludeModel(m); continue; }
+            for (int k = 0; k < parts.Count; k++)
+            {
+                var part = parts[k];
+                if (k > 0) { OccludeModels.Add(part); }
+                if (part.Def == null)
+                {
+                    part.Def = new Cw.YmapOccludeModel(Ymap, new Cw.OccludeModel { flags = part.Flags });
+                    Ymap.AddOccludeModel(part.Def);
+                }
+                var tris = new List<Cw.YmapOccludeModelTriangle>();
+                for (int t = 0; t + 2 < part.Triangles.Length; t += 3)
+                    tris.Add(new Cw.YmapOccludeModelTriangle(part.Def, S(part.Vertices[part.Triangles[t]]), S(part.Vertices[part.Triangles[t + 1]]), S(part.Vertices[part.Triangles[t + 2]]), tris.Count));
+                part.Def.Triangles = tris.ToArray();
+                var oc = part.Def._OccludeModel; oc.flags = part.Flags; part.Def._OccludeModel = oc;
+            }
+            if (parts.Count > 0 && parts[0] != m) { m.Vertices = parts[0].Vertices; m.Triangles = parts[0].Triangles; }
+        }
+        if (OccludeModels.Count == 0) { Ymap.OccludeModels = null; Ymap.COccludeModels = null; }
         // extents: entity boxes and their streaming distance
         var emn = new Vector3(float.MaxValue); var emx = new Vector3(float.MinValue);
         var smn = new Vector3(float.MaxValue); var smx = new Vector3(float.MinValue);
@@ -282,7 +371,19 @@ public sealed class MapDocument
             emn = Vector3.Min(emn, g.Position - r); emx = Vector3.Max(emx, g.Position + r);
             smn = Vector3.Min(smn, g.Position - r - new Vector3(100)); smx = Vector3.Max(smx, g.Position + r + new Vector3(100));
         }
-        if (Entities.Count == 0 && CarGens.Count == 0) { emn = emx = smn = smx = Vector3.Zero; }
+        foreach (var b in OccluderBoxes)
+        {
+            var r = new Vector3(b.Size.Length() * 0.5f);
+            emn = Vector3.Min(emn, b.Center - r); emx = Vector3.Max(emx, b.Center + r);
+            smn = Vector3.Min(smn, b.Center - r - new Vector3(300)); smx = Vector3.Max(smx, b.Center + r + new Vector3(300));
+        }
+        foreach (var m in OccludeModels)
+            foreach (var v in m.Vertices)
+            {
+                emn = Vector3.Min(emn, v); emx = Vector3.Max(emx, v);
+                smn = Vector3.Min(smn, v - new Vector3(300)); smx = Vector3.Max(smx, v + new Vector3(300));
+            }
+        if (Entities.Count == 0 && CarGens.Count == 0 && OccluderBoxes.Count == 0 && OccludeModels.Count == 0) { emn = emx = smn = smx = Vector3.Zero; }
         var md = Ymap._CMapData;
         md.entitiesExtentsMin = S(emn); md.entitiesExtentsMax = S(emx);
         md.streamingExtentsMin = S(smn); md.streamingExtentsMax = S(smx);
@@ -292,6 +393,37 @@ public sealed class MapDocument
         var data = Ymap.Save();
         Modified = false;
         return data;
+    }
+
+    /// <summary>An occluder model cut into models of at most 255 corners (the file numbers them on one byte). The first
+    /// part reuses the model itself.</summary>
+    static List<MapOccludeModel> SplitOccludeModel(MapOccludeModel m)
+    {
+        var parts = new List<MapOccludeModel>();
+        var srcV = m.Vertices; var srcT = m.Triangles; // the first part replaces the model's own arrays
+        var verts = new List<Vector3>(); var tris = new List<int>(); var map = new Dictionary<int, int>();
+        void Flush()
+        {
+            if (tris.Count == 0) return;
+            var part = parts.Count == 0 ? m : new MapOccludeModel { Flags = m.Flags };
+            part.Vertices = verts.ToArray(); part.Triangles = tris.ToArray();
+            parts.Add(part);
+            verts = new(); tris = new(); map = new();
+        }
+        for (int t = 0; t + 2 < srcT.Length; t += 3)
+        {
+            int need = 0;
+            for (int k = 0; k < 3; k++) if (!map.ContainsKey(srcT[t + k])) need++;
+            if (verts.Count + need > 255) Flush();
+            for (int k = 0; k < 3; k++)
+            {
+                int src = srcT[t + k];
+                if (!map.TryGetValue(src, out var dst)) { dst = verts.Count; verts.Add(srcV[src]); map[src] = dst; }
+                tris.Add(dst);
+            }
+        }
+        Flush();
+        return parts;
     }
 
     public static (Vector3 Min, Vector3 Max) WorldBox(Vector3 mn, Vector3 mx, Vector3 pos, Quaternion rot)

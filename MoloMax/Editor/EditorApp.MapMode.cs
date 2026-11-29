@@ -196,7 +196,7 @@ public sealed partial class EditorApp
             if (dtm > 0.05f) { if (dtm < 1 && Vector3.Distance(eyeNow, mapEyePrev) / dtm > 12f) mapFlyingUntil = tn + 0.7; mapEyePrev = eyeNow; mapEyeTime = tn; }
         }
         if (MapStream && !MapEngineOn && world != null && ImGui.GetTime() > mapFlyingUntil && ImGui.GetTime() - mapLastStream > 0.5) { mapLastStream = ImGui.GetTime(); StreamWorld(HdStreamingNow); }
-        WorldSelectAfterLoad(); PumpPendingCarSpot();
+        WorldSelectAfterLoad(); PumpPendingCarSpot(); PumpPendingOccluder();
         PinPickedMaps();
         AutoInteriors();
         Prof("map stream");
@@ -341,6 +341,7 @@ public sealed partial class EditorApp
             SpawnEntity(doc, e);
         }
         SpawnCarSpots(doc);
+        SpawnOccluders(doc);
     }
 
     SceneObject SpawnEntity(MapDocument doc, MapEntity e)
@@ -367,7 +368,7 @@ public sealed partial class EditorApp
         Scene.Objects.RemoveAll(o => ids.Contains(o.Id) || (o.Folder == d.Name && !entOf.ContainsKey(o.Id) && o.Gta.MapArchetype != null));
         foreach (var id in ids) { entOf.Remove(id); Selected.Remove(id); }
         foreach (var e in d.Entities) objOf.Remove(e);
-        UnloadCarSpots(d);
+        UnloadCarSpots(d); UnloadOccluders(d);
         mapDocs.Remove(d.Name); mapPinned.Remove(d.Name);
         Scene.Folders.Remove(d.Name);
         renderer.Collect(Scene);
@@ -389,7 +390,7 @@ public sealed partial class EditorApp
         }
         // objects of maps unloaded since the snapshot
         Scene.Objects.RemoveAll(o => o.Gta.MapArchetype != null && !string.IsNullOrEmpty(o.Folder) && !mapDocs.ContainsKey(o.Folder));
-        CarSpotsAfterSceneSwap();
+        CarSpotsAfterSceneSwap(); OccludersAfterSceneSwap();
         foreach (var o in Scene.Objects) if (o.InstanceKey != null && o.InstanceKey.StartsWith("map:") && archSlots.TryGetValue(Convert.ToUInt32(o.InstanceKey[4..], 16), out var s) && s.Mesh != null) o.Mesh = s.Mesh;
     }
 
@@ -811,6 +812,7 @@ public sealed partial class EditorApp
             }
         }
         if (SyncCarSpots(d, apply)) changed = true;
+        if (SyncOccluders(d, apply)) changed = true;
         if (apply && changed) d.Modified = true;
         return changed || d.Modified && d.Entities.Count > 0 && !d.FromGame && false;
     }
@@ -833,7 +835,7 @@ public sealed partial class EditorApp
         {
             SyncMapDoc(d, apply: true);
             if (!d.Modified) continue;
-            if (d.Entities.Count == 0 && d.CarGens.Count == 0 && !d.FromGame) { d.Modified = false; continue; }
+            if (d.Entities.Count == 0 && d.CarGens.Count == 0 && d.OccluderBoxes.Count == 0 && d.OccludeModels.Count == 0 && !d.FromGame) { d.Modified = false; continue; }
             try
             {
                 var bytes = d.Save(h => archSlots.TryGetValue(h, out var s) ? (s.Min, s.Max) : null);
@@ -1185,10 +1187,19 @@ public sealed partial class EditorApp
             ImGui.SameLine();
             if (ImGui.SmallButton("+ Add")) AddCarSpot();
             Theme.Tip("Adds a parking spot where you look, in the map that receives new things.");
+            if (ImGui.Checkbox("Occlusion", ref ShowOccluders)) ApplyOccluderVisibility();
+            Theme.Tip("Pink: occluders. The game does not draw what is hidden behind them. A building removed without its occluder leaves a hole in the city behind it. Click one to open its map and edit or delete it.");
+            ImGui.SameLine();
+            if (ImGui.SmallButton("Box from selection")) OccluderFromSelection();
+            Theme.Tip("A box occluder a little inside the selected building(s), in the map that receives new things.");
+            if (ShowOccluders && occLayer == null && occLayerTask != null) Ui.TextDisabled("reading the occluder maps...");
+            ImGui.Checkbox("Navmesh (where peds walk)", ref ShowNavMesh);
+            Theme.Tip("The game's navmesh around the camera, coloured by surface. Peds walk through what you add on it and walk in the air where you delete a building: check it after big changes.");
+            NavMeshLegend();
         }
         // ---- selected entity
         var cur = Current;
-        CarSpotProps(cur);
+        CarSpotProps(cur); OccluderProps(cur);
         if (cur != null && cur.Gta.MapArchetype != null && Ui.Header("Entity", Open))
         {
             entOf.TryGetValue(cur.Id, out var de);
