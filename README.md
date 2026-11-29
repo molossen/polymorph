@@ -7,7 +7,7 @@
   &nbsp;·&nbsp;
   <a href="https://molossen.github.io/polymorph/">Website</a>
   &nbsp;·&nbsp;
-  <a href="https://molossen.github.io/polymorph/#tutorials">Tutorials</a>
+  <a href="https://molossen.github.io/polymorph/#workflows">Workflow films</a>
   &nbsp;·&nbsp;
   <a href="CHANGELOG.md">Changelog</a>
   &nbsp;·&nbsp;
@@ -57,7 +57,7 @@ Each one from start to finish, in the app as it is today.
 *GTA > Characters*: the game's 1,100 peds and animals, their outfits and the 20,000 animation dictionaries, played in
 a loop. One click copies the `TaskPlayAnim` line for your script.
 
-Video tutorials: on the [website](https://molossen.github.io/polymorph/#tutorials).
+The films of workflows 1 and 2 are on the [website](https://molossen.github.io/polymorph/#workflows).
 
 ## What's inside
 
