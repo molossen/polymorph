@@ -196,7 +196,7 @@ public sealed partial class EditorApp
             if (dtm > 0.05f) { if (dtm < 1 && Vector3.Distance(eyeNow, mapEyePrev) / dtm > 12f) mapFlyingUntil = tn + 0.7; mapEyePrev = eyeNow; mapEyeTime = tn; }
         }
         if (MapStream && !MapEngineOn && world != null && ImGui.GetTime() > mapFlyingUntil && ImGui.GetTime() - mapLastStream > 0.5) { mapLastStream = ImGui.GetTime(); StreamWorld(HdStreamingNow); }
-        WorldSelectAfterLoad();
+        WorldSelectAfterLoad(); PumpPendingCarSpot();
         PinPickedMaps();
         AutoInteriors();
         Prof("map stream");
@@ -340,6 +340,7 @@ public sealed partial class EditorApp
             if (!e.IsHd && !MapShowLodFar) continue;
             SpawnEntity(doc, e);
         }
+        SpawnCarSpots(doc);
     }
 
     SceneObject SpawnEntity(MapDocument doc, MapEntity e)
@@ -366,6 +367,7 @@ public sealed partial class EditorApp
         Scene.Objects.RemoveAll(o => ids.Contains(o.Id) || (o.Folder == d.Name && !entOf.ContainsKey(o.Id) && o.Gta.MapArchetype != null));
         foreach (var id in ids) { entOf.Remove(id); Selected.Remove(id); }
         foreach (var e in d.Entities) objOf.Remove(e);
+        UnloadCarSpots(d);
         mapDocs.Remove(d.Name); mapPinned.Remove(d.Name);
         Scene.Folders.Remove(d.Name);
         renderer.Collect(Scene);
@@ -387,6 +389,7 @@ public sealed partial class EditorApp
         }
         // objects of maps unloaded since the snapshot
         Scene.Objects.RemoveAll(o => o.Gta.MapArchetype != null && !string.IsNullOrEmpty(o.Folder) && !mapDocs.ContainsKey(o.Folder));
+        CarSpotsAfterSceneSwap();
         foreach (var o in Scene.Objects) if (o.InstanceKey != null && o.InstanceKey.StartsWith("map:") && archSlots.TryGetValue(Convert.ToUInt32(o.InstanceKey[4..], 16), out var s) && s.Mesh != null) o.Mesh = s.Mesh;
     }
 
@@ -807,6 +810,7 @@ public sealed partial class EditorApp
                 entOf[o.Id] = (d, e); objOf[e] = o.Id;
             }
         }
+        if (SyncCarSpots(d, apply)) changed = true;
         if (apply && changed) d.Modified = true;
         return changed || d.Modified && d.Entities.Count > 0 && !d.FromGame && false;
     }
@@ -829,7 +833,7 @@ public sealed partial class EditorApp
         {
             SyncMapDoc(d, apply: true);
             if (!d.Modified) continue;
-            if (d.Entities.Count == 0 && !d.FromGame) { d.Modified = false; continue; }
+            if (d.Entities.Count == 0 && d.CarGens.Count == 0 && !d.FromGame) { d.Modified = false; continue; }
             try
             {
                 var bytes = d.Save(h => archSlots.TryGetValue(h, out var s) ? (s.Min, s.Max) : null);
@@ -1173,8 +1177,18 @@ public sealed partial class EditorApp
             if (placeGhost >= 0 && ImGui.Button("Stop placing (Esc)", new Vector2(-1, 0))) EndPlacement();
             if (ImGui.Button("Drop selection to the ground", new Vector2(-1, 0))) DropToGround();
         }
+        // ---- layers: things of the maps that are not models
+        if (Ui.Header("Layers", Open))
+        {
+            ImGui.Checkbox("Car spots (parked cars)", ref ShowCarSpots);
+            Theme.Tip("Blue frames: where the game parks cars (car generators). Click one to open its map and edit it.");
+            ImGui.SameLine();
+            if (ImGui.SmallButton("+ Add")) AddCarSpot();
+            Theme.Tip("Adds a parking spot where you look, in the map that receives new things.");
+        }
         // ---- selected entity
         var cur = Current;
+        CarSpotProps(cur);
         if (cur != null && cur.Gta.MapArchetype != null && Ui.Header("Entity", Open))
         {
             entOf.TryGetValue(cur.Id, out var de);

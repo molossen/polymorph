@@ -1,3 +1,4 @@
+using MoloMax.Core.Gta.Map;
 using System.Numerics;
 
 namespace MoloMax.Editor;
@@ -364,5 +365,91 @@ public sealed partial class EditorApp
         Note($"map pick beside the box: {hit?.Object?.Name} at {hit?.Point}, info {LastGpuPickInfo}");
         UI.ImGuiBackend.SyntheticInput = false;
         SetMapMode(false);
+    }
+
+    // Car spots: the layer shows the parking spots around the camera, a click opens the spot's map, the spot is moved
+    // and given a car model, saved; read back from the saved .ymap. A new spot in a new map, saved and read back.
+    IEnumerable<object> CarSpotTest(string gtaFolder)
+    {
+#if MAP_ENGINE
+        Fresh();
+        UI.ImGuiBackend.SyntheticInput = true;
+        SetMapMode(true); ClearMapBuild();
+        if (game == null) { Settings.GtaFolder = gtaFolder; if (gameTask == null || gameTask.IsCompleted) StartGameLoad(gtaFolder); }
+        yield return Until(() => game != null || gameError != null, 400);
+        yield return Until(() => world != null, 600);
+        Settings.MapEngine = true; ShowCarSpots = true;
+        var vp = Viewports[ActiveViewport]; Maximized = true; vp.Camera.Ortho = false; vp.Shading = MoloMax.Rendering.ShadingMode.Realistic; Hour = 13;
+        // Legion Square: parked cars along the streets
+        GoTo(new Vector3(200, -880, 30)); vp.Camera.Distance = 90; vp.Camera.Pitch = 0.9f;
+        IEnumerable<object> Wait(double sec) { var t = DateTime.Now; while ((DateTime.Now - t).TotalSeconds < sec) yield return Frames(1); }
+        foreach (var x in Wait(25)) yield return x;
+        yield return Until(() => carSpotLayer.Count > 0, 60);
+        Expect(carSpotLayer.Count > 0, $"car spots shown around the camera: {carSpotLayer.Count}");
+        yield return Shot("carspots_layer");
+        if (carSpotLayer.Count == 0) { UI.ImGuiBackend.SyntheticInput = false; yield break; }
+        // the spot nearest the camera target, looked at from above
+        var s = carSpotLayer.OrderBy(c => Vector3.Distance(c.Position, vp.Camera.Target)).First();
+        vp.Camera.Target = s.Position; vp.Camera.Distance = 22; vp.Camera.Pitch = 1.1f;
+        foreach (var x in Wait(6)) yield return x;
+        carSpotLayerTime = -10; yield return Frames(3);
+        var at = ScreenOf(vp, s.Position + new Vector3(0, 0, 0.7f));
+        bool took = CarSpotLayerClick(vp, at);
+        Expect(took, $"a click on the spot is taken (map {s.Map:X8} spot {s.Index})");
+        yield return Until(() => Current != null && genOf.ContainsKey(Current.Id), 120);
+        var cur = Current;
+        Expect(cur != null && genOf.ContainsKey(cur.Id), $"the spot's map opened and the spot is selected: {cur?.Name} in {cur?.Folder}");
+        if (cur == null || !genOf.TryGetValue(cur.Id, out var dg)) { UI.ImGuiBackend.SyntheticInput = false; yield break; }
+        yield return Shot("carspot_selected");
+        var p0 = cur.Position;
+        Tool = Tool.Move; yield return Frames(5);
+        var c = GizmoGrip(vp, GizmoHandle.X);
+        SelectionPivot(out var piv, out _);
+        var gdir = Vector2.Normalize(ScreenOf(vp, piv + Vector3.UnitX) - ScreenOf(vp, piv));
+        foreach (var x in DragTo(c, c + gdir * 120)) yield return x;
+        var p1 = cur.Position;
+        Expect(Vector3.Distance(p0, p1) > 0.3f, $"spot moved with the gizmo: {p0} -> {p1}");
+        dg.Gen.Model = "sultan"; dg.Doc.Modified = true;
+        var dir = Path.Combine(Path.GetTempPath(), "pm_carspot_test");
+        if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        int n = SaveMaps(dir);
+        var file = Path.Combine(dir, "stream", dg.Doc.Name + ".ymap");
+        Expect(n > 0 && File.Exists(file), $"map saved: {file}");
+        if (File.Exists(file))
+        {
+            var back = MapDocument.LoadFile(file);
+            int idx = s.Index;
+            var g = idx < back.CarGens.Count ? back.CarGens[idx] : null;
+            Expect(g != null && Vector3.Distance(g.Position, p1) < 0.01f && MapDocument.NameOrHash(g.Model) == MapDocument.Hash("sultan"),
+                $"read back: spot {idx} at {g?.Position} model {g?.Model} ({back.CarGens.Count} spots, {dg.Doc.CarGens.Count} before)");
+            Expect(back.Entities.Count == dg.Doc.Entities.Count, $"its objects kept: {back.Entities.Count} / {dg.Doc.Entities.Count}");
+        }
+        // a new spot in a new map
+        var nd = MapDocument.New("pm_carspot_new"); mapDocs[nd.Name] = nd; mapPinned.Add(nd.Name); Scene.Folders.Add(nd.Name); mapActive = nd.Name;
+        AddCarSpot(); yield return Frames(3);
+        Expect(nd.CarGens.Count == 1 && Current != null && genOf.ContainsKey(Current.Id), $"Add: a new spot in {nd.Name} ({nd.CarGens.Count}), selected {Current?.Name}");
+        nd.CarGens[0].Model = "blista";
+        SaveMaps(dir);
+        var nf = Path.Combine(dir, "stream", nd.Name + ".ymap");
+        if (File.Exists(nf))
+        {
+            var nb = MapDocument.LoadFile(nf);
+            Expect(nb.CarGens.Count == 1 && MapDocument.NameOrHash(nb.CarGens[0].Model) == MapDocument.Hash("blista"), $"new map read back: {nb.CarGens.Count} spot, model {nb.CarGens.FirstOrDefault()?.Model}, extents {nb.EntitiesMin} - {nb.EntitiesMax}");
+        }
+        else Expect(false, "new map with one spot saved");
+        // a second spot, then the first one deleted: one left in the saved map, the second
+        int firstId = Current.Id;
+        vp.Camera.Target += new Vector3(6, 0, 0); yield return Frames(2);
+        AddCarSpot(); yield return Frames(3);
+        nd.CarGens[1].Model = "panto";
+        Selected.Clear(); Selected.Add(firstId); ActiveId = firstId; DeleteSelection(); yield return Frames(3);
+        SaveMaps(dir);
+        if (File.Exists(nf)) { var nb2 = MapDocument.LoadFile(nf); Expect(nb2.CarGens.Count == 1 && MapDocument.NameOrHash(nb2.CarGens[0].Model) == MapDocument.Hash("panto"), $"deleted spot gone from the saved map: {nb2.CarGens.Count} left ({nb2.CarGens.FirstOrDefault()?.Model})"); }
+        yield return Shot("carspot_after");
+        UI.ImGuiBackend.SyntheticInput = false;
+        SetMapMode(false);
+#else
+        yield break;
+#endif
     }
 }

@@ -30,6 +30,24 @@ public sealed class MapEntity
     public string DisplayName => Archetype ?? $"0x{ArchetypeHash:X8}";
 }
 
+/// <summary>A parking spot of a map (CCarGen): where the game may park a car. The spot is <see cref="Length"/> long along
+/// its <see cref="Yaw"/> (towards the front of the car) and <see cref="Width"/> wide.</summary>
+public sealed class MapCarGen
+{
+    public Vector3 Position;
+    /// <summary>Direction of the front of the car, radians around Z (0 = +X).</summary>
+    public float Yaw;
+    public float Length = 5, Width = 2.5f;
+    /// <summary>Car model (name or 8-digit hex hash), empty: any car of <see cref="PopGroup"/> or of the area.</summary>
+    public string Model = "";
+    public uint Flags;
+    public int Color1 = -1, Color2 = -1, Color3 = -1, Color4 = -1;
+    /// <summary>Population group (name or hex hash), empty: none.</summary>
+    public string PopGroup = "";
+    public int Livery = -1;
+    internal Cw.YmapCarGen Def;
+}
+
 /// <summary>
 /// A .ymap opened for editing: a game map, a file from disk or a new one. Everything CodeWalker reads is kept
 /// (LOD links, car generators, occluders, lights...), only the entities are edited, so saving a game map gives back
@@ -40,6 +58,8 @@ public sealed class MapDocument
     public string Name;
     public Cw.YmapFile Ymap;
     public readonly List<MapEntity> Entities = new();
+    /// <summary>Parking spots (car generators) of the map; edited and saved with it.</summary>
+    public readonly List<MapCarGen> CarGens = new();
     public bool Modified;
     /// <summary>Came from the game archives (else from disk or new).</summary>
     public bool FromGame;
@@ -118,7 +138,54 @@ public sealed class MapDocument
                     Index = ei, ParentIndex = c.parentIndex, NumChildren = (int)c.numChildren, ChildLodDist = c.childLodDist,
                 });
             }
+        if (y.CarGenerators != null)
+            foreach (var g in y.CarGenerators)
+            {
+                if (g == null) continue;
+                var c = g._CCarGen;
+                d.CarGens.Add(new MapCarGen
+                {
+                    Position = V(c.position), Yaw = MathF.Atan2(c.orientY, c.orientX),
+                    Length = MathF.Max(0.5f, MathF.Sqrt(c.orientX * c.orientX + c.orientY * c.orientY)), Width = c.perpendicularLength,
+                    Model = HashName(c.carModel.Hash, names), Flags = c.flags,
+                    Color1 = c.bodyColorRemap1, Color2 = c.bodyColorRemap2, Color3 = c.bodyColorRemap3, Color4 = c.bodyColorRemap4,
+                    PopGroup = HashName(c.popGroup.Hash, names), Livery = c.livery, Def = g,
+                });
+            }
         return d;
+    }
+
+    static string HashName(uint h, Func<uint, string> names)
+    {
+        if (h == 0) return "";
+        var n = names?.Invoke(h);
+        if (string.IsNullOrEmpty(n)) n = Cw.JenkIndex.TryGetString(h);
+        return string.IsNullOrEmpty(n) ? h.ToString("X8") : n;
+    }
+
+    /// <summary>A model / group name typed by the user (or an 8-digit hex hash) as a hash; empty: 0.</summary>
+    public static uint NameOrHash(string s)
+    {
+        s = (s ?? "").Trim();
+        if (s.Length == 0) return 0;
+        if (s.StartsWith("0x", StringComparison.OrdinalIgnoreCase)) s = s[2..];
+        if (s.Length == 8 && uint.TryParse(s, System.Globalization.NumberStyles.HexNumber, null, out var hx)) return hx;
+        return Hash(s);
+    }
+
+    /// <summary>Adds a parking spot.</summary>
+    public MapCarGen AddCarGen(Vector3 position, float yaw)
+    {
+        var g = new MapCarGen { Position = position, Yaw = yaw };
+        CarGens.Add(g); Modified = true;
+        return g;
+    }
+
+    public void RemoveCarGen(MapCarGen g)
+    {
+        if (!CarGens.Remove(g)) return;
+        if (g.Def != null) Ymap.RemoveCarGen(g.Def);
+        Modified = true;
     }
 
     /// <summary>Adds a new entity (an archetype of the game or of the project).</summary>
@@ -187,6 +254,18 @@ public sealed class MapDocument
             d.Orientation = new SDX.Quaternion(q.X, q.Y, q.Z, q.W);
             d.Scale = new SDX.Vector3(e.Scale.X, e.Scale.X, e.Scale.Z);
         }
+        foreach (var g in CarGens)
+        {
+            var c = g.Def?._CCarGen ?? new Cw.CCarGen();
+            c.position = S(g.Position);
+            c.orientX = MathF.Cos(g.Yaw) * g.Length; c.orientY = MathF.Sin(g.Yaw) * g.Length;
+            c.perpendicularLength = g.Width;
+            c.carModel = new Cw.MetaHash(NameOrHash(g.Model)); c.flags = g.Flags;
+            c.bodyColorRemap1 = g.Color1; c.bodyColorRemap2 = g.Color2; c.bodyColorRemap3 = g.Color3; c.bodyColorRemap4 = g.Color4;
+            c.popGroup = new Cw.MetaHash(NameOrHash(g.PopGroup)); c.livery = (sbyte)Math.Clamp(g.Livery, -1, 127);
+            if (g.Def == null) { g.Def = new Cw.YmapCarGen(Ymap, c); Ymap.AddCarGen(g.Def); }
+            else { g.Def._CCarGen = c; g.Def.Position = c.position; g.Def.CalcOrientation(); }
+        }
         // extents: entity boxes and their streaming distance
         var emn = new Vector3(float.MaxValue); var emx = new Vector3(float.MinValue);
         var smn = new Vector3(float.MaxValue); var smx = new Vector3(float.MinValue);
@@ -197,7 +276,13 @@ public sealed class MapDocument
             emn = Vector3.Min(emn, bmn); emx = Vector3.Max(emx, bmx);
             smn = Vector3.Min(smn, bmn - new Vector3(e.LodDist)); smx = Vector3.Max(smx, bmx + new Vector3(e.LodDist));
         }
-        if (Entities.Count == 0) { emn = emx = smn = smx = Vector3.Zero; }
+        foreach (var g in CarGens)
+        {
+            var r = new Vector3(MathF.Max(g.Length, g.Width) * 0.5f + 1);
+            emn = Vector3.Min(emn, g.Position - r); emx = Vector3.Max(emx, g.Position + r);
+            smn = Vector3.Min(smn, g.Position - r - new Vector3(100)); smx = Vector3.Max(smx, g.Position + r + new Vector3(100));
+        }
+        if (Entities.Count == 0 && CarGens.Count == 0) { emn = emx = smn = smx = Vector3.Zero; }
         var md = Ymap._CMapData;
         md.entitiesExtentsMin = S(emn); md.entitiesExtentsMax = S(emx);
         md.streamingExtentsMin = S(smn); md.streamingExtentsMax = S(smx);
