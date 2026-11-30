@@ -4,6 +4,21 @@ using MoloMax.Core.Gta;
 using MoloMax.Core.Mesh;
 using MoloMax.Core.Scenes;
 if (args.Length > 1 && args[0] == "types") { foreach (var t in typeof(CodeWalker.GameFiles.YtdFile).Assembly.GetTypes().Where(t => t.Name.Contains(args[1]))) { Console.WriteLine(t.FullName); foreach (var m in t.GetMembers().Where(m => m.DeclaringType == t)) Console.WriteLine("   " + m.MemberType + " " + m); } return 0; }
+if (args.Length > 0 && args[0] == "terrainsave") {
+    // a terrain saved in a .mmx and opened again keeps its blend mask, tint palette and second UVs
+    var sc = new Scene();
+    var m = sc.AddMaterial("ground", new Vector3(0.5f)); m.Shader = "terrain_cb_w_4lyr_2tex_blend"; m.LookupTexture = "C:/x/ile_terrain_mask.dds"; m.TintTexture = "C:/x/tint.dds";
+    m.EnsureLayers(); m.Layers[0] = "C:/x/grass.dds"; m.LayerHeights = new[] { "C:/x/h0.dds", null, null, null };
+    var o = sc.Add("ter", Primitives.Box(2, 2, 0.2f), Vector3.Zero);
+    foreach (var f in o.Mesh.Faces) { f.MatId = m.Id; f.UV1 = f.UV.Select(u => u * 0.5f + new Vector2(0.25f)).ToArray(); f.Col1 = f.Col.Select(_ => new Vector4(0, 1, 0, 1)).ToArray(); }
+    var path = Path.Combine(Path.GetTempPath(), "terrain_save_test.mmx");
+    SceneIO.Save(sc, path);
+    var back = SceneIO.Load(path);
+    var bm = back.Materials.First(x => x.Name == "ground"); var bo = back.Objects.First(x => x.Name == o.Name);
+    bool uvOk = bo.Mesh.Faces.Count == o.Mesh.Faces.Count && bo.Mesh.Faces.Zip(o.Mesh.Faces).All(p => p.First.UV1 != null && p.First.UV1.SequenceEqual(p.Second.UV1));
+    Console.WriteLine($"lookup {bm.LookupTexture}, tint {bm.TintTexture}, height0 {bm.LayerHeight(0)}, uv1 kept {uvOk}, col1 kept {bo.Mesh.Faces.All(f => f.Col1 != null)}");
+    return bm.LookupTexture == m.LookupTexture && bm.TintTexture == m.TintTexture && bm.LayerHeight(0) == "C:/x/h0.dds" && uvOk ? 0 : 1;
+}
 if (args.Length > 0 && args[0] == "oneclick") {
     // Molo One Click: a 4x4 grid of quads stored as split triangles with duplicated vertices (like an FBX export),
     // a UV seam down the middle (x = 2) and a second material on one cell: merged, joined back into quads, smoothed

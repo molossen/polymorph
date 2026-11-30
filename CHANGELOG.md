@@ -6,7 +6,7 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 
 | Version | Highlights |
 |---|---|
-| [2.2.1](#221) | Fixes: camera no longer drives away by itself, terrain Paint keeps the ground, terrain mask kept on save; Molo One Click in the right-click menu |
+| [2.2.1](#221) | Fixes: camera no longer drives away by itself, terrain Paint keeps the ground, terrain mask kept on save and in .mmx files; Molo One Click in the right-click menu |
 | [2.2.0](#220) | MAP layers: parked cars, occlusion and navmesh, edited and saved; Characters window (peds, animals, animations); workflow films |
 | [2.1.3](#213) | No more flickering far away: decals, night windows and props laid on other surfaces stay steady |
 | [2.1.2](#212) | A map resource opened in MAP mode shows its textures (no more white models); steadier clouds |
@@ -68,6 +68,9 @@ Download the latest version from the [website](https://molossen.github.io/polymo
   replaced the terrain shader and the ground came out white.
 - **Save in MAP mode**: a terrain keeps its blend mask (`lookupSampler`) and tint palette in the exported `.ydr`; they
   were written as a grey 4x4 placeholder (`molo_col_bfbfbf`).
+- **Scene files (.mmx)** keep a terrain's blend mask, tint palette, parallax height maps and second texture coordinates.
+  They were dropped on save: a terrain opened again from its .mmx had lost its mask, and the next map save wrote it
+  without one.
 - **Save in MAP mode** no longer writes untouched game interiors (for example `v_int_46.ytyp`) into the stream folder:
   an interior opened by itself near the camera counted as changed after a fraction of a millimetre lost far from the
   middle of the map. Only objects really moved, turned, scaled, added or removed count now.

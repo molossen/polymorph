@@ -20,6 +20,8 @@ public static class SceneIO
         // version 2: the same data as raw binary blocks (base64): points, polygon sizes, corners, materials, smoothing, UVs, colours
         public byte[] Vb { get; set; } public byte[] Nb { get; set; } public byte[] Ib { get; set; } public byte[] Mb { get; set; } public byte[] Sb { get; set; }
         public byte[] Tb { get; set; } public byte[] Cb { get; set; } public byte[] C1f { get; set; } public byte[] C1b { get; set; }
+        // second texture coordinates (terrain blend mask), only on the polygons that have them
+        public byte[] U1f { get; set; } public byte[] U1b { get; set; }
     }
     sealed class ObjDto
     {
@@ -45,6 +47,9 @@ public static class SceneIO
         public string Diffuse { get; set; } public string Bump { get; set; } public string Spec { get; set; } public string Detail { get; set; }
         public float Bumpiness { get; set; } public float SpecIntensity { get; set; } public float SpecFalloff { get; set; } public float SpecFresnel { get; set; }
         public float[] SpecMask { get; set; } public float Emissive { get; set; } public float[] DetailSettings { get; set; } public float[] Colour { get; set; }
+        // terrain blend mask, tint palette, parallax heights (a terrain lost its mask after a save / reopen without them)
+        public string Lookup { get; set; } public string Tint { get; set; } public string Height { get; set; } public float[] HeightSB { get; set; }
+        public string[] LayerHeights { get; set; } public float[] LayerHeightScale { get; set; } public float[] LayerHeightBias { get; set; } public bool ShadowOnly { get; set; }
     }
     sealed class SceneDto
     {
@@ -79,6 +84,9 @@ public static class SceneIO
                 Bumpiness = m.Bumpiness, SpecIntensity = m.SpecularIntensity, SpecFalloff = m.SpecularFalloff, SpecFresnel = m.SpecularFresnel,
                 SpecMask = A(m.SpecMapIntMask), Emissive = m.EmissiveMultiplier, DetailSettings = A(m.DetailSettings), Colour = A(m.ViewportColour),
                 Layers = m.Layers?.Any(x => x != null) == true ? m.Layers : null, LayerBumps = m.LayerBumps?.Any(x => x != null) == true ? m.LayerBumps : null,
+                Lookup = m.LookupTexture, Tint = m.TintTexture, Height = m.HeightTexture, HeightSB = m.HeightTexture != null ? new[] { m.HeightScale, m.HeightBias } : null,
+                LayerHeights = m.LayerHeights?.Any(x => x != null) == true ? m.LayerHeights : null,
+                LayerHeightScale = m.LayerHeights != null ? A(m.LayerHeightScale) : null, LayerHeightBias = m.LayerHeights != null ? A(m.LayerHeightBias) : null, ShadowOnly = m.ShadowOnly,
             }).ToList(),
             Objects = s.Objects.Select(o => ObjOut(o, firstOfInst)).ToList(),
         };
@@ -114,13 +122,20 @@ public static class SceneIO
         var s = new Scene { NextObjectId = dto.NextObjectId, NextMaterialId = dto.NextMaterialId, GtaOrigin = V3(dto.GtaOrigin), Gta = dto.Gta ?? new GtaProjectSettings(), Folders = dto.Folders ?? new(), Plan = dto.Plan ?? new(), Anim = dto.Anim ?? new() };
         s.Materials.Clear();
         foreach (var m in dto.Materials ?? new())
-            s.Materials.Add(new GtaMaterial
+        {
+            var gm = new GtaMaterial
             {
                 Id = m.Id, Name = m.Name, Shader = m.Shader, DiffuseTexture = m.Diffuse, BumpTexture = m.Bump, SpecTexture = m.Spec, DetailTexture = m.Detail,
                 Bumpiness = m.Bumpiness, SpecularIntensity = m.SpecIntensity, SpecularFalloff = m.SpecFalloff, SpecularFresnel = m.SpecFresnel,
                 SpecMapIntMask = V3(m.SpecMask), EmissiveMultiplier = m.Emissive, DetailSettings = V4(m.DetailSettings), ViewportColour = V3(m.Colour),
                 Layers = m.Layers, LayerBumps = m.LayerBumps,
-            });
+                LookupTexture = m.Lookup, TintTexture = m.Tint, HeightTexture = m.Height, LayerHeights = m.LayerHeights, ShadowOnly = m.ShadowOnly,
+            };
+            if (m.HeightSB is { Length: 2 }) { gm.HeightScale = m.HeightSB[0]; gm.HeightBias = m.HeightSB[1]; }
+            if (m.LayerHeightScale is { Length: 4 }) gm.LayerHeightScale = V4(m.LayerHeightScale);
+            if (m.LayerHeightBias is { Length: 4 }) gm.LayerHeightBias = V4(m.LayerHeightBias);
+            s.Materials.Add(gm);
+        }
         if (s.Materials.Count == 0) s.Materials.Add(GtaMaterial.CreateDefault(0, "default_grey", new Vector3(0.72f)));
         var meshOfId = new Dictionary<int, SceneObject>();
         var pending = new List<(SceneObject Obj, int Of)>();
@@ -205,7 +220,7 @@ public static class SceneIO
         for (int i = 0; i < fc; i++) off[i + 1] = off[i] + m.Faces[i].V.Length;
         int nc = off[fc];
         var n = new int[fc]; var mat = new int[fc]; var sm = new uint[fc]; var idx = new int[nc]; var uv = new Vector2[nc]; var col = new Vector4[nc];
-        var c1f = new byte[fc]; bool anyC1 = false;
+        var c1f = new byte[fc]; bool anyC1 = false; var u1f = new byte[fc]; bool anyU1 = false;
         System.Threading.Tasks.Parallel.For(0, (fc + 8191) / 8192, b =>
         {
             for (int i = b * 8192; i < Math.Min(fc, (b + 1) * 8192); i++)
@@ -213,6 +228,7 @@ public static class SceneIO
                 var f = m.Faces[i]; int o = off[i]; n[i] = f.V.Length; mat[i] = f.MatId; sm[i] = f.Smooth;
                 Array.Copy(f.V, 0, idx, o, f.V.Length); Array.Copy(f.UV, 0, uv, o, f.V.Length); Array.Copy(f.Col, 0, col, o, f.V.Length);
                 if (f.Col1 != null && f.Col1.Length == f.V.Length) { c1f[i] = 1; anyC1 = true; }
+                if (f.UV1 != null && f.UV1.Length == f.V.Length) { u1f[i] = 1; anyU1 = true; }
             }
         });
         byte[] c1b = null;
@@ -222,20 +238,28 @@ public static class SceneIO
             for (int i = 0; i < fc; i++) if (c1f[i] == 1) c1.AddRange(m.Faces[i].Col1);
             c1b = Bytes(c1.ToArray());
         }
+        byte[] u1b = null;
+        if (anyU1)
+        {
+            var u1 = new List<Vector2>();
+            for (int i = 0; i < fc; i++) if (u1f[i] == 1) u1.AddRange(m.Faces[i].UV1);
+            u1b = Bytes(u1.ToArray());
+        }
         return new MeshDto
         {
             Vb = Bytes(m.Verts.ToArray()), Nb = Bytes(n), Ib = Bytes(idx), Mb = Bytes(mat), Sb = Bytes(sm), Tb = Bytes(uv), Cb = Bytes(col),
-            C1f = anyC1 ? c1f : null, C1b = c1b,
+            C1f = anyC1 ? c1f : null, C1b = c1b, U1f = anyU1 ? u1f : null, U1b = u1b,
         };
     }
 
     static PolyMesh UnpackMesh(MeshDto d)
     {
         var verts = Arr<Vector3>(d.Vb); var n = Arr<int>(d.Nb); var idx = Arr<int>(d.Ib); var mat = Arr<int>(d.Mb); var sm = Arr<uint>(d.Sb);
-        var uv = Arr<Vector2>(d.Tb); var col = Arr<Vector4>(d.Cb); var c1 = Arr<Vector4>(d.C1b); var c1f = d.C1f;
+        var uv = Arr<Vector2>(d.Tb); var col = Arr<Vector4>(d.Cb); var c1 = Arr<Vector4>(d.C1b); var c1f = d.C1f; var u1 = Arr<Vector2>(d.U1b); var u1f = d.U1f;
         int fc = n.Length;
         var off = new int[fc + 1]; for (int i = 0; i < fc; i++) off[i + 1] = off[i] + n[i];
         var c1off = new int[fc + 1]; for (int i = 0; i < fc; i++) c1off[i + 1] = c1off[i] + (c1f != null && i < c1f.Length && c1f[i] == 1 ? n[i] : 0);
+        var u1off = new int[fc + 1]; for (int i = 0; i < fc; i++) u1off[i + 1] = u1off[i] + (u1f != null && i < u1f.Length && u1f[i] == 1 ? n[i] : 0);
         if (off[fc] > idx.Length) throw new InvalidDataException("Damaged mesh in the scene file.");
         var faces = new Face[fc];
         System.Threading.Tasks.Parallel.For(0, (fc + 8191) / 8192, b =>
@@ -249,6 +273,7 @@ public static class SceneIO
                 Vector4[] cc = null;
                 if (c1off[i + 1] > c1off[i] && c1off[i + 1] <= c1.Length) { cc = new Vector4[k]; Array.Copy(c1, c1off[i], cc, 0, k); }
                 faces[i] = Face.FromArrays(v, t, c, cc, i < mat.Length ? mat[i] : 0, i < sm.Length ? sm[i] : 0);
+                if (u1off[i + 1] > u1off[i] && u1off[i + 1] <= u1.Length) { var w = new Vector2[k]; Array.Copy(u1, u1off[i], w, 0, k); faces[i].UV1 = w; }
             }
         });
         return new PolyMesh { Verts = new List<Vector3>(verts), Faces = new List<Face>(faces) };
