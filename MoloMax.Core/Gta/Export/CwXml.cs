@@ -49,6 +49,9 @@ public static class CwXml
                         => Tex(m.Layer(p.Name[^1] - '0') ?? m.DiffuseTexture, TexKind.Diffuse),
                     "BumpSampler_layer0" or "BumpSampler_layer1" or "BumpSampler_layer2" or "BumpSampler_layer3"
                         => Tex(m.LayerBump(p.Name[^1] - '0') ?? m.BumpTexture, TexKind.Normal),
+                    // terrain blend mask (read with the second UVs) and tint palette: their own textures, never a grey placeholder
+                    "lookupSampler" when m.LookupTexture != null => Tex(m.LookupTexture, TexKind.Diffuse),
+                    "TintPaletteSampler" when m.TintTexture != null => Tex(m.TintTexture, TexKind.Diffuse),
                     _ => Tex(null, p.Name.Contains("Bump") ? TexKind.Normal : p.Name.Contains("Spec") ? TexKind.Specular : TexKind.Diffuse),
                 };
                 s.Values.Add((p, t.Name, default));

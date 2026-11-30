@@ -68,6 +68,14 @@ public sealed partial class EditorApp
         if (o == null || o.Mesh == null || o.Mesh.Faces.Count == 0) { SetStatus("Select one model to paint."); return; }
         if (SculptMode) ToggleSculptMode();
         if (Level != SubObject.Object) Level = SubObject.Object;
+        // a terrain (4-texture blend shader): paint its layers, never a Molo Paint texture set (its "_paint" material
+        // would replace the terrain shader and the ground would come out blank)
+        if (o.Paint == null && TerrainMaterialOf(o) != null)
+        {
+            StartTerrainPaint(o);
+            propTab = PropTab.Paint; ShowPanel = true;
+            return;
+        }
         if (o.Paint == null)
         {
             if (!TexelMap.HasUsableUvs(o.Mesh)) DoMesh("Smart UV Project", (oo, m, s) => UvUnwrap.SmartProject(m));

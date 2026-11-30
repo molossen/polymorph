@@ -25,7 +25,10 @@ public sealed partial class EditorApp
         var io = ImGui.GetIO();
         if (io.WantTextInput || ModalActive || transforming || dt <= 0) { flyVel = Vector3.Zero; return; }
         bool fly = FlyKeysActive;
-        bool K(ImGuiKey k) => ImGui.IsKeyDown(k);
+        // a key is held only if Windows says so too: a key whose release went to another window (Ctrl+S then a save
+        // dialog, Alt+Tab...) stayed "down" for ImGui, and the camera then drove away by itself as soon as the right
+        // button made the letters count (S stuck = backwards)
+        bool K(ImGuiKey k) => ImGui.IsKeyDown(k) && PhysicallyDown(k);
         // edit mode: Ctrl+Up / Ctrl+Down grow / shrink the selection, the arrows alone move the camera
         // Ctrl or Alt held: the arrows are a shortcut (grow / shrink, other tools), never a walk
         bool arrowsSelect = io.KeyCtrl || io.KeyAlt;
@@ -43,6 +46,28 @@ public sealed partial class EditorApp
         }
         if (!any && flyVel.LengthSquared() < 1e-4f) { flyVel = Vector3.Zero; return; }
         WalkMove(any && fwd, any && back, any && left, any && right, any && rise, any && sink, false, io.KeyShift, dt, fly);
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern short GetAsyncKeyState(int vKey);
+    /// <summary>The real keyboard agrees that this key is held (always true during a self test: its keys are posted).</summary>
+    static bool PhysicallyDown(ImGuiKey k)
+    {
+        if (UI.ImGuiBackend.SyntheticInput) return true;
+        int vk = k switch
+        {
+            >= ImGuiKey.A and <= ImGuiKey.Z => 0x41 + (k - ImGuiKey.A),
+            ImGuiKey.UpArrow => 0x26, ImGuiKey.DownArrow => 0x28, ImGuiKey.LeftArrow => 0x25, ImGuiKey.RightArrow => 0x27,
+            ImGuiKey.PageUp => 0x21, ImGuiKey.PageDown => 0x22, ImGuiKey.Space => 0x20,
+            _ => 0,
+        };
+        if (vk == 0) return true;
+        if (vk is 0x26 or 0x28 or 0x25 or 0x27 or 0x21 or 0x22)
+        {
+            // numpad arrows (NumLock off) are read as arrows too
+            int np = vk switch { 0x26 => 0x68, 0x28 => 0x62, 0x25 => 0x64, 0x27 => 0x66, 0x21 => 0x69, 0x22 => 0x63, _ => 0 };
+            return (GetAsyncKeyState(vk) & 0x8000) != 0 || np != 0 && (GetAsyncKeyState(np) & 0x8000) != 0;
+        }
+        return (GetAsyncKeyState(vk) & 0x8000) != 0;
     }
 
     /// <summary>One step of the game camera (keys already read). <paramref name="fly"/>: forward follows the view (up / down

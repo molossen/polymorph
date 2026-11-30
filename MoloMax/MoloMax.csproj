@@ -82,4 +82,15 @@
   <ItemGroup Condition="Exists('..\..\src_engine\MapEngine\MapEngine.csproj')">
     <ProjectReference Include="..\..\src_engine\MapEngine\MapEngine.csproj" />
   </ItemGroup>
+  <!-- build against the compiled engine (no sources next to the repository): -p:EngineLibs=folder -->
+  <PropertyGroup Condition="'$(EngineLibs)' != ''">
+    <DefineConstants>$(DefineConstants);MAP_ENGINE</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(EngineLibs)' != ''">
+    <Reference Include="MapEngine"><HintPath>$(EngineLibs)/MapEngine.dll</HintPath></Reference>
+    <Reference Include="NodeRunner.Data"><HintPath>$(EngineLibs)/NodeRunner.Data.dll</HintPath></Reference>
+    <Reference Include="NodeRunner.Editor"><HintPath>$(EngineLibs)/NodeRunner.Editor.dll</HintPath></Reference>
+    <Reference Include="NodeRunner.Render"><HintPath>$(EngineLibs)/NodeRunner.Render.dll</HintPath></Reference>
+    <Reference Include="NodeRunner.World"><HintPath>$(EngineLibs)/NodeRunner.World.dll</HintPath></Reference>
+  </ItemGroup>
 </Project>
