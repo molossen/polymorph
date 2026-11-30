@@ -71,6 +71,10 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 - **Scene files (.mmx)** keep a terrain's blend mask, tint palette, parallax height maps and second texture coordinates.
   They were dropped on save: a terrain opened again from its .mmx had lost its mask, and the next map save wrote it
   without one.
+- **Occluders** shown by the map's occlusion layer are no longer copied into the .mmx (they are the .ymap's own data):
+  opening that .mmx again put a second copy of every occluder on the map. Copies left in older files are skipped.
+- Opening a .mmx in MAP mode keeps each terrain's own mask (a material of the same name from another tile is no longer
+  used in its place).
 - **Save in MAP mode** no longer writes untouched game interiors (for example `v_int_46.ytyp`) into the stream folder:
   an interior opened by itself near the camera counted as changed after a fraction of a millimetre lost far from the
   middle of the map. Only objects really moved, turned, scaled, added or removed count now.

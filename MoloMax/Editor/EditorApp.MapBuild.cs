@@ -127,7 +127,9 @@ public sealed partial class EditorApp
     /// <summary>A scene of its own with the objects modeled on the map (world positions kept) and only the materials they use.</summary>
     Scene MapWorkScene()
     {
-        var objs = Scene.Objects.Where(MapEditable).ToList();
+        // occluders and car spots shown by the map layers are the .ymap's own data (saved there): not copied into the .mmx,
+        // they came back twice when it was opened again
+        var objs = Scene.Objects.Where(o => MapEditable(o) && !occOf.ContainsKey(o.Id) && !genOf.ContainsKey(o.Id)).ToList();
         var sc = new Scene(); sc.Materials.Clear(); sc.Folders.Clear();
         var used = new HashSet<int>(objs.SelectMany(o => o.Mesh.Faces.Select(f => f.MatId)));
         sc.Materials.AddRange(Scene.Materials.Where(m => used.Contains(m.Id) || m.Id == 0));
@@ -159,14 +161,20 @@ public sealed partial class EditorApp
             var matMap = new Dictionary<int, int>();
             foreach (var m in src.Materials)
             {
-                var same = Scene.Materials.FirstOrDefault(x => x.Name == m.Name && x.Shader == m.Shader && x.DiffuseTexture == m.DiffuseTexture);
+                // a terrain's mask and tint belong to its tile: never swapped for another material of the same name
+                var same = Scene.Materials.FirstOrDefault(x => x.Name == m.Name && x.Shader == m.Shader && x.DiffuseTexture == m.DiffuseTexture
+                    && x.LookupTexture == m.LookupTexture && x.TintTexture == m.TintTexture);
                 if (same != null) { matMap[m.Id] = same.Id; continue; }
                 var c = m.Clone(); c.Id = Scene.NextMaterialId++; Scene.Materials.Add(c); matMap[m.Id] = c.Id;
             }
+            // occluders saved by older versions: the map's occlusion layer shows them already (from the .ymap)
+            var occMat = src.Materials.Where(m => m.Name == "polymorph_occluder").Select(m => m.Id).ToHashSet();
+            var objsIn = src.Objects.Where(o => !(occMat.Count > 0 && o.Gta.Role == GtaRole.Ignore && o.Mesh.Faces.Count > 0 && o.Mesh.Faces.All(f => occMat.Contains(f.MatId))
+                && mapDocs.ContainsKey(o.Folder ?? ""))).ToList();
             var idMap = new Dictionary<int, int>();
-            foreach (var o in src.Objects) idMap[o.Id] = Scene.NextObjectId++;
+            foreach (var o in objsIn) idMap[o.Id] = Scene.NextObjectId++;
             Selected.Clear();
-            foreach (var o in src.Objects)
+            foreach (var o in objsIn)
             {
                 var c = o.Clone(); c.Id = idMap[o.Id];
                 c.ParentId = o.ParentId >= 0 && idMap.TryGetValue(o.ParentId, out var pid) ? pid : -1;
@@ -178,7 +186,7 @@ public sealed partial class EditorApp
                 c.Touch();
                 Scene.Objects.Add(c); Selected.Add(c.Id); added++;
             }
-            if (src.Objects.Count > 0) ActiveId = idMap[src.Objects[0].Id];
+            if (objsIn.Count > 0) ActiveId = idMap[objsIn[0].Id];
         });
         MapWorkFile = path; AddRecent(path);
         renderer.Textures.SearchFolders.Add(Path.GetDirectoryName(Path.GetFullPath(path)));
