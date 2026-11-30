@@ -335,4 +335,113 @@ public static partial class MeshOps
             }
         }
     }
+    // ---------------------------------------------------------------- triangles to quads (Molo One Click)
+
+    /// <summary>
+    /// Joins pairs of triangles that share an edge into quads (Blender "Tris to Quads"): same material, the two faces
+    /// within <paramref name="maxAngleDeg"/> of each other, the same UVs on both sides of the shared edge (no seam
+    /// removed) and a convex quad. The flattest pairs are joined first. Returns how many quads were made.
+    /// </summary>
+    public static int TrisToQuads(PolyMesh m, float maxAngleDeg = 90f)
+    {
+        int fc = m.Faces.Count;
+        float cosT = MathF.Cos(maxAngleDeg * MathF.PI / 180f);
+        var normals = new Vector3[fc];
+        for (int i = 0; i < fc; i++) normals[i] = m.Faces[i].V.Length == 3 ? m.FaceNormal(m.Faces[i]) : Vector3.Zero;
+        // shared edges between two triangles only
+        var edgeFaces = new Dictionary<EdgeKey, (int A, int B, int N)>();
+        for (int fi = 0; fi < fc; fi++)
+        {
+            var v = m.Faces[fi].V; if (v.Length != 3) continue;
+            for (int i = 0; i < 3; i++)
+            {
+                var k = EdgeKey.Make(v[i], v[(i + 1) % 3]);
+                edgeFaces[k] = edgeFaces.TryGetValue(k, out var e) ? (e.A, fi, e.N + 1) : (fi, -1, 1);
+            }
+        }
+        static bool Near(Vector2 a, Vector2 b) => Vector2.DistanceSquared(a, b) < 1e-10f;
+        var cands = new List<(float Score, int A, int B, EdgeKey E)>();
+        foreach (var (k, e) in edgeFaces)
+        {
+            if (e.N != 2 || e.B < 0) continue;
+            Face fa = m.Faces[e.A], fb = m.Faces[e.B];
+            if (fa.MatId != fb.MatId) continue;
+            float d = Vector3.Dot(normals[e.A], normals[e.B]);
+            if (d < cosT) continue;
+            // the same UVs on both sides of the edge (joining across a UV seam would break the texture)
+            int ia = fa.IndexOf(k.A), ja = fa.IndexOf(k.B), ib = fb.IndexOf(k.A), jb = fb.IndexOf(k.B);
+            if (!Near(fa.UV[ia], fb.UV[ib]) || !Near(fa.UV[ja], fb.UV[jb])) continue;
+            // shape: a quad close to a rectangle wins (the diagonal of a split quad, not the side between two quads)
+            int oa = -1; for (int q = 0; q < 3; q++) if (fa.V[q] != k.A && fa.V[q] != k.B) oa = fa.V[q];
+            int obv = -1; for (int q = 0; q < 3; q++) if (fb.V[q] != k.A && fb.V[q] != k.B) obv = fb.V[q];
+            if (oa < 0 || obv < 0) continue;
+            var ring = new[] { oa, k.A, obv, k.B }; float shape = 0;
+            for (int q = 0; q < 4; q++)
+            {
+                var p0 = m.Verts[ring[(q + 3) % 4]]; var p1 = m.Verts[ring[q]]; var p2 = m.Verts[ring[(q + 1) % 4]];
+                var a = p0 - p1; var b = p2 - p1; float la = a.Length(), lb = b.Length();
+                shape += la > 1e-9f && lb > 1e-9f ? MathF.Abs(Vector3.Dot(a, b) / (la * lb)) : 1f;
+            }
+            cands.Add((1 - d + shape * 0.25f, e.A, e.B, k));
+        }
+        cands.Sort((x, y) => x.Score.CompareTo(y.Score));
+        var used = new bool[fc]; var quads = new List<(int A, Face Q)>(); int made = 0;
+        foreach (var c in cands)
+        {
+            if (used[c.A] || used[c.B]) continue;
+            Face fa = m.Faces[c.A], fb = m.Faces[c.B];
+            // in A the shared edge runs a[i] -> a[i+1]; the quad is a[i], opposite of B, a[i+1], a[i+2]
+            int i = -1;
+            for (int q = 0; q < 3; q++) { int u = fa.V[q], w = fa.V[(q + 1) % 3]; if (EdgeKey.Make(u, w) == c.E) { i = q; break; } }
+            if (i < 0) continue;
+            int i1 = (i + 1) % 3, i2 = (i + 2) % 3;
+            int ob = -1; for (int q = 0; q < 3; q++) if (fb.V[q] != c.E.A && fb.V[q] != c.E.B) ob = q;
+            if (ob < 0) continue;
+            // B must run the edge the other way (consistent winding)
+            if (fb.V[(ob + 1) % 3] != fa.V[i1]) continue;
+            int[] order = { i, -1, i1, i2 };
+            var vv = new[] { fa.V[i], fb.V[ob], fa.V[i1], fa.V[i2] };
+            // convex: every corner turns the same way around the averaged normal
+            var n = normals[c.A] + normals[c.B]; bool convex = true;
+            for (int q = 0; q < 4 && convex; q++)
+            {
+                var p0 = m.Verts[vv[q]]; var p1 = m.Verts[vv[(q + 1) % 4]]; var p2 = m.Verts[vv[(q + 2) % 4]];
+                if (Vector3.Dot(Vector3.Cross(p1 - p0, p2 - p1), n) <= 1e-12f) convex = false;
+            }
+            if (!convex) continue;
+            var f = new Face(vv, fa.MatId, fa.Smooth | fb.Smooth);
+            for (int q = 0; q < 4; q++)
+            {
+                bool fromB = order[q] < 0; int src = fromB ? ob : order[q]; var sf = fromB ? fb : fa;
+                f.UV[q] = sf.UV[src]; f.Col[q] = sf.Col[src];
+                if (fa.Col1 != null || fb.Col1 != null) { f.Col1 ??= new Vector4[4]; f.Col1[q] = sf.Col1At(src); }
+                if (fa.UV1 != null && fb.UV1 != null) { f.UV1 ??= new Vector2[4]; f.UV1[q] = sf.UV1[src]; }
+            }
+            used[c.A] = used[c.B] = true; quads.Add((c.A, f)); made++;
+        }
+        if (made == 0) return 0;
+        var byA = new Dictionary<int, Face>(); foreach (var (a, q) in quads) byA[a] = q;
+        var keep = new List<Face>(fc - made);
+        for (int fi = 0; fi < fc; fi++)
+        {
+            if (byA.TryGetValue(fi, out var q)) keep.Add(q);
+            else if (!used[fi]) keep.Add(m.Faces[fi]);
+        }
+        m.Faces = keep;
+        return made;
+    }
+
+    /// <summary>
+    /// Molo One Click (the Blender add-on of Molo Modding) on one mesh: merge by distance 0.0001, triangles to quads,
+    /// then auto smooth at <paramref name="angleDeg"/> (the normals are rebuilt from the smoothing groups, nothing
+    /// imported is kept). Returns (vertices merged, quads made).
+    /// </summary>
+    public static (int Welded, int Quads) MoloOneClick(PolyMesh m, float angleDeg = 42f)
+    {
+        int w = WeldByDistance(m, 0.0001f);
+        int q = TrisToQuads(m, 90f);
+        AutoSmooth(m, null, angleDeg);
+        return (w, q);
+    }
 }
+

@@ -251,6 +251,14 @@ float4 PSMain(PS_INPUT i) : SV_Target { return i.col * texture0.Sample(sampler0,
     public static bool ForeignMouse(int x, int y) { if (!SyntheticInput) return false; lock (synMouse) return synMouse.Count > 0 && !synMouse.Contains(new(x, y)); }
     static bool synCtrl, synShift, synAlt;
 
+    /// <summary>Lets go of every key ImGui thinks is held (a release sent to another window never reached it).</summary>
+    public static void ReleaseKeys()
+    {
+        if (ImGui.GetCurrentContext() == IntPtr.Zero) return;
+        ImGui.GetIO().ClearInputKeys();
+        synCtrl = synShift = synAlt = false;
+    }
+
     static void Key(KeyEventArgs e, bool down)
     {
         var io = ImGui.GetIO();

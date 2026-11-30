@@ -23,6 +23,10 @@ public sealed partial class EditorApp
         public bool Hidden;
         /// <summary>The .ytyp it was read from in the open stream folder (saved back there), null for a game interior.</summary>
         public string FilePath;
+        /// <summary>World placement each room object had when it was spawned or last written back: an object counts as
+        /// moved only when it differs from this (world to interior space and back loses a fraction of a millimetre far
+        /// from the origin, and that alone wrote untouched game interiors into the stream folder).</summary>
+        public readonly Dictionary<int, (Vector3 P, Quaternion R, Vector3 S)> Placed = new();
     }
 
     /// <summary>Hiding an interior (its MLO instance) hides what is inside it too, and showing it brings it back.</summary>
@@ -138,6 +142,7 @@ public sealed partial class EditorApp
         o.Hidden = oi.Hidden;
         Scene.Objects.Add(o);
         intEntOf[o.Id] = (oi, e); oi.ObjOf[e] = o.Id;
+        oi.Placed[o.Id] = (o.Position, o.Rotation, o.Scale);
         return o;
     }
 
@@ -157,15 +162,20 @@ public sealed partial class EditorApp
                 if (apply) { oi.Doc.Remove(e); oi.ObjOf.Remove(e); intEntOf.Remove(id); }
                 continue;
             }
-            var lp = Vector3.Transform(o.Position - oi.Pos, inv);
-            var lr = Quaternion.Normalize(inv * o.Rotation);
-            var sc = new Vector3(o.Scale.X, o.Scale.X, o.Scale.Z);
-            if (Vector3.DistanceSquared(lp, e.Position) > 1e-8f || MathF.Abs(MathF.Abs(Quaternion.Dot(lr, e.Rotation)) - 1) > 1e-6f || Vector3.DistanceSquared(sc, e.Scale) > 1e-8f)
+            // moved, turned or scaled since it was placed (compared in world space, where it was put: no round trip)
+            bool moved = !oi.Placed.TryGetValue(id, out var was)
+                || Vector3.DistanceSquared(o.Position, was.P) > 1e-10f || MathF.Abs(MathF.Abs(Quaternion.Dot(o.Rotation, was.R)) - 1) > 1e-7f
+                || Vector3.DistanceSquared(o.Scale, was.S) > 1e-10f;
+            if (moved)
             {
+                var lp = Vector3.Transform(o.Position - oi.Pos, inv);
+                var lr = Quaternion.Normalize(inv * o.Rotation);
+                var sc = new Vector3(o.Scale.X, o.Scale.X, o.Scale.Z);
                 changed = true;
                 if (apply)
                 {
                     e.Position = lp; e.Rotation = lr; e.Scale = sc; oi.Doc.Modified = true;
+                    oi.Placed[id] = (o.Position, o.Rotation, o.Scale);
                     // moved into another room: it belongs there now
                     int r = oi.Doc.RoomAt(lp);
                     var (_, mn, mx) = e.Room > 0 && e.Room < oi.Doc.Rooms.Count ? oi.Doc.Rooms[e.Room] : (null, Vector3.Zero, Vector3.Zero);
@@ -183,7 +193,7 @@ public sealed partial class EditorApp
             {
                 if (entOf.TryGetValue(o.Id, out var de)) { de.Doc.Remove(de.Ent); objOf.Remove(de.Ent); entOf.Remove(o.Id); } // came from a .ymap
                 var e = oi.Doc.Add(o.Gta.MapArchetype, Vector3.Transform(o.Position - oi.Pos, inv), Quaternion.Normalize(inv * o.Rotation), new Vector3(o.Scale.X, o.Scale.X, o.Scale.Z));
-                intEntOf[o.Id] = (oi, e); oi.ObjOf[e] = o.Id;
+                intEntOf[o.Id] = (oi, e); oi.ObjOf[e] = o.Id; oi.Placed[o.Id] = (o.Position, o.Rotation, o.Scale);
             }
         }
         if (apply && changed) oi.Doc.Modified = true;

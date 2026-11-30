@@ -6,6 +6,7 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 
 | Version | Highlights |
 |---|---|
+| [2.2.1](#221) | Fixes: camera no longer drives away by itself, terrain Paint keeps the ground, terrain mask kept on save; Molo One Click in the right-click menu |
 | [2.2.0](#220) | MAP layers: parked cars, occlusion and navmesh, edited and saved; Characters window (peds, animals, animations); workflow films |
 | [2.1.3](#213) | No more flickering far away: decals, night windows and props laid on other surfaces stay steady |
 | [2.1.2](#212) | A map resource opened in MAP mode shows its textures (no more white models); steadier clouds |
@@ -54,6 +55,26 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 | [1.0.0](#100) | First public release |
 
 ---
+
+## 2.2.1
+
+**Fixes for map work, and Molo One Click.**
+
+- **Camera**: walking / flying only follows keys that are really held on the keyboard. A key let go in another window
+  (a file window, a message, Alt+Tab) stayed "held" for the interface, and the camera drove away by itself as soon as
+  the right button made the letters count. The interface also lets go of every key when the window loses the focus
+  or after a file window.
+- **Paint on a terrain** paints its 4 layers (vertex colours) instead of making a "_paint" material: that material
+  replaced the terrain shader and the ground came out white.
+- **Save in MAP mode**: a terrain keeps its blend mask (`lookupSampler`) and tint palette in the exported `.ydr`; they
+  were written as a grey 4x4 placeholder (`molo_col_bfbfbf`).
+- **Save in MAP mode** no longer writes untouched game interiors (for example `v_int_46.ytyp`) into the stream folder:
+  an interior opened by itself near the camera counted as changed after a fraction of a millimetre lost far from the
+  middle of the map. Only objects really moved, turned, scaled, added or removed count now.
+- **Molo One Click (normals)** in the right-click menu (and the quad menu), like the Blender add-on: merge by distance
+  0.0001, triangles to quads (same material, no UV seam crossed, convex), auto smooth 42°. One undo step for all the
+  selected models.
+- Build: `-p:EngineLibs=folder` compiles against the map engine of an installed Polymorph.
 
 ## 2.2.0
 

@@ -4,6 +4,35 @@ using MoloMax.Core.Gta;
 using MoloMax.Core.Mesh;
 using MoloMax.Core.Scenes;
 if (args.Length > 1 && args[0] == "types") { foreach (var t in typeof(CodeWalker.GameFiles.YtdFile).Assembly.GetTypes().Where(t => t.Name.Contains(args[1]))) { Console.WriteLine(t.FullName); foreach (var m in t.GetMembers().Where(m => m.DeclaringType == t)) Console.WriteLine("   " + m.MemberType + " " + m); } return 0; }
+if (args.Length > 0 && args[0] == "oneclick") {
+    // Molo One Click: a 4x4 grid of quads stored as split triangles with duplicated vertices (like an FBX export),
+    // a UV seam down the middle (x = 2) and a second material on one cell: merged, joined back into quads, smoothed
+    var m = new PolyMesh(); int seamQuads = 0;
+    for (int y = 0; y < 4; y++)
+        for (int x = 0; x < 4; x++)
+        {
+            // every triangle has its own 3 vertices
+            Vector3 P(int i, int j) => new(i, j, 0.05f * (i * i)); // a gentle curve along X
+            Vector2 U(int i, int j) => new((i >= 2 && x >= 2 ? 10 : 0) + i * 0.25f, j * 0.25f);
+            int mat = x == 3 && y == 3 ? 1 : 0;
+            void Tri((int, int) a, (int, int) b, (int, int) c)
+            {
+                int va = m.AddVertex(P(a.Item1, a.Item2)), vb = m.AddVertex(P(b.Item1, b.Item2)), vc = m.AddVertex(P(c.Item1, c.Item2));
+                var f = m.AddFace(new[] { va, vb, vc }, mat); f.UV[0] = U(a.Item1, a.Item2); f.UV[1] = U(b.Item1, b.Item2); f.UV[2] = U(c.Item1, c.Item2);
+            }
+            Tri((x, y), (x + 1, y), (x + 1, y + 1)); Tri((x, y), (x + 1, y + 1), (x, y + 1));
+            if (x == 1) seamQuads++;
+        }
+    var r = MeshOps.MoloOneClick(m, 42f);
+    int quads = m.Faces.Count(f => f.V.Length == 4), tris = m.Faces.Count(f => f.V.Length == 3);
+    bool smooth = m.Faces.All(f => f.Smooth != 0);
+    // the seam (UVs jump by 10 at x = 2 on the right half) must not be crossed by a quad
+    bool seamKept = m.Faces.All(f => { var us = f.UV.Select(u => u.X >= 5).Distinct().Count(); return us == 1; });
+    bool matsKept = m.Faces.All(f => f.V.Select(v => m.Verts[v]).All(p => f.MatId == 1 ? p.X >= 3 && p.Y >= 3 : true));
+    Console.WriteLine($"welded {r.Welded}, quads {r.Quads}: faces {m.Faces.Count} ({quads} quads, {tris} tris), verts {m.Verts.Count}, smooth {smooth}, seam kept {seamKept}, materials kept {matsKept}");
+    // 16 cells -> 16 quads; the grid has 25 vertex positions
+    return quads == 16 && tris == 0 && m.Verts.Count == 25 && smooth && seamKept && matsKept ? 0 : 1;
+}
 if (args.Length > 0 && args[0] == "skin") {
     // a tube with two bones, skinned, exported as a .ydr: skeleton + weights read back through CodeWalker
     var sc = new Scene();

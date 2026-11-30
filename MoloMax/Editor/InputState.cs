@@ -69,5 +69,11 @@ public sealed class InputState
     public bool Released(MouseButtons b) => released.Contains(b);
     public bool KeyPressed(Keys k) => keysPressed.Contains(k);
     public bool KeyDownNow(Keys k) => keysDown.Contains(k);
-    public void ReleaseAllKeys() { keysDown.Clear(); }
+    /// <summary>After a file window, a message box or when the window loses the focus: the keys let go over there never
+    /// came back as releases. ImGui's copy is cleared too (the walk camera and the shortcuts read it).</summary>
+    public void ReleaseAllKeys()
+    {
+        keysDown.Clear();
+        if (!UI.ImGuiBackend.SyntheticInput) UI.ImGuiBackend.ReleaseKeys();
+    }
 }

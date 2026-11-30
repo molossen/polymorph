@@ -517,6 +517,20 @@ public sealed partial class EditorApp
         SetStatus(caps.Count > 0 ? $"Capped {caps.Count} hole(s)" : "No open border to cap");
     });
 
+    /// <summary>Molo One Click on the selected models: merge by distance 0.0001, tris to quads, auto smooth 42° (one undo step).</summary>
+    public void MoloOneClick(float angle = 42f)
+    {
+        var objs = SelObjects().Where(o => o.Mesh != null && o.Mesh.Faces.Count > 0).ToList();
+        if (objs.Count == 0) { SetStatus("Select one or more models."); return; }
+        int w = 0, q = 0;
+        Do("Molo One Click", () =>
+        {
+            w = q = 0;
+            foreach (var o in objs) { var r = MeshOps.MoloOneClick(o.Mesh, angle); w += r.Welded; q += r.Quads; o.Mesh.Validate(); SubSel(o).Clear(); o.Touch(); }
+        });
+        SetStatus($"Molo One Click: {objs.Count} model(s), {w} vertices merged, {q} quads, auto smooth {angle:0}°");
+    }
+
     public void Weld(float threshold) => DoMesh("Weld", (o, m, s) =>
     {
         int n = MeshOps.WeldByDistance(m, threshold, s.Verts.Count > 0 ? s.Verts : null);

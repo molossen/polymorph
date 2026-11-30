@@ -618,6 +618,8 @@ public sealed partial class EditorApp
             }
             if (ImGui.MenuItem("Apply Rotation & Scale", K("Ctrl+A", ""))) ResetXForm();
             if (ImGui.MenuItem("Shade Smooth (auto 40°)")) { var objs = SelObjects().ToList(); Do("Shade Smooth", () => { foreach (var o in objs) { MeshOps.AutoSmooth(o.Mesh, null, 40); o.Touch(); } }); }
+            if (ImGui.MenuItem("Molo One Click (normals)", null, false, Selected.Count > 0)) MoloOneClick();
+            Theme.Tip("Like the Molo One Click add-on: merge by distance 0.0001, triangles to quads, auto smooth 42°");
             if (ImGui.MenuItem("Shade Flat")) { var objs = SelObjects().ToList(); Do("Shade Flat", () => { foreach (var o in objs) { MeshOps.ClearSmoothing(o.Mesh, Enumerable.Range(0, o.Mesh.Faces.Count)); o.Touch(); } }); }
             UvMenu();
             if (ImGui.MenuItem("Auto scale (GTA size)", null, false, Selected.Count > 0)) AutoScale();
@@ -718,6 +720,7 @@ public sealed partial class EditorApp
             if (ImGui.MenuItem("Editable Poly: Vertex", "1", false, Current != null)) SetLevelDirect(SubObject.Vertex);
             if (ImGui.MenuItem("Editable Poly: Polygon", "4", false, Current != null)) SetLevelDirect(SubObject.Polygon);
             if (ImGui.MenuItem("Attach (Join)", null, false, Selected.Count > 1)) JoinSelected();
+            if (ImGui.MenuItem("Molo One Click (normals)", null, false, Selected.Count > 0)) MoloOneClick();
         }
 
         // ---- top right: display
