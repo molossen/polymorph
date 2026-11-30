@@ -420,8 +420,23 @@ public sealed partial class EditorApp
         vp ??= Viewports[ActiveViewport];
         var objs = Selected.Count > 0 ? Selected.Select(Scene.Find).Where(o => o != null) : Scene.Objects.Where(o => !o.Hidden);
         // a Drawable node has no geometry of its own: frame its game meshes
-        objs = objs.SelectMany(o => o.GtaType == GtaObjectType.Model ? Scene.Descendants(o).Prepend(o) : new[] { o }).Where(o => o.Mesh.Verts.Count > 0).Distinct().ToList();
+        var picked = objs.SelectMany(o => o.GtaType == GtaObjectType.Model ? Scene.Descendants(o).Prepend(o) : new[] { o }).Distinct().ToList();
+        objs = picked.Where(o => o.Mesh != null && o.Mesh.Verts.Count > 0).ToList();
         var mn = new Vector3(float.MaxValue); var mx = new Vector3(float.MinValue); bool any = false;
+        // MAP: a prop of the map drawn only from the graphics card (or not read yet) has no mesh here; F went to the middle
+        // of the world. Its model's box (or a few metres around it) is framed instead.
+        if (Selected.Count > 0 && Level == SubObject.Object)
+            foreach (var o in picked.Where(o => o.Mesh == null || o.Mesh.Verts.Count == 0))
+            {
+                Vector3 a = new(-2, -2, 0), b = new(2, 2, 3);
+                if (entOf.TryGetValue(o.Id, out var de) && archSlots.TryGetValue(de.Ent.ArchetypeHash, out var slot) && slot.State == 2) { a = slot.Min; b = slot.Max; }
+                var w = o.World;
+                for (int c = 0; c < 8; c++)
+                {
+                    var p = Vector3.Transform(new Vector3((c & 1) != 0 ? b.X : a.X, (c & 2) != 0 ? b.Y : a.Y, (c & 4) != 0 ? b.Z : a.Z), w);
+                    mn = Vector3.Min(mn, p); mx = Vector3.Max(mx, p); any = true;
+                }
+            }
         var cur = Current;
         if (cur != null && Level != SubObject.Object)
         {

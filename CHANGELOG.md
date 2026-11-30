@@ -78,6 +78,9 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 - **Save in MAP mode** no longer writes untouched game interiors (for example `v_int_46.ytyp`) into the stream folder:
   an interior opened by itself near the camera counted as changed after a fraction of a millimetre lost far from the
   middle of the map. Only objects really moved, turned, scaled, added or removed count now.
+- **F (frame selected / "move to")** on a prop of the map: the camera goes to it. A prop drawn only from the graphics card
+  (or not read yet) had no mesh in memory, and F sent the camera to the middle of the world. Its model's box is framed
+  now. "Move to (frame selected)" is also in the right-click menu (the key is Z in the 3ds Max keymap).
 - **Molo One Click (normals)** in the right-click menu (and the quad menu), like the Blender add-on: merge by distance
   0.0001, triangles to quads (same material, no UV seam crossed, convex), auto smooth 42°. One undo step for all the
   selected models.
