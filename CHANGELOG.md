@@ -84,6 +84,9 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 - **Molo One Click (normals)** in the right-click menu (and the quad menu), like the Blender add-on: merge by distance
   0.0001, triangles to quads (same material, no UV seam crossed, convex), auto smooth 42°. One undo step for all the
   selected models.
+- **MODEL mode: no more flickering between close surfaces** (a path laid a few centimetres over the grass, decals,
+  stickers on walls). MODEL views now draw with the same reversed float depth as MAP views: precise to the millimetre
+  at any distance, with the same clip start / end.
 - Build: `-p:EngineLibs=folder` compiles against the map engine of an installed Polymorph.
 
 ## 2.2.0

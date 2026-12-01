@@ -5,13 +5,13 @@ using Buffer = SharpDX.Direct3D11.Buffer;
 namespace MoloMax.Rendering;
 
 /// <summary>Which way the depth of the window runs while a view is drawn. Standard: 0 at the near plane, 1 at the far
-/// one. Reversed (MAP views): 1 near, 0 far, in a 32-bit float depth buffer: the depth stays precise to millimetres
+/// one. Reversed (every editor view): 1 near, 0 far, in a 32-bit float depth buffer: the depth stays precise to millimetres
 /// kilometres away (with standard depth, surfaces laid a few centimetres over others - decals, night windows, props
 /// on props - flickered through each other from a few hundred metres). The shaders that read the depth get the mode
 /// in constant buffer b13 (DepthMode.x = 1: reversed) and turn a reversed value into a standard one (1 - d).</summary>
 public static class DepthMode
 {
-    /// <summary>Set while a reversed view (or its pick pass) is drawn; false otherwise (previews, shadow maps, model views).</summary>
+    /// <summary>Set while a reversed view (or its pick pass) is drawn; false otherwise (previews, thumbnails, shadow maps). Every MAP and MODEL view is reversed since 2.2.1.</summary>
     public static bool Reversed { get; private set; }
 
     /// <summary>The value the depth buffer is cleared to (the far end).</summary>
