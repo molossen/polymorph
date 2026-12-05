@@ -1,0 +1,328 @@
+using System.Numerics;
+using ImGuiNET;
+using MoloMax.Core.Gta.Game;
+using MoloMax.Core.Gta.Library;
+using MoloMax.Core.Gta.Map;
+using MoloMax.Core.Mesh;
+using MoloMax.Core.Scenes;
+using MoloMax.Core.Tools;
+using MoloMax.Core.Tools.Interior;
+using MoloMax.UI;
+
+namespace MoloMax.Editor;
+
+/// <summary>
+/// Interior AI: a sentence in, a furnished MLO out. The prompt becomes a brief (rooms, style), the brief a floor plan built
+/// with the Room Builder (closed rooms, gaps, passages, finishing), the rooms get materials of the game picked by the style,
+/// props of the game placed the way Rockstar places them in that kind of room (learnt from the person's own GTA V), doors in
+/// the openings and lights. Everything stays editable; the game props export as entities of the game's own models.
+/// </summary>
+public sealed partial class EditorApp
+{
+    const string InteriorFolder = "Interior AI";
+    bool interiorAiOpen;
+    string iaPrompt = "luxury apartment, dark green walls, marble floors, living room with a pool table, three bedrooms, walk-in closet, warm gold lighting";
+    int iaSeed = 1;
+    bool iaInBuilding = true, iaProps = true, iaDoors = true, iaLights = true;
+    string iaStatus = "";
+    InteriorBrief iaBrief;
+    InteriorLayoutResult iaLayout;
+    PropCatalogue iaCatalogue;
+    System.Threading.Tasks.Task iaLearnTask;
+    System.Threading.Tasks.Task<Dictionary<string, ArchLoad>> iaLoadTask;
+    List<PropPlacement> iaPending;
+    Vector3 iaOrigin;
+    readonly Dictionary<string, Vector3?> iaMeanColour = new();
+    readonly Dictionary<string, string> iaRoomMaterials = new();
+
+    public bool InteriorAiBusy => iaLearnTask is { IsCompleted: false } || iaLoadTask != null || iaPending != null;
+    public string InteriorAiStatus => iaStatus;
+    public string InteriorAiReport { get; private set; } = "";
+
+    static string CataloguePath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Polymorph", "interior_props.json");
+
+    public void OpenInteriorAi() { interiorAiOpen = true; EnsureLibrary(); }
+
+    void DrawInteriorAiWindow()
+    {
+        PumpInteriorAi();
+        if (!interiorAiOpen) return;
+        ImGui.SetNextWindowSize(new Vector2(560, 470), ImGuiCond.FirstUseEver);
+        ImGui.SetNextWindowPos(new Vector2(explorerW + 80, menuH + toolbarH + 40), ImGuiCond.FirstUseEver);
+        if (!ImGui.Begin("Interior AI (prompt → furnished MLO)###interiorai", ref interiorAiOpen, ImGuiWindowFlags.NoSavedSettings)) { ImGui.End(); return; }
+        Ui.TextWrapped("Describe the place: kind, rooms, walls, floors, light. English or French.");
+        ImGui.InputTextMultiline("##prompt", ref iaPrompt, 2000, new Vector2(-1, 80));
+        if (ImGui.BeginCombo("Examples", "pick one")) {
+            foreach (var p in ExamplePrompts) if (ImGui.Selectable(p)) iaPrompt = p;
+            ImGui.EndCombo();
+        }
+        ImGui.SetNextItemWidth(120); ImGui.InputInt("Variation", ref iaSeed); ImGui.SameLine();
+        if (ImGui.SmallButton("New")) iaSeed = Environment.TickCount & 0xFFFF;
+        Theme.Tip("Another number gives another layout, other props and other materials for the same prompt.");
+        ImGui.Checkbox("Game props", ref iaProps); ImGui.SameLine(); ImGui.Checkbox("Doors", ref iaDoors); ImGui.SameLine(); ImGui.Checkbox("Lights", ref iaLights);
+        if (MapMode)
+        {
+            ImGui.Checkbox("Inside the selected building", ref iaInBuilding);
+            Theme.Tip("MAP mode: select a building of the map, the plan fills its footprint at its ground level. Otherwise the interior is built at the 3D cursor.");
+        }
+        else Ui.TextDisabled("Built at the scene origin (the export puts it at the GTA origin of the scene).");
+        ImGui.Separator();
+        bool busy = InteriorAiBusy;
+        if (busy) ImGui.BeginDisabled();
+        if (ImGui.Button("Generate", new Vector2(160, 32))) InteriorAiGenerate(iaPrompt, iaSeed);
+        if (busy) ImGui.EndDisabled();
+        ImGui.SameLine();
+        if (ImGui.Button("Clear", new Vector2(80, 32))) Do("Clear interior", () => Scene.RemoveObjects(o => o.Folder == InteriorFolder || o.Folder == PlanFolder));
+        ImGui.SameLine();
+        if (ImGui.Button("Relearn props", new Vector2(120, 32)) && !busy) { iaCatalogue = null; try { File.Delete(CataloguePath); } catch { } EnsureCatalogue(); }
+        Theme.Tip("Reads every interior of your GTA V again (rooms and what stands in them).");
+        if (iaCatalogue != null) Ui.TextDisabled($"Props learnt from {iaCatalogue.Interiors} game interiors, {iaCatalogue.RoomsRead} rooms ({iaCatalogue.ByType.Sum(k => k.Value.Count)} props, {iaCatalogue.Doors.Count} doors).");
+        if (!string.IsNullOrEmpty(iaStatus)) Ui.TextWrapped(iaStatus);
+        if (iaBrief != null && ImGui.CollapsingHeader("Brief"))
+        {
+            Ui.TextWrapped($"{iaBrief.Kind}: " + string.Join(", ", iaBrief.Rooms.Select(r => $"{r.Name} {r.EffectiveArea:0} m²")));
+            Ui.TextWrapped($"Walls '{iaBrief.Style.Walls}', floor '{iaBrief.Style.Floor}', light {iaBrief.Style.LightKelvin:0} K {iaBrief.Style.LightColour}, ceiling {iaBrief.Style.CeilingHeight:0.0} m");
+            foreach (var kv in iaRoomMaterials) Ui.TextDisabled($"{kv.Key}: {kv.Value}");
+        }
+        ImGui.End();
+    }
+
+    static readonly string[] ExamplePrompts = MoloMax.Core.Tools.Interior.InteriorExamples.Prompts;
+
+    void EnsureCatalogue()
+    {
+        if (iaCatalogue != null || iaLearnTask is { IsCompleted: false }) return;
+        try { if (File.Exists(CataloguePath)) { iaCatalogue = PropCatalogue.FromJson(File.ReadAllText(CataloguePath)); if (iaCatalogue.RoomsRead > 0) return; iaCatalogue = null; } } catch { iaCatalogue = null; }
+        if (game == null)
+        {
+            if (gameTask == null || gameTask.IsCompleted) { if (GameFiles.LooksLikeGta(Settings.GtaFolder, out _)) StartGameLoad(Settings.GtaFolder); else { iaStatus = "Set the GTA V folder (Game files browser) so the props can be learnt from the game."; return; } }
+            iaStatus = "Opening the GTA V files…";
+            return;
+        }
+        var g = game;
+        iaStatus = "Learning the props of the game's interiors (once, about a minute)…";
+        iaLearnTask = System.Threading.Tasks.Task.Run(() =>
+        {
+            try
+            {
+                var cat = PropCatalogue.Learn(g.InteriorRoomSamples((s, f) => iaStatus = $"Learning interiors… {f * 100:0}%"));
+                Directory.CreateDirectory(Path.GetDirectoryName(CataloguePath));
+                File.WriteAllText(CataloguePath, cat.ToJson());
+                iaCatalogue = cat;
+                iaStatus = $"Learnt {cat.ByType.Sum(k => k.Value.Count)} props in {cat.RoomsRead} rooms of {cat.Interiors} interiors.";
+            }
+            catch (Exception e) { iaStatus = "Learning failed: " + e.Message; }
+        });
+    }
+
+    /// <summary>Generates an interior from a prompt (rooms, materials, lights now; game props once they are read).</summary>
+    public string InteriorAiGenerate(string prompt, int seed = 1)
+    {
+        if (string.IsNullOrWhiteSpace(prompt)) return iaStatus = "Write what the place is first.";
+        EnsureLibrary();
+        var brief = PromptParser.Parse(prompt);
+        iaBrief = brief;
+        var rng = new Random(seed);
+        // where: a selected building of the map (its footprint) or the cursor / origin
+        Vector2? footprint = null; var origin = MapMode ? Cursor3D : Vector3.Zero;
+        if (MapMode && iaInBuilding && SelObjects().FirstOrDefault(o => o.Mesh?.Faces.Count > 0) is { } b)
+        {
+            var (mn, mx) = b.WorldBounds();
+            footprint = new Vector2(mx.X - mn.X - 0.8f, mx.Y - mn.Y - 0.8f);
+            origin = new Vector3(mn.X + 0.4f, mn.Y + 0.4f, mn.Z + 0.05f);
+        }
+        var lay = InteriorLayout.Build(brief, footprint, seed);
+        // a building longer along Y: the plan (long side X) turns a quarter
+        if (footprint is { } f && f.Y > f.X)
+            foreach (var r in lay.Plan.Rooms) (r.X0, r.Y0, r.X1, r.Y1) = (r.Y0, r.X0, r.Y1, r.X1);
+        if (footprint is { } f2 && f2.Y > f2.X)
+            foreach (var op in lay.Plan.Openings) (op.X, op.Y) = (op.Y, op.X);
+        if (footprint is { } f3 && f3.Y > f3.X)
+            foreach (var r in lay.Rooms) for (int i = 0; i < r.Doors.Count; i++) { var d = r.Doors[i]; r.Doors[i] = (new Vector2(d.At.Y, d.At.X), new Vector2(d.Inward.Y, d.Inward.X), d.Width); }
+        lay.Plan.OriginX = origin.X; lay.Plan.OriginY = origin.Y; lay.Plan.OriginZ = origin.Z;
+        iaLayout = lay; iaOrigin = origin;
+
+        // materials of each room
+        var mats = new Dictionary<string, int[]>();
+        iaRoomMaterials.Clear();
+        if (library != null)
+            foreach (var r in lay.Rooms) mats[r.Plan.Name] = RoomMaterials(r, brief, rng, lay.Rooms[0] == r);
+        Scene.Plan = lay.Plan;
+        Scene.Plan.Gap = 0.1f;
+        // builder options: the main room's materials on the passages, finishing on, dirt with the style
+        var keep = (int[])RoomMat.Clone();
+        if (mats.TryGetValue(lay.Rooms[0].Plan.Name, out var main)) for (int i = 0; i < 3; i++) RoomMat[i] = main[i];
+        FinishSkirting = true; FinishFrames = true; FinishJoinDoors = true; FinishCornice = brief.Style.Luxury > 0.6f;
+        FinishFloorDirt = brief.Style.Dirt > 0.4f; FinishCeilingDirt = brief.Style.Dirt > 0.6f; FinishCornerWear = brief.Style.Dirt > 0.5f;
+        Do("Interior AI: " + Short(prompt), () => Scene.RemoveObjects(o => o.Folder == InteriorFolder));
+        BuildPlan(false);
+        // each room its own materials
+        Do("Interior AI materials", () =>
+        {
+            foreach (var r in lay.Rooms)
+            {
+                if (!mats.TryGetValue(r.Plan.Name, out var m)) continue;
+                var obj = Scene.Objects.FirstOrDefault(o => o.Folder == PlanFolder && o.GtaType == GtaObjectType.MloRoom && o.Name == r.Plan.Name);
+                if (obj == null) continue;
+                for (int i = 0; i < 3; i++) RoomMat[i] = m[i];
+                ApplyRoomMaterials(obj);
+                obj.Gta.RoomTimecycle = brief.Style.Dirt > 0.6f ? "" : obj.Gta.RoomTimecycle;
+            }
+            if (iaLights) AddInteriorLights(lay, brief);
+        });
+        for (int i = 0; i < 4; i++) RoomMat[i] = keep[i];
+
+        // props: placed now if the catalogue is there, else once it is learnt
+        if (iaProps || iaDoors)
+        {
+            EnsureCatalogue();
+            iaPending = new List<PropPlacement>(); // filled in PumpInteriorAi when the catalogue is ready
+            iaPendingSeed = seed;
+        }
+        InteriorAiReport = $"{brief.Kind}: {lay.Rooms.Count} rooms ({lay.Width:0.0} x {lay.Depth:0.0} m), " + string.Join(", ", lay.Rooms.Select(r => r.Plan.Name));
+        iaStatus = InteriorAiReport + (iaPending != null ? ". Furnishing with game props…" : ".");
+        if (!MapMode) FrameAll();
+        return iaStatus;
+    }
+    int iaPendingSeed;
+
+    static string Short(string s) => s.Length > 40 ? s[..40] + "…" : s;
+
+    /// <summary>Floor / wall / ceiling of a room from the library: the style's words for the living spaces, the usual finish elsewhere.</summary>
+    int[] RoomMaterials(LaidRoom r, InteriorBrief b, Random rng, bool main)
+    {
+        var res = new[] { -1, -1, -1 };
+        bool wet = r.Type is RoomTypes.Bathroom or RoomTypes.Toilet or RoomTypes.Kitchen or RoomTypes.Laundry;
+        bool rough = r.Type is RoomTypes.Garage or RoomTypes.Storage;
+        var phrases = new[] { b.Style.Floor, b.Style.Walls, b.Style.Ceiling };
+        var used = new HashSet<string>();
+        for (int slot = 0; slot < 3; slot++)
+        {
+            var (fin, col) = InteriorMaterials.Read(phrases[slot]);
+            // wet rooms keep tiles on the floor, rough rooms concrete; the colour asked for still counts on the walls
+            if (rough || (wet && slot == 0) || (wet && slot == 1 && fin is not ("tile" or "marble"))) fin = null;
+            if (rough) col = null;
+            fin ??= InteriorMaterials.DefaultFinish(r.Type, slot, b.Style.Luxury, b.Style.Dirt);
+            var m = InteriorMaterials.Pick(library.Materials, slot, fin, col, b.Style.Dirt, rng, MeanColour, used);
+            if (m == null) continue;
+            used.Add(m.Id);
+            res[slot] = LibraryMaterial(m).Id;
+            iaRoomMaterials[$"{r.Plan.Name} {(slot == 0 ? "floor" : slot == 1 ? "walls" : "ceiling")}"] = m.Name;
+        }
+        return res;
+    }
+
+    Vector3? MeanColour(LibMaterial m)
+    {
+        if (iaMeanColour.TryGetValue(m.Id, out var c)) return c;
+        Vector3? res = null;
+        try
+        {
+            var path = library.PreviewPath(m) ?? library.TexturePath(m.Diffuse);
+            var img = path != null ? TextureReader.Load(path, 64) : null;
+            if (img != null && img.Pixels.Length >= 4)
+            {
+                double r = 0, g = 0, bl = 0; int n = img.Pixels.Length / 4;
+                for (int i = 0; i < n; i++) { r += img.Pixels[i * 4]; g += img.Pixels[i * 4 + 1]; bl += img.Pixels[i * 4 + 2]; }
+                res = new Vector3((float)(r / n / 255), (float)(g / n / 255), (float)(bl / n / 255));
+            }
+        }
+        catch { }
+        return iaMeanColour[m.Id] = res;
+    }
+
+    void AddInteriorLights(InteriorLayoutResult lay, InteriorBrief b)
+    {
+        if (!Scene.Folders.Contains(InteriorFolder)) Scene.Folders.Add(InteriorFolder);
+        var colour = InteriorMaterials.Colours.TryGetValue((b.Style.LightColour ?? "").ToLowerInvariant(), out var lc) ? lc : (Vector3?)null;
+        int ci = 0;
+        foreach (var r in lay.Rooms)
+        {
+            var size = r.Max - r.Min;
+            int nx = Math.Max(1, (int)MathF.Round(size.X / 4.5f)), ny = Math.Max(1, (int)MathF.Round(size.Y / 4.5f));
+            for (int ix = 0; ix < nx; ix++)
+                for (int iy = 0; iy < ny; iy++)
+                {
+                    var p = new Vector3(r.Min.X + size.X * (ix + 0.5f) / nx, r.Min.Y + size.Y * (iy + 0.5f) / ny, r.Plan.FloorZ + r.Plan.Height - 0.3f) + iaOrigin;
+                    var l = Scene.Add("light_" + r.Plan.Name, new PolyMesh(), p, GtaObjectType.Light);
+                    l.Name = NextName("light_" + r.Plan.Name); l.Folder = InteriorFolder;
+                    float range = MathF.Max(size.X / nx, size.Y / ny) * 0.9f + 1.5f;
+                    var gl = new GtaLight { Kind = GtaLightKind.Point, Range = range, Intensity = b.Style.Dirt > 0.6f ? 3f : 4f + 4f * b.Style.Luxury, InteriorOnly = true, CastShadows = nx * ny <= 2 };
+                    // a club gets its colour in the main rooms, the rest stays white
+                    if (colour is { } c && r.Type is RoomTypes.Club or RoomTypes.Vip or RoomTypes.Bar) gl.Colour = (ci++ % 2 == 0) ? c : Vector3.Lerp(c, new Vector3(0.1f, 0.3f, 1f), 0.6f);
+                    else { gl.UseTemperature = true; gl.Temperature = b.Style.LightKelvin; }
+                    l.Gta.Light = gl;
+                    l.WireColour = new Vector3(1f, 0.85f, 0.4f);
+                }
+        }
+    }
+
+    /// <summary>Each frame: the catalogue learnt → placements; the game models read → objects in the scene.</summary>
+    void PumpInteriorAi()
+    {
+        if (iaPending == null || iaLayout == null) return;
+        if (iaLoadTask == null)
+        {
+            if (iaCatalogue == null) { if (iaLearnTask == null || iaLearnTask.IsCompleted) EnsureCatalogue(); if (iaLearnTask == null && game == null && gameTask == null) { iaPending = null; } return; }
+            if (game == null) { if (gameTask == null || gameTask.IsCompleted) { if (GameFiles.LooksLikeGta(Settings.GtaFolder, out _)) StartGameLoad(Settings.GtaFolder); else { iaStatus = "No GTA V folder: rooms built without game props."; iaPending = null; return; } } return; }
+            var notes = new List<string>();
+            var place = InteriorFurnisher.Furnish(iaLayout, iaCatalogue, new InteriorFurnisher.Options { Seed = iaPendingSeed, Luxury = iaBrief?.Style.Luxury ?? 0.5f, Doors = iaDoors }, notes);
+            if (!iaProps) place = place.Where(p => p.Door).ToList();
+            iaPending = place;
+            var g = game; var names = place.Select(p => p.Archetype).Distinct().ToList();
+            iaStatus = $"Reading {names.Count} game models…";
+            iaLoadTask = System.Threading.Tasks.Task.Run(() =>
+            {
+                var res = new Dictionary<string, ArchLoad>();
+                g.BuildTypeIndex();
+                System.Threading.Tasks.Parallel.ForEach(names, new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = 4 }, n =>
+                {
+                    try
+                    {
+                        uint h = MapDocument.Hash(n);
+                        var ld = LoadArchetype(g, h, g.FindModel(h));
+                        if (ld?.Mesh != null && ld.Mesh.Faces.Count > 0) lock (res) res[n] = ld;
+                    }
+                    catch { }
+                });
+                return res;
+            });
+            return;
+        }
+        if (!iaLoadTask.IsCompleted) return;
+        var loads = iaLoadTask.IsCompletedSuccessfully ? iaLoadTask.Result : new();
+        var pl = iaPending; iaPending = null; iaLoadTask = null;
+        int made = 0, missing = 0;
+        Do("Interior AI props", () =>
+        {
+            if (!Scene.Folders.Contains(InteriorFolder)) Scene.Folders.Add(InteriorFolder);
+            var meshOf = new Dictionary<string, (PolyMesh Mesh, string Key)>();
+            foreach (var p in pl)
+            {
+                if (!loads.TryGetValue(p.Archetype, out var ld)) { missing++; continue; }
+                if (!meshOf.TryGetValue(p.Archetype, out var mk))
+                {
+                    var mesh = ld.Mesh.Clone();
+                    var map = new int[ld.R.Materials.Count];
+                    for (int i = 0; i < map.Length; i++)
+                    {
+                        var src = ld.R.Materials[i];
+                        var ex = Scene.Materials.FirstOrDefault(x => x.Name == src.Name && x.Shader == src.Shader);
+                        if (ex == null) { ex = src.Clone(); ex.Id = Scene.NextMaterialId++; Scene.Materials.Add(ex); }
+                        map[i] = ex.Id;
+                    }
+                    foreach (var f in mesh.Faces) f.MatId = f.MatId >= 0 && f.MatId < map.Length ? map[f.MatId] : (map.Length > 0 ? map[0] : 0);
+                    meshOf[p.Archetype] = mk = (mesh, Scene.NewInstanceKey());
+                }
+                var o = Scene.Add(p.Archetype, mk.Mesh, p.Position + iaOrigin);
+                o.Name = NextName(p.Archetype); o.Folder = InteriorFolder;
+                o.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, p.Yaw);
+                o.InstanceKey = mk.Key;
+                o.Gta.GameArchetype = p.Archetype; o.Gta.Role = p.Door ? GtaRole.Door : GtaRole.Prop; o.Gta.NoAutoCollision = true; o.Gta.PropCollision = GtaPropCollision.None;
+                made++;
+            }
+        });
+        InteriorAiReport += $"; {made} game props ({pl.Count(p => p.Door)} doors)" + (missing > 0 ? $", {missing} not found in the game files" : "");
+        iaStatus = InteriorAiReport + ".";
+    }
+}

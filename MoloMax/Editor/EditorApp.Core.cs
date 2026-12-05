@@ -161,6 +161,7 @@ public sealed partial class EditorApp : IDisposable
             MapModelBanner();
             LoadAddons();
             DrawLibraryWindow();
+            DrawInteriorAiWindow();
             DrawPreferences();
             DrawSearch();
             DrawPaintShelf();

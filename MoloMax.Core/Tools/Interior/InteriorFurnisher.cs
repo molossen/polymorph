@@ -1,0 +1,187 @@
+using System.Numerics;
+
+namespace MoloMax.Core.Tools.Interior;
+
+/// <summary>A game prop to place: archetype, position (plan space, floor of the room at Z = room floor) and heading.</summary>
+public sealed record PropPlacement(string Archetype, Vector3 Position, float Yaw, string Room, bool Door = false, bool Hung = false);
+
+/// <summary>
+/// Furnishes the rooms of a layout with the game's own props: the ones Rockstar uses in that kind of room, placed the way
+/// Rockstar places them (against a wall facing the same way, or free; hung at the same height), without blocking doors or
+/// overlapping, one of each family per room.
+/// </summary>
+public static class InteriorFurnisher
+{
+    public sealed class Options
+    {
+        public int Seed = 1;
+        public float Luxury = 0.5f;
+        public bool Doors = true;
+        /// <summary>Wall thickness inside the room box (Primitives.Room walls are faces: only the plan gap matters).</summary>
+        public float Margin = 0.06f;
+    }
+
+    static readonly Dictionary<string, string[]> Fallback = new()
+    {
+        [RoomTypes.Lounge] = new[] { RoomTypes.Living }, [RoomTypes.Club] = new[] { RoomTypes.Bar, RoomTypes.Living },
+        [RoomTypes.Vip] = new[] { RoomTypes.Living, RoomTypes.Bar }, [RoomTypes.Toilet] = new[] { RoomTypes.Bathroom },
+        [RoomTypes.Dining] = new[] { RoomTypes.Kitchen, RoomTypes.Living }, [RoomTypes.Reception] = new[] { RoomTypes.Office, RoomTypes.Living },
+        [RoomTypes.Closet] = new[] { RoomTypes.Bedroom }, [RoomTypes.Laundry] = new[] { RoomTypes.Storage, RoomTypes.Bathroom },
+        [RoomTypes.Gym] = new[] { RoomTypes.Storage }, [RoomTypes.Generic] = new[] { RoomTypes.Living },
+    };
+
+    public static List<PropPlacement> Furnish(InteriorLayoutResult layout, PropCatalogue cat, Options opt, List<string> notes = null)
+    {
+        var res = new List<PropPlacement>();
+        var rng = new Random(opt.Seed);
+        float g = MathF.Max(0.02f, layout.Plan.Gap) * 0.5f + opt.Margin;
+        foreach (var room in layout.Rooms)
+        {
+            var type = room.Type;
+            var mn = room.Min + new Vector2(g); var mx = room.Max - new Vector2(g);
+            if (mx.X - mn.X < 1 || mx.Y - mn.Y < 1) continue;
+            var busy = new List<(Vector2 Min, Vector2 Max)>();
+            // keep the way through every door free
+            foreach (var (at, inward, w) in room.Doors)
+            {
+                var along = new Vector2(-inward.Y, inward.X);
+                var a = at - along * (w / 2 + 0.25f); var b = at + along * (w / 2 + 0.25f) + inward * 1.15f;
+                busy.Add((Vector2.Min(a, b), Vector2.Max(a, b)));
+            }
+            if (type == RoomTypes.Hall) { FurnishFew(room, cat, rng, mn, mx, busy, res, 1); continue; }
+            var list = cat.For(type) ?? (Fallback.TryGetValue(type, out var fb) ? fb.Select(cat.For).FirstOrDefault(l => l != null) : null) ?? cat.For(RoomTypes.Living);
+            if (list == null) { notes?.Add($"No game props learnt for '{type}'."); continue; }
+
+            float area = (mx.X - mn.X) * (mx.Y - mn.Y);
+            float coverTarget = area * (0.22f + 0.16f * opt.Luxury);
+            int maxItems = (int)(4 + 6 * opt.Luxury + area / 8f);
+            var families = new HashSet<string>();
+            float covered = 0; int placed = 0;
+            // order: the most used first, with a little chance; the biggest of the first ones goes in first (bed, sofa, counter)
+            var ranked = list.Where(s => !s.IsHung).Select(s => (s, k: MathF.Log(1 + s.Count) * (0.75f + 0.5f * (float)rng.NextDouble()))).OrderByDescending(t => t.k).Select(t => t.s).ToList();
+            var anchor = ranked.Take(10).Where(s => s.Size.X * s.Size.Y < area * 0.4f).OrderByDescending(s => s.Size.X * s.Size.Y).FirstOrDefault();
+            if (anchor != null) { ranked.Remove(anchor); ranked.Insert(0, anchor); }
+            foreach (var s in ranked)
+            {
+                if (placed >= maxItems || covered >= coverTarget) break;
+                if (!families.Add(s.Family)) continue;
+                var fp = s.Size.X * s.Size.Y;
+                if (fp > area * 0.45f) { families.Remove(s.Family); continue; }
+                var p = s.AgainstWall ? TryWall(s, room, mn, mx, busy, rng) : TryFree(s, room, mn, mx, busy, rng);
+                if (p == null) { families.Remove(s.Family); continue; }
+                res.Add(p); covered += fp; placed++;
+            }
+            // something on the walls (paintings, screens, mirrors)
+            int hung = 0, hungMax = 1 + (int)(area / 14f);
+            foreach (var s in list.Where(s => s.IsHung).OrderByDescending(s => s.Count * (0.7 + 0.6 * rng.NextDouble())))
+            {
+                if (hung >= hungMax) break;
+                if (!families.Add(s.Family)) continue;
+                var p = TryWall(s, room, mn, mx, busy, rng, hungAt: s.Bottom);
+                if (p != null) { res.Add(p); hung++; }
+            }
+        }
+        if (opt.Doors && cat.Doors.Count > 0) PlaceDoors(layout, cat, res);
+        return res;
+    }
+
+    static void FurnishFew(LaidRoom room, PropCatalogue cat, Random rng, Vector2 mn, Vector2 mx, List<(Vector2, Vector2)> busy, List<PropPlacement> res, int n)
+    {
+        var list = cat.For(RoomTypes.Hall) ?? cat.For(RoomTypes.Reception);
+        if (list == null) return;
+        foreach (var s in list.Where(s => !s.IsHung && s.AgainstWall && MathF.Min(s.Size.X, s.Size.Y) < 0.5f).Take(6).OrderBy(_ => rng.Next()))
+        {
+            if (n <= 0) break;
+            var p = TryWall(s, room, mn, mx, busy, rng);
+            if (p != null) { res.Add(p); n--; }
+        }
+    }
+
+    /// <summary>Rotated model box footprint (XY) around the model origin for a heading.</summary>
+    static (Vector2 Min, Vector2 Max) Rotated(PropStat s, float yaw)
+    {
+        var f = PropCatalogue.Footprint(Vector3.Zero, Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw), s.BoxMin, s.BoxMax);
+        return (f.Min, f.Max);
+    }
+
+    static bool Free(Vector2 a, Vector2 b, Vector2 mn, Vector2 mx, List<(Vector2 Min, Vector2 Max)> busy)
+    {
+        if (a.X < mn.X - 1e-3f || a.Y < mn.Y - 1e-3f || b.X > mx.X + 1e-3f || b.Y > mx.Y + 1e-3f) return false;
+        foreach (var (c, d) in busy) if (a.X < d.X - 0.02f && b.X > c.X + 0.02f && a.Y < d.Y - 0.02f && b.Y > c.Y + 0.02f) return false;
+        return true;
+    }
+
+    static PropPlacement TryWall(PropStat s, LaidRoom room, Vector2 mn, Vector2 mx, List<(Vector2 Min, Vector2 Max)> busy, Random rng, float? hungAt = null)
+    {
+        // the four walls in a random order; the prop faces the same way to the wall as in the game
+        var walls = new[] { (Vector2.UnitX, 0), (-Vector2.UnitX, 1), (Vector2.UnitY, 2), (-Vector2.UnitY, 3) }.OrderBy(_ => rng.Next()).ToList();
+        foreach (var (inward, _) in walls)
+        {
+            float wallAngle = MathF.Atan2(inward.Y, inward.X);
+            float yaw = wallAngle + s.YawQuarter * MathF.PI / 2 - MathF.PI / 2; // model front is +Y
+            var (rmn, rmx) = Rotated(s, yaw);
+            var ext = rmx - rmn;
+            bool alongY = MathF.Abs(inward.X) > 0.5f;
+            float lo = alongY ? mn.Y : mn.X, hi = alongY ? mx.Y : mx.X, len = alongY ? ext.Y : ext.X;
+            if (hi - lo < len + 0.05f) continue;
+            // slots along the wall from a random start
+            int slots = Math.Max(1, (int)((hi - lo - len) / 0.15f));
+            int start = rng.Next(slots + 1);
+            for (int k = 0; k <= slots; k++)
+            {
+                float t = lo + ((start + k) % (slots + 1)) * (hi - lo - len) / Math.Max(1, slots);
+                Vector2 a;
+                if (alongY) a = new Vector2(inward.X > 0 ? mn.X + 0.02f : mx.X - 0.02f - ext.X, t);
+                else a = new Vector2(t, inward.Y > 0 ? mn.Y + 0.02f : mx.Y - 0.02f - ext.Y);
+                var b = a + ext;
+                if (!Free(a, b, mn, mx, hungAt == null ? busy : busy.Take(room.Doors.Count).ToList())) continue;
+                busy.Add((a - new Vector2(0.03f), b + new Vector2(0.03f)));
+                var origin = a - rmn;
+                float z = room.Plan.FloorZ - s.Min[2] + (hungAt ?? 0);
+                return new PropPlacement(s.Name, new Vector3(origin, z), yaw, room.Plan.Name, Hung: hungAt != null);
+            }
+        }
+        return null;
+    }
+
+    static PropPlacement TryFree(PropStat s, LaidRoom room, Vector2 mn, Vector2 mx, List<(Vector2 Min, Vector2 Max)> busy, Random rng)
+    {
+        var c = (mn + mx) / 2;
+        for (int tries = 0; tries < 40; tries++)
+        {
+            float yaw = rng.Next(4) * MathF.PI / 2;
+            var (rmn, rmx) = Rotated(s, yaw);
+            var ext = rmx - rmn;
+            // around the middle of the room, away from the walls (walking space)
+            float sx = MathF.Max(0, (mx.X - mn.X) - ext.X - 1.2f), sy = MathF.Max(0, (mx.Y - mn.Y) - ext.Y - 1.2f);
+            var centre = c + new Vector2(((float)rng.NextDouble() - 0.5f) * sx, ((float)rng.NextDouble() - 0.5f) * sy);
+            var a = centre - ext / 2; var b = a + ext;
+            if (!Free(a - new Vector2(0.45f), b + new Vector2(0.45f), mn, mx, busy)) continue;
+            busy.Add((a - new Vector2(0.3f), b + new Vector2(0.3f)));
+            var origin = a - rmn;
+            return new PropPlacement(s.Name, new Vector3(origin, room.Plan.FloorZ - s.Min[2]), yaw, room.Plan.Name);
+        }
+        return null;
+    }
+
+    /// <summary>A game door in every opening between two rooms (the street door too), in the middle of the gap.</summary>
+    static void PlaceDoors(InteriorLayoutResult layout, PropCatalogue cat, List<PropPlacement> res)
+    {
+        foreach (var op in layout.Plan.Openings.Where(o => !o.Window))
+        {
+            // the door whose leaf is closest to the opening width
+            var d = cat.Doors.OrderBy(s => MathF.Abs(MathF.Max(s.Size.X, s.Size.Y) - op.Width)).ThenByDescending(s => s.Count).First();
+            if (MathF.Max(d.Size.X, d.Size.Y) > op.Width + 0.35f) continue; // too wide for this opening (double doors stay open)
+            // which wall: the opening sits on a vertical wall line (x const) or a horizontal one
+            var on = layout.Rooms.SelectMany(r => r.Doors).FirstOrDefault(x => Vector2.Distance(x.At, new Vector2(op.X, op.Y)) < 0.01f);
+            var inward = on.Width > 0 ? on.Inward : Vector2.UnitX;
+            bool wideX = d.Size.X >= d.Size.Y;                               // leaf along the model X axis
+            float yaw = MathF.Atan2(inward.Y, inward.X) - MathF.PI / 2 + (wideX ? 0 : MathF.PI / 2);
+            var (rmn, rmx) = PropCatalogue.Footprint(Vector3.Zero, Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw), d.BoxMin, d.BoxMax) is var f ? (f.Min, f.Max) : default;
+            var centre = new Vector2(op.X, op.Y);
+            var origin = centre - (rmn + rmx) / 2;
+            float floor = layout.Rooms.FirstOrDefault()?.Plan.FloorZ ?? 0;
+            res.Add(new PropPlacement(d.Name, new Vector3(origin, floor - d.Min[2]), yaw, null, Door: true));
+        }
+    }
+}

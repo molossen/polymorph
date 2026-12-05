@@ -133,6 +133,9 @@ public sealed class GtaInfo
     public GtaLight Light;
     /// <summary>Map mode: the archetype this entity places (game or project model).</summary>
     public string MapArchetype;
+    /// <summary>MODEL mode: this object shows a prop of the game (read from the person's GTA V). At export it becomes an entity
+    /// of that game archetype: no model, texture or collision is written (the game streams its own).</summary>
+    public string GameArchetype;
     /// <summary>MLO entity set this prop belongs to (switched on / off by scripts). Empty = always there.</summary>
     public string EntitySet = "";
     /// <summary>LOD level of a game mesh under a Drawable (0 High, 1 Med, 2 Low, 3 Very low), like GIMS.</summary>

@@ -1,0 +1,148 @@
+using System.Numerics;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace MoloMax.Core.Tools.Interior;
+
+/// <summary>How the game places one prop in one kind of room (learnt from every interior of the person's own GTA V).</summary>
+public sealed class PropStat
+{
+    public string Name { get; set; }
+    public string Type { get; set; }
+    public int Count { get; set; }
+    /// <summary>Placements standing against a wall.</summary>
+    public int Wall { get; set; }
+    /// <summary>Placements hung on a wall (bottom well above the floor, thin).</summary>
+    public int Hung { get; set; }
+    /// <summary>Front of the prop relative to the wall's inward normal, in quarter turns (0, 90, 180, 270°): how often each.</summary>
+    public int[] Yaw { get; set; } = new int[4];
+    /// <summary>Usual height of the bottom above the floor (hung props).</summary>
+    public float Bottom { get; set; }
+    /// <summary>Model box (archetype bounds, model space).</summary>
+    public float[] Min { get; set; } = new float[3];
+    public float[] Max { get; set; } = new float[3];
+
+    public Vector3 BoxMin => new(Min[0], Min[1], Min[2]);
+    public Vector3 BoxMax => new(Max[0], Max[1], Max[2]);
+    public Vector3 Size => BoxMax - BoxMin;
+    public bool AgainstWall => Wall * 2 >= Count;
+    public bool IsHung => Hung * 2 >= Count;
+    public int YawQuarter { get { int b = 0; for (int i = 1; i < 4; i++) if (Yaw[i] > Yaw[b]) b = i; return b; } }
+    /// <summary>Family (name without its variant suffix): one bed, one sofa per room, not three of the same.</summary>
+    public string Family => FamilyOf(Name);
+
+    public static string FamilyOf(string n)
+    {
+        var s = Regex.Replace(n ?? "", @"(_?\d+[a-z]?|_[a-z])$", "");
+        s = Regex.Replace(s, @"\d+", "");
+        return s;
+    }
+}
+
+/// <summary>An interior read from the game for learning: its rooms and what stands in them.</summary>
+public sealed class GameRoomSample
+{
+    public string Interior, Room;
+    public Vector3 Min, Max;
+    public List<(uint Hash, string Name, Vector3 Position, Quaternion Rotation, Vector3 BoxMin, Vector3 BoxMax)> Entities = new();
+}
+
+/// <summary>
+/// Props of the game sorted by the kind of room they are found in, with the way Rockstar places them (against a wall or
+/// free, facing which way, hung at which height), learnt from the interiors of the person's own copy of the game.
+/// Nothing of the game is stored but names, counts and box sizes.
+/// </summary>
+public sealed class PropCatalogue
+{
+    public int Version { get; set; } = 1;
+    public int Interiors { get; set; }
+    public int RoomsRead { get; set; }
+    public Dictionary<string, List<PropStat>> ByType { get; set; } = new();
+    /// <summary>Doors found in the game's interiors (most used first).</summary>
+    public List<PropStat> Doors { get; set; } = new();
+
+    static readonly Regex Skip = new(@"shell|proxy|dummy|_lod|slod|decal|dirt|stain|emissive|_refl|shadow|mirror|_ref$|occl|ladder|_glass|window|_frame|blind|curtain|_wall|_floor|_ceil|skirting|pipe|_stairs?$|stair_|cable|wire|vent_|_detail|_details|_overlay|_light_|lightbeam|_beam|_fx|reflect|probe|portal|_mlo|_milo|_int$|_shl", RegexOptions.Compiled);
+
+    public List<PropStat> For(string type) => type != null && ByType.TryGetValue(type, out var l) && l.Count > 0 ? l : null;
+
+    public static PropCatalogue Learn(IEnumerable<GameRoomSample> rooms, Action<string> progress = null)
+    {
+        var cat = new PropCatalogue();
+        var stats = new Dictionary<(string, string), PropStat>();
+        var doorStats = new Dictionary<string, PropStat>();
+        var interiors = new HashSet<string>();
+        foreach (var room in rooms)
+        {
+            var type = RoomTypes.Classify(room.Room);
+            interiors.Add(room.Interior);
+            if (room.Entities.Count == 0) continue;
+            // floor: the lowest bottom of the big props in the room (the room box often includes the slab)
+            float floor = room.Min.Z;
+            var bottoms = room.Entities.Where(e => (e.BoxMax - e.BoxMin).Z > 0.4f).Select(e => Footprint(e.Position, e.Rotation, e.BoxMin, e.BoxMax).Bottom).OrderBy(z => z).ToList();
+            if (bottoms.Count >= 3) floor = bottoms[bottoms.Count / 5];
+            cat.RoomsRead++;
+            foreach (var e in room.Entities)
+            {
+                var name = e.Name?.ToLowerInvariant();
+                if (string.IsNullOrEmpty(name) || name.StartsWith("0x") || name.All(char.IsDigit)) continue;
+                var size = e.BoxMax - e.BoxMin;
+                float big = MathF.Max(size.X, MathF.Max(size.Y, size.Z));
+                bool door = name.Contains("door") && size.Z is > 1.8f and < 2.8f && MathF.Max(size.X, size.Y) is > 0.6f and < 1.6f && MathF.Min(size.X, size.Y) < 0.25f;
+                if (door)
+                {
+                    if (!doorStats.TryGetValue(name, out var ds)) doorStats[name] = ds = New(name, "door", e.BoxMin, e.BoxMax);
+                    ds.Count++;
+                    continue;
+                }
+                if (type == null || big > 7f || big < 0.12f || Skip.IsMatch(name)) continue;
+                var fp = Footprint(e.Position, e.Rotation, e.BoxMin, e.BoxMax);
+                float bottom = fp.Bottom - floor;
+                if (bottom < -0.4f || bottom > 2.6f) continue;
+                bool onFloor = bottom < 0.3f;
+                // nearest wall of the room box and the prop's front relative to that wall's inward normal
+                float dx0 = fp.Min.X - room.Min.X, dx1 = room.Max.X - fp.Max.X, dy0 = fp.Min.Y - room.Min.Y, dy1 = room.Max.Y - fp.Max.Y;
+                float d = MathF.Min(MathF.Min(dx0, dx1), MathF.Min(dy0, dy1));
+                Vector2 inward = d == dx0 ? Vector2.UnitX : d == dx1 ? -Vector2.UnitX : d == dy0 ? Vector2.UnitY : -Vector2.UnitY;
+                bool wall = d < 0.35f;
+                bool hung = !onFloor && wall && MathF.Min(size.X, size.Y) < 0.25f && bottom > 0.6f;
+                if (!onFloor && !hung) continue; // on a table / shelf: not placed on its own
+                if (!stats.TryGetValue((type, name), out var s)) stats[(type, name)] = s = New(name, type, e.BoxMin, e.BoxMax);
+                s.Count++;
+                if (wall) s.Wall++;
+                if (hung) { s.Bottom = (s.Bottom * s.Hung + bottom) / (s.Hung + 1); s.Hung++; }
+                if (wall)
+                {
+                    var f = Vector3.Transform(Vector3.UnitY, e.Rotation);
+                    float rel = MathF.Atan2(f.Y, f.X) - MathF.Atan2(inward.Y, inward.X);
+                    int q = ((int)MathF.Round(rel / (MathF.PI / 2)) % 4 + 4) % 4;
+                    s.Yaw[q]++;
+                }
+            }
+            progress?.Invoke(room.Interior);
+        }
+        cat.Interiors = interiors.Count;
+        foreach (var g in stats.Values.GroupBy(s => s.Type))
+            cat.ByType[g.Key] = g.OrderByDescending(s => s.Count).ThenBy(s => s.Name).Take(80).ToList();
+        cat.Doors = doorStats.Values.OrderByDescending(s => s.Count).Take(20).ToList();
+        return cat;
+    }
+
+    static PropStat New(string name, string type, Vector3 mn, Vector3 mx) => new() { Name = name, Type = type, Min = new[] { mn.X, mn.Y, mn.Z }, Max = new[] { mx.X, mx.Y, mx.Z } };
+
+    /// <summary>Axis-aligned footprint (XY) and bottom of a placed box.</summary>
+    public static (Vector2 Min, Vector2 Max, float Bottom, float Top) Footprint(Vector3 pos, Quaternion rot, Vector3 mn, Vector3 mx)
+    {
+        var a = new Vector2(float.MaxValue); var b = new Vector2(float.MinValue); float lo = float.MaxValue, hi = float.MinValue;
+        for (int i = 0; i < 8; i++)
+        {
+            var c = new Vector3((i & 1) == 0 ? mn.X : mx.X, (i & 2) == 0 ? mn.Y : mx.Y, (i & 4) == 0 ? mn.Z : mx.Z);
+            var w = pos + Vector3.Transform(c, rot);
+            a = Vector2.Min(a, new Vector2(w.X, w.Y)); b = Vector2.Max(b, new Vector2(w.X, w.Y));
+            lo = MathF.Min(lo, w.Z); hi = MathF.Max(hi, w.Z);
+        }
+        return (a, b, lo, hi);
+    }
+
+    public string ToJson() => JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = false });
+    public static PropCatalogue FromJson(string json) => JsonSerializer.Deserialize<PropCatalogue>(json) ?? new PropCatalogue();
+}

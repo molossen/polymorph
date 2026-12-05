@@ -1,0 +1,130 @@
+using System.Numerics;
+using MoloMax.Core.Tools;
+using MoloMax.Core.Tools.Interior;
+
+/// <summary>Interior generator: prompt → brief → plan → furniture, on the prompts of the MLO Studio video.</summary>
+static class InteriorTest
+{
+    public static readonly string[] Prompts = InteriorExamples.Prompts;
+
+    public static int Run()
+    {
+        int fails = 0;
+        void Check(string n, bool ok, string detail = "") { Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {n} {detail}"); if (!ok) fails++; }
+        var cat = Synthetic();
+        foreach (var p in Prompts)
+        {
+            Console.WriteLine("== " + p);
+            var b = PromptParser.Parse(p);
+            Console.WriteLine($"   kind {b.Kind}, rooms: {string.Join(", ", b.Rooms.Select(r => $"{r.Name}({r.Type},{r.EffectiveArea:0}m2)"))}");
+            Console.WriteLine($"   style walls '{b.Style.Walls}' floor '{b.Style.Floor}' light {b.Style.LightKelvin}K {b.Style.LightColour} dirt {b.Style.Dirt} lux {b.Style.Luxury} h {b.Style.CeilingHeight}");
+            var lay = InteriorLayout.Build(b, null, 3);
+            Check("rooms laid", lay.Rooms.Count >= b.Rooms.Count, $"{lay.Rooms.Count} rooms {lay.Width:0.0} x {lay.Depth:0.0} m");
+            // no overlap
+            bool overlap = false;
+            for (int i = 0; i < lay.Rooms.Count; i++) for (int j = i + 1; j < lay.Rooms.Count; j++)
+            {
+                var a = lay.Rooms[i]; var c = lay.Rooms[j];
+                if (a.Min.X < c.Max.X - 0.01f && a.Max.X > c.Min.X + 0.01f && a.Min.Y < c.Max.Y - 0.01f && a.Max.Y > c.Min.Y + 0.01f) { overlap = true; Console.WriteLine($"   overlap {a.Plan.Name} / {c.Plan.Name}"); }
+            }
+            Check("no overlap", !overlap);
+            Check("every room has a door", lay.Rooms.All(r => r.Doors.Count > 0), string.Join(",", lay.Rooms.Where(r => r.Doors.Count == 0).Select(r => r.Plan.Name)));
+            Check("rooms wide enough", lay.Rooms.All(r => r.Max.X - r.Min.X >= 1.9f && r.Max.Y - r.Min.Y >= 1.5f), string.Join(" ", lay.Rooms.Select(r => $"{r.Plan.Name}:{r.Max.X - r.Min.X:0.0}x{r.Max.Y - r.Min.Y:0.0}")));
+            var built = RoomPlanBuilder.Build(lay.Plan);
+            Check("plan builds", built.Rooms.Count == lay.Rooms.Count, $"{built.Links.Count} passages, warnings: {string.Join(" | ", built.Warnings)}");
+            var props = InteriorFurnisher.Furnish(lay, cat, new InteriorFurnisher.Options { Seed = 3, Luxury = b.Style.Luxury });
+            Check("furnished", props.Count(p => !p.Door) >= lay.Rooms.Count - 1, $"{props.Count(p => !p.Door)} props, {props.Count(p => p.Door)} doors");
+            // props inside their room, off the door ways
+            bool outside = false, blocks = false;
+            foreach (var pp in props.Where(p => !p.Door))
+            {
+                var r = lay.Rooms.First(x => x.Plan.Name == pp.Room);
+                var s = cat.ByType.Values.SelectMany(l => l).First(x => x.Name == pp.Archetype);
+                var f = PropCatalogue.Footprint(pp.Position, Quaternion.CreateFromAxisAngle(Vector3.UnitZ, pp.Yaw), s.BoxMin, s.BoxMax);
+                if (f.Min.X < r.Min.X - 0.01f || f.Min.Y < r.Min.Y - 0.01f || f.Max.X > r.Max.X + 0.01f || f.Max.Y > r.Max.Y + 0.01f) { outside = true; Console.WriteLine($"   {pp.Archetype} out of {pp.Room}"); }
+                if (MathF.Abs(f.Bottom - (r.Plan.FloorZ + (pp.Hung ? s.Bottom : 0))) > 0.01f) { outside = true; Console.WriteLine($"   {pp.Archetype} bottom {f.Bottom:0.00}"); }
+                foreach (var (at, inward, w) in r.Doors)
+                {
+                    var c = at + inward * 0.5f;
+                    if (!pp.Hung && c.X > f.Min.X && c.X < f.Max.X && c.Y > f.Min.Y && c.Y < f.Max.Y) { blocks = true; Console.WriteLine($"   {pp.Archetype} blocks a door of {pp.Room}"); }
+                }
+            }
+            Check("props inside rooms, on the floor", !outside);
+            Check("door ways free", !blocks);
+        }
+        // materials
+        var (fin, col) = InteriorMaterials.Read("dark green");
+        Check("dark green", fin == null && col is { } g && g.Y > g.X && g.Y < 0.3f, $"{fin} {col}");
+        (fin, col) = InteriorMaterials.Read("marble floors");
+        Check("marble", fin == "marble" && col == null);
+        // catalogue round trip
+        var back = PropCatalogue.FromJson(cat.ToJson());
+        Check("catalogue json", back.ByType.Count == cat.ByType.Count && back.Doors.Count == cat.Doors.Count);
+        // learning from a fake game room: a bed against the north wall facing in, a picture hung on it
+        var room = new GameRoomSample { Interior = "test", Room = "bedroom_1", Min = new(0, 0, 0), Max = new(4, 4, 3) };
+        var rot180 = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI); // front (+Y) faces -Y, into the room from the north wall
+        room.Entities.Add((1, "v_res_bed01", new Vector3(2, 3.0f, 0), rot180, new Vector3(-0.9f, -1, 0), new Vector3(0.9f, 1, 0.6f)));
+        room.Entities.Add((2, "v_res_picture01", new Vector3(2, 3.95f, 1.4f), rot180, new Vector3(-0.4f, -0.03f, 0), new Vector3(0.4f, 0.03f, 0.6f)));
+        room.Entities.Add((3, "v_res_chair", new Vector3(1, 1, 0), Quaternion.Identity, new Vector3(-0.3f, -0.3f, 0), new Vector3(0.3f, 0.3f, 0.9f)));
+        room.Entities.Add((4, "v_ilev_door01", new Vector3(0, 2, 0), Quaternion.Identity, new Vector3(0, -0.05f, 0), new Vector3(0.95f, 0.05f, 2.2f)));
+        var learnt = PropCatalogue.Learn(new[] { room });
+        var bed = learnt.For(RoomTypes.Bedroom)?.FirstOrDefault(s => s.Name == "v_res_bed01");
+        Check("bed learnt against the wall, facing in", bed != null && bed.AgainstWall && bed.YawQuarter == 0, bed == null ? "" : $"yaw {string.Join(",", bed.Yaw)}");
+        var pic = learnt.For(RoomTypes.Bedroom)?.FirstOrDefault(s => s.Name == "v_res_picture01");
+        Check("picture learnt hung", pic != null && pic.IsHung && MathF.Abs(pic.Bottom - 1.4f) < 0.05f, pic == null ? "missing" : $"bottom {pic.Bottom}");
+        Check("door learnt", learnt.Doors.Count == 1);
+        // export: the rooms of a plan + game props as entities of the game's archetypes, no model written for them
+        {
+            var b = PromptParser.Parse(InteriorExamples.Prompts[2]);
+            var lay = InteriorLayout.Build(b, null, 1);
+            var built = RoomPlanBuilder.Build(lay.Plan);
+            var scene = new MoloMax.Core.Scenes.Scene();
+            scene.Gta.ResourceName = "molo_ia_test";
+            foreach (var (n, m, p) in built.Rooms) { var o = scene.Add(n, m, p, MoloMax.Core.Scenes.GtaObjectType.MloRoom); o.Name = n; }
+            foreach (var (n, m, p) in built.Links) { var o = scene.Add(n, m, p); o.Name = n; o.Gta.Role = MoloMax.Core.Scenes.GtaRole.Shell; }
+            var places = InteriorFurnisher.Furnish(lay, cat, new InteriorFurnisher.Options { Seed = 1 });
+            foreach (var pp in places)
+            {
+                var o = scene.Add(pp.Archetype, MoloMax.Core.Mesh.Primitives.Box(0.5f, 0.5f, 0.5f), pp.Position);
+                o.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, pp.Yaw);
+                o.Gta.GameArchetype = pp.Archetype; o.Gta.Role = pp.Door ? MoloMax.Core.Scenes.GtaRole.Door : MoloMax.Core.Scenes.GtaRole.Prop; o.Gta.NoAutoCollision = true;
+            }
+            var outDir = Path.Combine(Path.GetTempPath(), "ia_export_test");
+            if (Directory.Exists(outDir)) Directory.Delete(outDir, true);
+            var rep = MoloMax.Core.Gta.Export.GtaExporter.Export(scene, outDir, null);
+            Console.WriteLine("   export: " + string.Join(" | ", rep.Errors.Concat(rep.Warnings).Take(6)));
+            var files = Directory.GetFiles(outDir, "*", SearchOption.AllDirectories);
+            var ytyp = files.FirstOrDefault(f => f.EndsWith(".ytyp.xml"));
+            var xml = ytyp != null ? File.ReadAllText(ytyp) : "";
+            int ents = places.Count(pp => xml.Contains("<archetypeName>" + pp.Archetype + "</archetypeName>"));
+            Check("game props exported as entities", ytyp != null && ents == places.Count, $"{ents}/{places.Count} in {Path.GetFileName(ytyp)}");
+            Check("no model written for a game prop", !files.Any(f => places.Any(pp => Path.GetFileName(f).StartsWith(pp.Archetype))), string.Join(",", files.Select(Path.GetFileName).Take(12)));
+            Check("export without error", rep.Errors.Count == 0, string.Join(" | ", rep.Errors));
+            int pi = xml.IndexOf("<portals"), pe = xml.IndexOf("</portals>");
+            int doorsInPortals = pi < 0 ? 0 : System.Text.RegularExpressions.Regex.Matches(xml[pi..pe], @"<attachedObjects>\s*\d").Count;
+            Check("game doors attached to portals", doorsInPortals >= places.Count(pp => pp.Door) - 1, $"{doorsInPortals} portals with a door, {places.Count(pp => pp.Door)} doors");
+        }
+        Console.WriteLine(fails == 0 ? "ALL OK" : $"{fails} FAILED");
+        return fails == 0 ? 0 : 1;
+    }
+
+    /// <summary>A small catalogue like the one learnt from the game.</summary>
+    public static PropCatalogue Synthetic()
+    {
+        var cat = new PropCatalogue();
+        PropStat S(string n, string t, int c, float x, float y, float z, bool wall, int yawq = 0, bool hung = false, float bottom = 0)
+        {
+            var s = new PropStat { Name = n, Type = t, Count = c, Wall = wall ? c : 0, Hung = hung ? c : 0, Bottom = bottom, Min = new[] { -x / 2, -y / 2, 0f }, Max = new[] { x / 2, y / 2, z } };
+            s.Yaw[yawq] = c; return s;
+        }
+        foreach (var t in RoomTypes.All)
+            cat.ByType[t] = new List<PropStat>
+            {
+                S($"{t}_big_01", t, 30, 2.0f, 1.6f, 0.6f, true), S($"{t}_cab_01", t, 20, 0.8f, 0.45f, 1.8f, true), S($"{t}_cab_02", t, 18, 0.8f, 0.45f, 1.8f, true),
+                S($"{t}_side_01", t, 15, 0.5f, 0.5f, 0.6f, true), S($"{t}_table_01", t, 12, 1.2f, 0.8f, 0.75f, false), S($"{t}_chair_01", t, 25, 0.5f, 0.5f, 0.9f, false),
+                S($"{t}_plant_01", t, 9, 0.4f, 0.4f, 1.2f, true), S($"{t}_pic_01", t, 14, 0.8f, 0.04f, 0.6f, true, 0, true, 1.4f),
+            };
+        cat.Doors.Add(new PropStat { Name = "v_ilev_door_test", Type = "door", Count = 10, Min = new[] { 0f, -0.05f, 0f }, Max = new[] { 0.92f, 0.05f, 2.2f } });
+        return cat;
+    }
+}

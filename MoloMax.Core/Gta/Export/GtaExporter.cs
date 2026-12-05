@@ -164,6 +164,7 @@ public static class GtaExporter
             // a Drawable node (GIMS) is its own model unless its role is set otherwise
             GtaRole NodeRole(SceneObject n) => skins.ContainsKey(n.Id) && n.Gta.Role is GtaRole.Auto or GtaRole.Shell or GtaRole.Exterior ? GtaRole.Prop : n.GtaType == GtaObjectType.Model ? (n.Gta.Role == GtaRole.Auto ? GtaRole.Prop : n.Gta.Role) : ResolveRole(n, layout, st.PortalMaxGap, scene);
             var freeLights = new List<SceneObject>();
+            var gameObjs = new List<SceneObject>();
             foreach (var o in objs)
             {
                 if (o.GtaType is GtaObjectType.Portal or GtaObjectType.CollisionGroup) continue; // a collision group is only a folder
@@ -179,6 +180,8 @@ public static class GtaExporter
                     if (rr == GtaRole.Shell && isMlo) shellObjs.Add(o); else extObjs.Add(o);
                     continue;
                 }
+                // a game prop: an entity of the game's own archetype, nothing written
+                if (!string.IsNullOrWhiteSpace(o.Gta.GameArchetype) && o.GtaType is GtaObjectType.Drawable or GtaObjectType.Model) { gameObjs.Add(o); continue; }
                 var role = roleOf.TryGetValue(o, out var known) ? known : NodeRole(o);
                 if (o.GtaType == GtaObjectType.Model && role is not (GtaRole.Prop or GtaRole.Door)) continue; // its meshes went to the shell / exterior
                 switch (role)
@@ -250,6 +253,44 @@ public static class GtaExporter
                     });
                 }
             }
+
+            // ---- game props (interior generator, game browser): entities of the game's archetypes
+            var gameDoors = new HashSet<EntityDef>();
+            foreach (var o in gameObjs)
+            {
+                var name = SafeName(o.Gta.GameArchetype.Trim());
+                var boxes = new List<(Vector3, Vector3)>();
+                if (o.Mesh.Faces.Count > 0) boxes.Add(o.WorldBounds());
+                if (childParts.TryGetValue(o, out var gparts))
+                    boxes.AddRange(gparts.Where(c => c.GtaType == GtaObjectType.Drawable && c.Gta.LodLevel == 0 && c.Mesh.Faces.Count > 0).Select(c => c.WorldBounds()));
+                if (boxes.Count == 0) boxes.Add((o.Position - new Vector3(0.25f), o.Position + new Vector3(0.25f)));
+                var mn = boxes.Select(b => b.Item1).Aggregate(Vector3.Min); var mx = boxes.Select(b => b.Item2).Aggregate(Vector3.Max);
+                var e = new EntityDef
+                {
+                    Archetype = name, Flags = o.Gta.EntityFlags != 0 ? o.Gta.EntityFlags : 1572872u, Guid = MetaXml.Jenkins($"{res}_{o.Id}_{name}"),
+                    LodDist = o.Gta.LodDist > 0 ? o.Gta.LodDist : MathF.Max(40, Vector3.Distance(mn, mx) * 25),
+                };
+                bool inMlo = isMlo && InsideMlo(layout, (mn + mx) * 0.5f, st.PortalMaxGap);
+                if (inMlo)
+                {
+                    e.Position = o.Position; e.Rotation = o.Rotation; e.Min = mn; e.Max = mx;
+                    if (!string.IsNullOrWhiteSpace(o.Gta.EntitySet))
+                    {
+                        e.EntitySet = SafeName(o.Gta.EntitySet.Trim());
+                        e.Room = Math.Max(1, layout.RoomForCollision((e.Min + e.Max) * 0.5f));
+                        setEntities.Add(e);
+                    }
+                    else mloEntities.Add(e);
+                }
+                else
+                {
+                    e.Position = ToWorld(o.Position); e.Rotation = heading * o.Rotation;
+                    (e.Min, e.Max) = WorldBox(mn, mx, ToWorld);
+                    extEntities.Add(e);
+                }
+                if (o.Gta.Role == GtaRole.Door) gameDoors.Add(e);
+            }
+            if (gameObjs.Count > 0) rep.Info.Add($"{gameObjs.Count} game prop(s) placed as entities of the game's own models (nothing of the game is copied).");
 
             // ---- props and doors
             progress?.Invoke("Props");
@@ -457,7 +498,7 @@ public static class GtaExporter
                     int room;
                     if (shell) room = st.ShellInLimbo ? 0 : layout.RoomAt((e.Min + e.Max) * 0.5f) is int r && r > 0 ? r : 1;
                     else room = layout.RoomForCollision((e.Min + e.Max) * 0.5f);
-                    if (props.TryGetValue(e.Archetype, out var pm) && pm.Door)
+                    if (props.TryGetValue(e.Archetype, out var pm) && pm.Door || gameDoors.Contains(e))
                     {
                         var c = (e.Min + e.Max) * 0.5f;
                         var portal = layout.Portals.OrderBy(p => Vector3.Distance((p.Corners[0] + p.Corners[2]) * 0.5f, c)).FirstOrDefault();

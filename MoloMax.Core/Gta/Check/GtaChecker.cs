@@ -81,6 +81,7 @@ public static class GtaChecker
                 res.Add(new CheckIssue { Level = CheckLevel.Warning, Group = "Objects", ObjectId = o.Id, Message = $"{o.Name}: rotation / scale not applied.", FixLabel = "Reset XForm", Fix = () => { obj.ResetXForm(); obj.Touch(); return obj.Name + ": transform applied."; } });
             }
             if (o.GtaType != GtaObjectType.Drawable || o.Mesh.Faces.Count == 0) continue;
+            if (!string.IsNullOrWhiteSpace(o.Gta.GameArchetype)) continue; // a game prop: the game streams its own model
             int vc = RenderVertexCount(o.Mesh);
             // no vertex cap: the export cuts every material into 65k-vertex geometries by itself (planets, terrains...);
             // a very heavy model only gets a note, splitting it is a streaming choice
@@ -100,7 +101,7 @@ public static class GtaChecker
         }
 
         // ---- textures (DDS 1024, mipmaps, power of two)
-        var used = objs.Where(o => o.GtaType == GtaObjectType.Drawable).SelectMany(o => o.Mesh.Faces.Select(f => f.MatId)).Distinct().ToHashSet();
+        var used = objs.Where(o => o.GtaType == GtaObjectType.Drawable && string.IsNullOrWhiteSpace(o.Gta.GameArchetype)).SelectMany(o => o.Mesh.Faces.Select(f => f.MatId)).Distinct().ToHashSet();
         foreach (var m in scene.Materials.Where(m => used.Contains(m.Id)))
             foreach (var (slot, path) in new[] { ("diffuse", m.DiffuseTexture), ("normal", m.BumpTexture), ("spec", m.SpecTexture) })
             {

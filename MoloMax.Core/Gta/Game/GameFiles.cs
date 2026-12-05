@@ -36,6 +36,8 @@ public sealed class GameFiles
     readonly Dictionary<uint, uint> txdOfArchetype = new();
     /// <summary>Largest side of each archetype's bounding box (metres), from the .ytyp files.</summary>
     readonly Dictionary<uint, float> sizeOfArchetype = new();
+    /// <summary>Bounding box of each archetype (model space), from the .ytyp files.</summary>
+    readonly Dictionary<uint, (Vector3 Min, Vector3 Max)> boxOfArchetype = new();
     /// <summary>Archetypes whose model sits in a drawable dictionary (.ydd): most far LOD / SLOD models of the map.</summary>
     readonly Dictionary<uint, uint> yddOfArchetype = new();
     readonly Dictionary<uint, GameAsset> yddByHash = new();
@@ -248,6 +250,7 @@ public sealed class GameFiles
                                     txdOfArchetype.TryAdd(k, a.TextureDict.Hash);
                                     var bb = a.BBMax - a.BBMin;
                                     sizeOfArchetype.TryAdd(k, Math.Max(bb.X, Math.Max(bb.Y, bb.Z)));
+                                    boxOfArchetype.TryAdd(k, (new Vector3(a.BBMin.X, a.BBMin.Y, a.BBMin.Z), new Vector3(a.BBMax.X, a.BBMax.Y, a.BBMax.Z)));
                                     lodDistOfArchetype.TryAdd(k, a.LodDist);
                                     if (a is TimeArchetype ta) timeOfArchetype.TryAdd(k, ta.TimeFlags);
                                     if (a.DrawableDict.Hash != 0) yddOfArchetype.TryAdd(k, a.DrawableDict.Hash);
@@ -422,6 +425,73 @@ public sealed class GameFiles
             catch { }
         }
         return res;
+    }
+
+    /// <summary>Bounding box of an archetype (model space), or null when the game has none for it.</summary>
+    public (Vector3 Min, Vector3 Max)? ArchetypeBox(uint hash) { BuildTypeIndex(); return boxOfArchetype.TryGetValue(hash, out var b) ? b : null; }
+
+    /// <summary>Name of an archetype or model hash: the model file name when known, else CodeWalker's name index.</summary>
+    public string NameOf(uint hash)
+    {
+        if (modelByHash.TryGetValue(hash, out var m)) return m.Name;
+        if (assetOfArchetype.TryGetValue(hash, out var asset) && modelByHash.TryGetValue(asset, out m)) return m.Name;
+        var s = JenkIndex.TryGetString(hash);
+        return string.IsNullOrEmpty(s) ? null : s;
+    }
+
+    /// <summary>
+    /// Every room of every interior of the game with the props standing in it (name, placement, model box): what the
+    /// interior generator learns from. Entity sets count as part of the room of their location.
+    /// </summary>
+    public IEnumerable<MoloMax.Core.Tools.Interior.GameRoomSample> InteriorRoomSamples(Action<string, float> progress = null)
+    {
+        BuildTypeIndex(progress);
+        var files = ytypOfMlo.Values.Distinct().ToList();
+        int done = 0;
+        foreach (var fe in files)
+        {
+            var list = new List<MoloMax.Core.Tools.Interior.GameRoomSample>();
+            try
+            {
+                var y = RpfFile.GetFile<YtypFile>(fe);
+                foreach (var a in y?.AllArchetypes ?? Array.Empty<Archetype>())
+                {
+                    if (a is not MloArchetype mlo || mlo.rooms == null) continue;
+                    var iname = NameOf(a.Hash.Hash) ?? System.IO.Path.GetFileNameWithoutExtension(fe.NameLower ?? "");
+                    var ents = mlo.entities ?? Array.Empty<MCEntityDef>();
+                    var samples = new List<MoloMax.Core.Tools.Interior.GameRoomSample>();
+                    foreach (var r in mlo.rooms)
+                    {
+                        var s = new MoloMax.Core.Tools.Interior.GameRoomSample { Interior = iname, Room = r.RoomName ?? "", Min = new Vector3(r.BBMin.X, r.BBMin.Y, r.BBMin.Z), Max = new Vector3(r.BBMax.X, r.BBMax.Y, r.BBMax.Z) };
+                        samples.Add(s);
+                        foreach (var idx in r.AttachedObjects ?? Array.Empty<uint>())
+                            if (idx < ents.Length) AddEntity(s, ents[idx]);
+                    }
+                    // entity sets: into the room whose box holds the entity
+                    foreach (var set in mlo.entitySets ?? Array.Empty<MCMloEntitySet>())
+                        foreach (var e in set?.Entities ?? Array.Empty<MCEntityDef>())
+                        {
+                            var p = e._Data.position;
+                            var s = samples.Skip(1).FirstOrDefault(x => p.X >= x.Min.X && p.X <= x.Max.X && p.Y >= x.Min.Y && p.Y <= x.Max.Y && p.Z >= x.Min.Z && p.Z <= x.Max.Z);
+                            if (s != null) AddEntity(s, e);
+                        }
+                    list.AddRange(samples.Skip(1)); // room 0 is limbo
+                }
+            }
+            catch { }
+            foreach (var s in list) yield return s;
+            if (++done % 20 == 0) progress?.Invoke("Interiors " + fe.Name, done / (float)Math.Max(1, files.Count));
+        }
+    }
+
+    void AddEntity(MoloMax.Core.Tools.Interior.GameRoomSample s, MCEntityDef e)
+    {
+        var d = e._Data;
+        uint h = d.archetypeName.Hash;
+        if (!boxOfArchetype.TryGetValue(h, out var box)) return;
+        var q = new Quaternion(d.rotation.X, d.rotation.Y, d.rotation.Z, d.rotation.W);
+        q = q.IsIdentity || q.LengthSquared() < 1e-8f ? Quaternion.Identity : Quaternion.Conjugate(Quaternion.Normalize(q)); // stored conjugate
+        s.Entities.Add((h, NameOf(h), new Vector3(d.position.X, d.position.Y, d.position.Z), q, box.Min, box.Max));
     }
 
     /// <summary>Raw bytes of a model file (resource header included), ready for CodeWalker's loaders.</summary>
