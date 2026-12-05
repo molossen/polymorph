@@ -21,8 +21,8 @@ public sealed class RoleBook
     {
         new("bed", X(@"^(?!.*(chest|drawer|table|light|lamp|rug|art|side|cover|pillow|sheet|throw|bunk)).*(bed(_|\d|$)|_bed_|bed_double|double_bed|single_bed|bedframe)"), s => L(s) is > 1.8f and < 3.3f && W(s) > 1.2f && s.Z is > 0.3f and < 1.8f),
         new("nightstand", X(@"bedside|nightstand|night_stand|bed_?table|bedsidetable"), s => L(s) is > 0.3f and < 0.8f && s.Z is > 0.35f and < 0.8f),
-        new("wardrobe", X(@"wardrobe|armoire"), s => s.Z > 1.5f && L(s) is > 0.6f and < 2.6f),
-        new("dresser", X(@"dresser|drawer|chest"), s => s.Z is > 0.5f and < 1.4f && L(s) is > 0.6f and < 2.2f),
+        new("wardrobe", X(@"^(?!.*(art|rail|door)).*(wardrobe|armoire)"), s => s.Z > 1.5f && L(s) is > 0.6f and < 2.6f),
+        new("dresser", X(@"^(?!.*(art|bed_chest)).*(dresser|drawer|chest)"), s => s.Z is > 0.5f and < 1.4f && L(s) is > 0.6f and < 2.2f),
         new("sofa", X(@"sofa|couch|settee"), s => L(s) is > 1.5f and < 3.4f && W(s) is > 0.6f and < 1.3f && s.Z is > 0.5f and < 1.2f),
         new("armchair", X(@"armchair|chairarm|easychair|easy_chair|lounge_?chair|club_?chair"), s => L(s) is > 0.55f and < 1.2f && s.Z is > 0.6f and < 1.3f),
         new("coffee", X(@"coffee|ctable|coftable|tab_?coffee|table_?low|lowtable"), s => s.Z is > 0.2f and < 0.6f && L(s) is > 0.5f and < 1.8f),
@@ -50,7 +50,7 @@ public sealed class RoleBook
         new("mirror", X(@"mirror"), s => W(s) < 0.15f && L(s) is > 0.3f and < 1.8f),
         new("wallart", X(@"art|painting|picture|frame|canvas|poster"), s => W(s) < 0.12f && L(s) is > 0.4f and < 2.2f && s.Z is > 0.3f and < 1.6f),
         new("decor", X(@"candle|vase|book_?stack|bowl|sculpt|trinket|ornament|statue|fig|flower|dec_"), s => L(s) is > 0.08f and < 0.6f && s.Z is > 0.05f and < 0.7f),
-        new("ceiling", X(@"light_?ceiling|ceiling_?light|ceil_?lamp|ceilinglamp|ceiling_?lamp|pendant|chandelier|lightpendant"), s => L(s) is > 0.2f and < 1.8f && s.Z < 1.4f),
+        new("ceiling", X(@"light_?ceiling|ceiling_?light|ceil_?lamp|ceilinglamp|ceiling_?lamp|pendant|chandelier|lightpendant"), s => L(s) is > 0.2f and < 0.9f && s.Z < 0.9f),
         new("stool", X(@"stool"), s => L(s) < 0.6f && s.Z is > 0.4f and < 1.1f),
         new("barcounter", X(@"bar_?counter|barcounter|bar_?top|bar(_|\d|$)"), s => s.Z is > 0.9f and < 1.3f && L(s) > 1.2f),
         new("speaker", X(@"speaker"), s => s.Z is > 0.5f and < 2.2f && L(s) < 1.2f),
@@ -162,8 +162,26 @@ public sealed class RoomComposer
     Vector2 WallPoint(int w, float along) => w switch { 0 => new(mn.X + along, mn.Y), 1 => new(mx.X, mn.Y + along), 2 => new(mn.X + along, mx.Y), _ => new(mn.X, mn.Y + along) };
     static int Opposite(int w) => (w + 2) % 4;
 
-    /// <summary>Heading that turns the prop's front to <paramref name="dir"/> (learnt quarter relative to a wall's inward normal).</summary>
-    static float YawFacing(PropStat s, Vector2 dir) => MathF.Atan2(dir.Y, dir.X) + (s.Wall > 0 ? s.YawQuarter : 0) * MathF.PI / 2 - MathF.PI / 2;
+    /// <summary>
+    /// Heading that turns the prop's front to <paramref name="dir"/>: the learnt quarter (how Rockstar backs it on a wall), kept
+    /// to the quarters that put its long side the right way (along the wall for a sofa or a sideboard, across it for a bed).
+    /// </summary>
+    static float YawFacing(PropStat s, Vector2 dir, bool? longAcross = null)
+    {
+        int q = s.Wall > 0 ? s.YawQuarter : 0;
+        if (longAcross is bool across && MathF.Abs(s.Size.X - s.Size.Y) > 0.15f)
+        {
+            // quarter q turns model +Y to dir: the model's long axis is X when Size.X > Size.Y
+            bool longIsX = s.Size.X > s.Size.Y;
+            bool ok(int qq) { bool yAlongDir = qq % 2 == 0; bool longAlongDir = longIsX ? !yAlongDir : yAlongDir; return longAlongDir == across; }
+            if (!ok(q))
+            {
+                var cand = new[] { (q + 1) % 4, (q + 3) % 4 };
+                q = s.Yaw[cand[0]] >= s.Yaw[cand[1]] ? cand[0] : cand[1];
+            }
+        }
+        return MathF.Atan2(dir.Y, dir.X) + q * MathF.PI / 2 - MathF.PI / 2;
+    }
 
     static (Vector2 Min, Vector2 Max, float Bottom, float Top) Foot(PropStat s, Vector2 pos, float yaw) =>
         PropCatalogue.Footprint(new Vector3(pos, 0), Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw), s.BoxMin, s.BoxMax);
@@ -187,10 +205,10 @@ public sealed class RoomComposer
     }
 
     /// <summary>A prop backed on a wall, its middle at <paramref name="along"/>, its front to the room. Null when it does not fit.</summary>
-    public PropPlacement OnWall(PropStat s, int w, float along, float gap = 0.02f, bool surface = false, float z = 0, bool hung = false)
+    public PropPlacement OnWall(PropStat s, int w, float along, float gap = 0.02f, bool surface = false, float z = 0, bool hung = false, bool? longAcross = false)
     {
         if (s == null) return null;
-        float yaw = YawFacing(s, Inward[w]);
+        float yaw = YawFacing(s, Inward[w], longAcross);
         var f = Foot(s, Vector2.Zero, yaw);
         var ext = f.Max - f.Min;
         float half = w % 2 == 0 ? ext.X / 2 : ext.Y / 2, depth = w % 2 == 0 ? ext.Y : ext.X;
@@ -211,10 +229,10 @@ public sealed class RoomComposer
         wallUse.Any(u => u.Wall == w && u.Top <= 0 && to > u.From && from < u.To && top > -u.Top + 0.02f);
 
     /// <summary>A prop standing free at a point, facing <paramref name="dir"/>.</summary>
-    public PropPlacement At(PropStat s, Vector2 centre, Vector2 dir, bool flat = false, bool surface = false, float z = 0)
+    public PropPlacement At(PropStat s, Vector2 centre, Vector2 dir, bool flat = false, bool surface = false, float z = 0, bool? longAcross = null)
     {
         if (s == null) return null;
-        float yaw = YawFacing(s, dir);
+        float yaw = YawFacing(s, dir, longAcross);
         var f = Foot(s, Vector2.Zero, yaw);
         var pos = centre - (f.Min + f.Max) / 2;
         var g = Foot(s, pos, yaw);
@@ -251,7 +269,7 @@ public sealed class RoomComposer
             var span = FreeSpans(0.9f).Where(x => x.Wall == w).FirstOrDefault();
             if (span.To - span.From < 1.2f) continue;
             bAlong = (span.From + span.To) / 2;
-            b = OnWall(bed, w, bAlong, 0.03f);
+            b = OnWall(bed, w, bAlong, 0.03f, longAcross: true);
             if (b != null) { bw = w; break; }
         }
         if (b != null)
@@ -384,7 +402,7 @@ public sealed class RoomComposer
         {
             var tvLine = WallPoint(tvWall, along);
             var centre = tvLine + Inward[tvWall] * MathF.Min(3.2f, depth - 1.2f);
-            sp = At(sofa, centre, toTv);
+            sp = At(sofa, centre, toTv, longAcross: false);
         }
         if (sp == null) return;
         var sf = Foot(sofa, new Vector2(sp.Position.X, sp.Position.Y), sp.Yaw);
@@ -392,7 +410,7 @@ public sealed class RoomComposer
         float sDepth = MathF.Min(sofa.Size.X, sofa.Size.Y), sLen = MathF.Max(sofa.Size.X, sofa.Size.Y);
         var ct = P("coffee");
         Vector2 ctc = sc + toTv * (sDepth / 2 + 0.45f + (ct != null ? MathF.Min(ct.Size.X, ct.Size.Y) / 2 : 0.3f));
-        var c = ct != null ? At(ct, ctc, toTv, surface: true) : null;
+        var c = ct != null ? At(ct, ctc, toTv, surface: true, longAcross: false) : null;
         var rug = P("rug");
         if (rug != null) At(rug, (sc + ctc) / 2 + toTv * 0.2f, toTv, flat: true);
         var side = new Vector2(-toTv.Y, toTv.X);
@@ -412,7 +430,7 @@ public sealed class RoomComposer
         if (table == null) return;
         var along = zw >= zd ? Vector2.UnitX : Vector2.UnitY;
         // the table's long side along the zone's long side
-        var t = At(table, zc, new Vector2(-along.Y, along.X), surface: true);
+        var t = At(table, zc, new Vector2(-along.Y, along.X), surface: true, longAcross: false);
         if (t == null) return;
         var tf = Foot(table, new Vector2(t.Position.X, t.Position.Y), t.Yaw);
         float tLen = along == Vector2.UnitX ? tf.Max.X - tf.Min.X : tf.Max.Y - tf.Min.Y, tW = along == Vector2.UnitX ? tf.Max.Y - tf.Min.Y : tf.Max.X - tf.Min.X;
@@ -446,7 +464,7 @@ public sealed class RoomComposer
             if (s == null) continue;
             float l = MathF.Max(s.Size.X, s.Size.Y);
             if (a + l > span.To) break;
-            var p = OnWall(s, span.Wall, a + l / 2, 0.02f, surface: role == "counter");
+            var p = OnWall(s, span.Wall, a + l / 2, 0.02f, surface: role == "counter", longAcross: role is "counter" or "ksink" ? false : null);
             if (p == null) continue;
             a += l + 0.01f;
             if (role == "oven") { var hood = P("hood"); if (hood != null) OnWall(hood, span.Wall, a - l / 2, 0.02f, z: 1.55f, hung: true); }
@@ -466,7 +484,7 @@ public sealed class RoomComposer
             if (bath != null) { var sp = FreeSpans(MathF.Max(bath.Size.X, bath.Size.Y)).FirstOrDefault(x => x.Wall == far); if (sp.To > sp.From) OnWall(bath, far, sp.From + MathF.Max(bath.Size.X, bath.Size.Y) / 2, 0.02f); }
         }
         var wc = P("toilet");
-        if (wc != null) foreach (var sp in FreeSpans(0.9f)) if (OnWall(wc, sp.Wall, sp.To - 0.45f, 0.03f) != null) break;
+        if (wc != null) foreach (var sp in FreeSpans(0.9f)) if (OnWall(wc, sp.Wall, sp.To - 0.45f, 0.03f, longAcross: null) != null) break;
         var basin = P("basin");
         if (basin != null)
             foreach (var sp in FreeSpans(MathF.Max(basin.Size.X, basin.Size.Y) + 0.1f))
@@ -575,6 +593,20 @@ public sealed class RoomComposer
             }
     }
 
+    /// <summary>An object asked for by name, in the middle of its zone, turned to fit, else anywhere free in the room.</summary>
+    void Wanted(PropStat w, Vector2 zMin, Vector2 zMax)
+    {
+        var c = (zMin + zMax) / 2;
+        foreach (var dir in new[] { Vector2.UnitY, Vector2.UnitX })
+            foreach (var off in new[] { Vector2.Zero, new Vector2(0.4f, 0), new Vector2(-0.4f, 0), new Vector2(0, 0.4f), new Vector2(0, -0.4f) })
+                if (At(w, c + off, dir) != null) return;
+        for (int i = 0; i < 30; i++)
+        {
+            var p = new Vector2(mn.X + (float)rng.NextDouble() * (mx.X - mn.X), mn.Y + (float)rng.NextDouble() * (mx.Y - mn.Y));
+            if (At(w, p, i % 2 == 0 ? Vector2.UnitY : Vector2.UnitX) != null) return;
+        }
+    }
+
     /// <summary>The room's zones by kind; returns false when there is no template for that kind.</summary>
     public bool Compose(IList<PropStat> wantedHere)
     {
@@ -597,12 +629,12 @@ public sealed class RoomComposer
                         (Vector2, Vector2) low = (mn, midA), high = (midB, mx);
                         var (lz, other) = doorLow ? (low, high) : (high, low);
                         Lounge(lz.Item1, lz.Item2);
-                        if (wantedHere.Count > 0) foreach (var w in wantedHere) At(w, (other.Item1 + other.Item2) / 2, longX ? Vector2.UnitY : Vector2.UnitX);
+                        if (wantedHere.Count > 0) foreach (var w in wantedHere) Wanted(w, other.Item1, other.Item2);
                         else Dining(other.Item1 + new Vector2(0.4f), other.Item2 - new Vector2(0.4f));
                     }
                     else
                     {
-                        foreach (var w in wantedHere) At(w, (mn + mx) / 2, Vector2.UnitY);
+                        foreach (var w in wantedHere) Wanted(w, mn, mx);
                         Lounge(mn, mx);
                     }
                     Walls(3); Corners("plant", 2);
