@@ -263,9 +263,14 @@ public sealed class RoomComposer
     /// <summary>Bed centred on the wall facing the door, a nightstand and a lamp each side, a rug under it, TV facing it, wardrobe and dresser on the side walls.</summary>
     public void Bedroom()
     {
-        var bed = P("bed", s => MathF.Max(s.Size.X, s.Size.Y) < MathF.Min(Len(0), Len(1)) - 1.2f);
         int[] order = { Opposite(doorWall), (doorWall + 1) % 4, (doorWall + 3) % 4 };
-        PropPlacement b = null; int bw = 0; float bAlong = 0;
+        PropPlacement b = null; int bw = 0; float bAlong = 0; PropStat bed = null;
+        var tried = new HashSet<string>();
+        for (int attempt = 0; attempt < 4 && b == null; attempt++)
+        {
+        bed = P("bed", s => !tried.Contains(s.Name) && MathF.Max(s.Size.X, s.Size.Y) < MathF.Min(Len(0), Len(1)) - 1.0f - attempt * 0.1f);
+        if (bed == null) break;
+        tried.Add(bed.Name);
         foreach (var w in order)
         {
             var span = FreeSpans(0.9f).Where(x => x.Wall == w).FirstOrDefault();
@@ -273,6 +278,7 @@ public sealed class RoomComposer
             bAlong = (span.From + span.To) / 2;
             b = OnWall(bed, w, bAlong, 0.03f, longAcross: true);
             if (b != null) { bw = w; break; }
+        }
         }
         if (b != null)
         {

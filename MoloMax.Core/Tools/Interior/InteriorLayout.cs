@@ -63,6 +63,13 @@ public static class InteriorLayout
         // the main room is a room, not a strip along the street wall
         if (footprint == null) mainW = MathF.Max(mainW, MathF.Min(depth * 0.6f, 7f));
         mainW = MathF.Max(mainW, 3f);
+        // a building's footprint is a hard limit: the rows give back what the main room took
+        if (footprint is { } fpx && fpx.X > 3 && fpx.Y > 3 && others.Count > 0)
+        {
+            float fx = (fpx.X >= fpx.Y || keepAxis) ? fpx.X : fpx.Y;
+            rowLen = MathF.Max(2f, fx - mainW);
+            if (mainW + rowLen > fx) mainW = MathF.Max(2.5f, fx - rowLen);
+        }
         float width = mainW + rowLen;
         res.Width = width; res.Depth = depth;
 
