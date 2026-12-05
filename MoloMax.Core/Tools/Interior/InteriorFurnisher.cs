@@ -187,7 +187,7 @@ public static class InteriorFurnisher
                 for (int k = 0; k < 8; k++)
                 {
                     var now = RoomCheck.Run(room, mn, mx, res.Skip(resStart), n => StatOf(n, cat, opt), opt.Profiles);
-                    if (now.Usable >= before.Usable && now.Reachable >= before.Reachable - 0.05f && (now.DoorsLinked || !before.DoorsLinked)) { notes?.Add($"{room.Plan.Name}: {now.Usable}/{now.Needing} usable, {now.Reachable * 100:0}% of the floor reachable"); break; }
+                    if (now.Usable >= before.Usable && now.Reachable >= before.Reachable - 0.05f && (now.DoorsLinked || !before.DoorsLinked)) { notes?.Add($"{room.Plan.Name}: {now.Usable}/{now.Needing} usable, {now.Reachable * 100:0}% of the floor reachable" + (now.Problems.Count > 0 ? " [" + string.Join("; ", now.Problems) + "]" : "")); break; }
                     int last = res.FindLastIndex(x => res.IndexOf(x) >= resStart + composedCount && !x.Hung && !x.Door);
                     if (last < 0) break;
                     res.RemoveAt(last);

@@ -69,9 +69,17 @@ public sealed class RoomCheck
             var prof = profiles?.Get(s.Name);
             var centre = (a + b) / 2;
             bool ok = false;
-            IEnumerable<Vector2> dirs = prof?.FrontAxis != null
-                ? new[] { Vector2.Transform(PropProfile.AxisVector(prof.FrontAxis), Matrix3x2.CreateRotation(p.Yaw)) }
-                : new[] { Vector2.UnitX, -Vector2.UnitX, Vector2.UnitY, -Vector2.UnitY };
+            bool known = prof?.FrontAxis != null && (prof.Validation == "validated" || prof.FrontConfidence >= 0.45f);
+            var dirList = new List<Vector2>();
+            if (known)
+            {
+                var fd = Vector2.Transform(PropProfile.AxisVector(prof.FrontAxis), Matrix3x2.CreateRotation(p.Yaw));
+                dirList.Add(fd);
+                // a sofa, a bed, a chair is also reached from its sides (round the coffee table, along the bed)
+                if (role is "sofa" or "armchair" or "bed" or "booth" or "dchair" or "ochair") { dirList.Add(new Vector2(-fd.Y, fd.X)); dirList.Add(new Vector2(fd.Y, -fd.X)); }
+            }
+            else dirList.AddRange(new[] { Vector2.UnitX, -Vector2.UnitX, Vector2.UnitY, -Vector2.UnitY });
+            IEnumerable<Vector2> dirs = dirList;
             foreach (var d in dirs)
             {
                 float reachOut = MathF.Abs(d.X) > 0.5f ? (b.X - a.X) / 2 : (b.Y - a.Y) / 2;

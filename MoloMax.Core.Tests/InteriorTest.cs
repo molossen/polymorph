@@ -211,6 +211,17 @@ static class InteriorTest
         foreach (var r in lay.Rooms)
             Console.WriteLine($"{r.Plan.Name} ({r.Type}, {r.Max.X - r.Min.X:0.0}x{r.Max.Y - r.Min.Y:0.0}): " + string.Join(", ", pl.Where(p => p.Room == r.Plan.Name).Select(p => p.Archetype)));
         Console.WriteLine("notes: " + string.Join(" | ", notes));
+        foreach (var n in new[] { "ex_prop_exec_bed_01", "sf_mp_h_yacht_sofa_02", "h4_mp_h_yacht_sofa_02", "apa_mp_h_yacht_sofa_02", "v_res_m_armoire", "h4_mp_h_yacht_armchair_03" })
+        {
+            var pf = prof.Get(n); if (pf == null) continue;
+            Console.WriteLine($"  {n}: front {pf.FrontAxis} {pf.FrontSource} {pf.FrontConfidence:0.00} walls {string.Join(",", pf.WallYaw)} size {pf.Size}");
+            foreach (var pp in pl.Where(x => x.Archetype == n))
+            {
+                var r = lay.Rooms.First(x => x.Plan.Name == pp.Room);
+                var d = Vector2.Transform(PropProfile.AxisVector(pf.FrontAxis ?? "+y"), Matrix3x2.CreateRotation(pp.Yaw));
+                Console.WriteLine($"    in {pp.Room} at {pp.Position.X:0.0},{pp.Position.Y:0.0} yaw {pp.Yaw * 180 / MathF.PI:0} front dir {d.X:0.0},{d.Y:0.0} room {r.Min} {r.Max}");
+            }
+        }
         return 0;
     }
 

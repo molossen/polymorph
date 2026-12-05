@@ -139,7 +139,14 @@ public sealed class PropProfiles
         float share = p.WallYaw[q] / (float)total;
         float conf = share * MathF.Min(1, 0.35f + 0.13f * total);
         if (p.FrontSource == "geometry" && p.FrontConfidence >= conf) return;
-        p.FrontAxis = q switch { 0 => "+y", 1 => "+x", 2 => "-y", _ => "-x" };
+        var axis = q switch { 0 => "+y", 1 => "+x", 2 => "-y", _ => "-x" };
+        // a bed's front is its foot (along its length): a bed the game put sideways on a wall says nothing about it
+        if (p.Role == "bed" && MathF.Abs(p.Size.X - p.Size.Y) > 0.2f && (axis[1] == 'x') != (p.Size.X > p.Size.Y))
+        {
+            if (p.FrontSource == "rockstar") { p.FrontAxis = null; p.FrontSource = null; p.FrontConfidence = 0; }
+            return;
+        }
+        p.FrontAxis = axis;
         p.FrontSource = "rockstar"; p.FrontConfidence = conf;
     }
 
