@@ -91,7 +91,7 @@ public static class InteriorFurnisher
             var families = new HashSet<string>(askedFamilies);
             float covered = 0; int placed = 0;
             // order: the most used first, with a little chance; the biggest of the first ones goes in first (bed, sofa, counter)
-            var ranked = list.Where(s => !s.IsHung).Select(s => (s, k: MathF.Log(1 + s.Count) * (0.75f + 0.5f * (float)rng.NextDouble()))).OrderByDescending(t => t.k).Select(t => t.s).ToList();
+            var ranked = list.Where(s => !s.IsHung && Suits(s, opt)).Select(s => (s, k: MathF.Log(1 + s.Count) * (0.75f + 0.5f * (float)rng.NextDouble()))).OrderByDescending(t => t.k).Select(t => t.s).ToList();
             var anchor = ranked.Take(10).Where(s => s.Size.X * s.Size.Y < area * 0.4f).OrderByDescending(s => s.Size.X * s.Size.Y).FirstOrDefault();
             if (anchor != null) { ranked.Remove(anchor); ranked.Insert(0, anchor); }
             // what makes the room what it is comes first: a bed in a bedroom, a toilet in a bathroom, a sofa in a living room
@@ -100,8 +100,12 @@ public static class InteriorFurnisher
                 int at = 0;
                 foreach (var rx in must)
                 {
-                    var pickE = list.Where(x => !x.IsHung && rx.IsMatch(x.Name) && x.Size.X * x.Size.Y < area * 0.45f && !families.Contains(x.Family))
-                                    .OrderByDescending(x => MathF.Log(1 + x.Count) + (float)rng.NextDouble() * 0.8f).FirstOrDefault();
+                    bool Fits(PropStat x) => !x.IsHung && rx.IsMatch(x.Name) && x.Size.X * x.Size.Y < area * 0.3f && MathF.Max(x.Size.X, x.Size.Y) < MathF.Min(mx.X - mn.X, mx.Y - mn.Y) * 0.8f + 1f && !families.Contains(x.Family) && Suits(x, opt);
+                    // from this kind of room first, else from any room of the game (a sofa learnt in a lobby still is a sofa)
+                    var pool = list.Where(Fits).ToList();
+                    if (pool.Count == 0) pool = cat.ByType.Values.SelectMany(l => l).Where(Fits).ToList();
+                    var pickE = pool.OrderByDescending(x => MathF.Log(1 + x.Count) + (float)rng.NextDouble() * 0.8f).FirstOrDefault();
+                    if (pickE != null && !list.Contains(pickE)) { ranked.Insert(Math.Min(at++, ranked.Count), pickE); continue; }
                     if (pickE == null) continue;
                     ranked.Remove(pickE); ranked.Insert(Math.Min(at++, ranked.Count), pickE);
                 }
@@ -128,6 +132,17 @@ public static class InteriorFurnisher
         }
         if (opt.Doors && cat.Doors.Count > 0) PlaceDoors(layout, cat, res);
         return res;
+    }
+
+    static readonly System.Text.RegularExpressions.Regex Junk = R(@"rub_|rubbish|trash|litter|skid|sleepbag|matress|mattress|cardboard|boxpile|box_pile|crate|pallet|cherenkov|oilbot|oil_|spray|bin_bag|binbag|debris|junk|broken|dirty|old_|tyre|tire|bucket|mop|paint_can|jerry|gascan");
+    static readonly System.Text.RegularExpressions.Regex NotFurniture = R(@"door|gate|window|frame|_col$|lod|proxy");
+
+    /// <summary>Rubbish and boxes in a squat, never in a clean place; doors are not furniture.</summary>
+    static bool Suits(PropStat s, Options opt)
+    {
+        if (NotFurniture.IsMatch(s.Name)) return false;
+        bool junk = Junk.IsMatch(s.Name);
+        return !junk || opt.Luxury < 0.35f;
     }
 
     static void FurnishFew(LaidRoom room, PropCatalogue cat, Random rng, Vector2 mn, Vector2 mx, List<(Vector2, Vector2)> busy, List<PropPlacement> res, int n)

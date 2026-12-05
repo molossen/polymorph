@@ -281,7 +281,7 @@ public sealed partial class EditorApp
             used.Add(m.Id);
             var g = LibraryMaterial(m);
             // the colour asked for and no game texture close to it: a tinted copy of the texture (same grain, that colour)
-            if (col is { } want && MeanColour(m) is { } have && Vector3.Distance(have, want) > 0.2f && TintedMaterial(g, have, want) is { } tinted) g = tinted;
+            if (col is { } want && MeanColour(m) is { } have && Vector3.Distance(have, want) > 0.08f && TintedMaterial(g, have, want) is { } tinted) g = tinted;
             res[slot] = g.Id;
             iaRoomMaterials[$"{r.Plan.Name} {(slot == 0 ? "floor" : slot == 1 ? "walls" : "ceiling")}"] = m.Name;
         }
