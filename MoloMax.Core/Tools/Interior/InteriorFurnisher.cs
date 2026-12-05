@@ -23,6 +23,8 @@ public static class InteriorFurnisher
         public List<PropStat> Wanted = new();
         /// <summary>Props by what they are for: rooms are then composed in zones (bed with its nightstands, sofa facing the TV...).</summary>
         public RoleBook Book;
+        /// <summary>The models' real fronts (game placements, shape, a person's corrections).</summary>
+        public PropProfiles Profiles;
         /// <summary>Ceiling lights every this many metres (0 = none).</summary>
         public float CeilingStep = 2.7f;
     }
@@ -77,7 +79,7 @@ public static class InteriorFurnisher
                 var a = at - along * (w / 2 + 0.25f); var b = at + along * (w / 2 + 0.25f) + inward * 1.15f;
                 busy.Add((Vector2.Min(a, b), Vector2.Max(a, b)));
             }
-            RoomComposer composer = opt.Book != null ? new RoomComposer(room, mn, mx, opt.Book, rng, opt.Luxury, busy) : null;
+            RoomComposer composer = opt.Book != null ? new RoomComposer(room, mn, mx, opt.Book, rng, opt.Luxury, busy) { Profiles = opt.Profiles } : null;
             if (type == RoomTypes.Hall)
             {
                 FurnishFew(room, cat, rng, mn, mx, busy, res, 1);

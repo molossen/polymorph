@@ -168,7 +168,25 @@ public sealed class RoomComposer
     /// Heading that turns the prop's front to <paramref name="dir"/>: the learnt quarter (how Rockstar backs it on a wall), kept
     /// to the quarters that put its long side the right way (along the wall for a sofa or a sideboard, across it for a bed).
     /// </summary>
-    static float YawFacing(PropStat s, Vector2 dir, bool? longAcross = null)
+    /// <summary>Profiles with the models' real fronts (when known they decide the heading).</summary>
+    public PropProfiles Profiles;
+
+    float YawFacing(PropStat s, Vector2 dir, bool? longAcross = null)
+    {
+        var prof = Profiles?.Get(s.Name);
+        if (prof?.FrontAxis != null && (prof.Validation == "validated" || prof.FrontConfidence >= 0.45f))
+        {
+            float y = prof.YawToFace(dir);
+            // a validated front is the truth; an estimated one must still put the long side the right way
+            if (prof.Validation == "validated" || longAcross is not bool want || MathF.Abs(s.Size.X - s.Size.Y) < 0.15f) return y;
+            var fr = PropProfile.AxisVector(prof.FrontAxis);
+            bool frontAlongLong = (s.Size.X > s.Size.Y) == (MathF.Abs(fr.X) > 0.5f);
+            if (frontAlongLong == want) return y;
+        }
+        return YawFacingLearnt(s, dir, longAcross);
+    }
+
+    static float YawFacingLearnt(PropStat s, Vector2 dir, bool? longAcross)
     {
         int q = s.Wall > 0 ? s.YawQuarter : 0;
         if (longAcross is bool across && MathF.Abs(s.Size.X - s.Size.Y) > 0.15f)

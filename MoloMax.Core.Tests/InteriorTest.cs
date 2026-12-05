@@ -141,6 +141,38 @@ static class InteriorTest
             int doorsInPortals = pi < 0 ? 0 : System.Text.RegularExpressions.Regex.Matches(xml[pi..pe], @"<attachedObjects>\s*\d").Count;
             Check("game doors attached to portals", doorsInPortals >= places.Count(pp => pp.Door) - 1, $"{doorsInPortals} portals with a door, {places.Count(pp => pp.Door)} doors");
         }
+        // ---- profiles: fronts from Rockstar's placements, from the shape, a person's correction
+        {
+            var pr = new PropProfile { Name = "x", WallYaw = new[] { 0, 9, 1, 0 } };
+            PropProfiles.FrontFromRockstar(pr);
+            Check("front from Rockstar placements (q1 = +x)", pr.FrontAxis == "+x" && pr.FrontSource == "rockstar" && pr.FrontConfidence > 0.5f, $"{pr.FrontAxis} {pr.FrontConfidence:0.00}");
+            // an armchair: seat 0.45 high, backrest up to 1.0 on its -Y side -> front +Y
+            var verts = new List<Vector3>();
+            for (float x = -0.4f; x <= 0.41f; x += 0.1f) for (float y = -0.4f; y <= 0.41f; y += 0.1f) verts.Add(new Vector3(x, y, y < -0.3f ? 1.0f : 0.45f));
+            for (float x = -0.4f; x <= 0.41f; x += 0.2f) for (float y = -0.4f; y <= 0.41f; y += 0.2f) verts.Add(new Vector3(x, y, 0));
+            var ch = new PropProfile { Name = "chair", Role = "armchair" };
+            Check("front from the shape (backrest at -Y: front +Y)", PropProfiles.FrontFromGeometry(ch, verts) && ch.FrontAxis == "+y", $"{ch.FrontAxis} {ch.FrontConfidence:0.00}");
+            // a bed 2.1 long on X, headboard (1.1 high) at +X -> front -X
+            var bv = new List<Vector3>();
+            for (float x = -1.05f; x <= 1.06f; x += 0.15f) for (float y = -0.8f; y <= 0.81f; y += 0.2f) { bv.Add(new Vector3(x, y, x > 0.9f ? 1.1f : 0.55f)); bv.Add(new Vector3(x, y, 0)); }
+            var bedp = new PropProfile { Name = "bed", Role = "bed" };
+            Check("bed front from the headboard (+X high: front -X)", PropProfiles.FrontFromGeometry(bedp, bv) && bedp.FrontAxis == "-x", bedp.FrontAxis);
+            // heading: front -Y turned to face +X needs +90 degrees
+            var tv = new PropProfile { FrontAxis = "-y" };
+            float yaw = tv.YawToFace(Vector2.UnitX);
+            var faced = Vector2.Transform(-Vector2.UnitY, Matrix3x2.CreateRotation(yaw));
+            Check("rotation = desired angle - native front angle", Vector2.Distance(faced, Vector2.UnitX) < 1e-4f, $"{yaw * 180 / MathF.PI:0} deg");
+            // a person's correction is kept
+            var db = new PropProfiles();
+            db.SetFront("chair", "-x", new Vector3(-0.4f), new Vector3(0.4f));
+            var gch = db.Get("chair"); gch.Role = "armchair";
+            Check("validated front never overwritten", !PropProfiles.FrontFromGeometry(gch, verts) && gch.FrontAxis == "-x" && gch.Validation == "validated");
+            var dbBack = PropProfiles.FromJson(db.ToJson());
+            Check("profiles json", dbBack.Get("chair")?.FrontAxis == "-x");
+            // anchors follow the front
+            var an = new PropProfile { BoundsMin = new[] { -1f, -0.5f, 0f }, BoundsMax = new[] { 1f, 0.5f, 0.8f }, FrontAxis = "+y" }.Anchors();
+            Check("anchors (front centre, top surface)", Vector3.Distance(an["front_center"], new Vector3(0, 0.5f, 0)) < 1e-4f && MathF.Abs(an["top_surface"].Z - 0.8f) < 1e-4f);
+        }
         Console.WriteLine(fails == 0 ? "ALL OK" : $"{fails} FAILED");
         return fails == 0 ? 0 : 1;
     }

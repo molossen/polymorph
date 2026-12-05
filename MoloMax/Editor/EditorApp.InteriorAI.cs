@@ -91,6 +91,18 @@ public sealed partial class EditorApp
         ImGui.SameLine();
         if (ImGui.Button("Relearn props", new Vector2(120, 32)) && !busy) { iaCatalogue = null; try { File.Delete(CataloguePath); } catch { } EnsureCatalogue(); }
         Theme.Tip("Reads every interior of your GTA V again (rooms and what stands in them).");
+        if (Current is { } cur && cur.Gta.GameArchetype != null)
+        {
+            Ui.Text($"Selected prop: {cur.Gta.GameArchetype}");
+            Ui.TextDisabled("Its real front faces (in the view's top directions):");
+            foreach (var (label, d) in new[] { ("+X", Vector2.UnitX), ("-X", -Vector2.UnitX), ("+Y", Vector2.UnitY), ("-Y", -Vector2.UnitY) })
+            {
+                if (ImGui.SmallButton("Front " + label)) SetStatus(InteriorAiSetFront(cur, d));
+                ImGui.SameLine();
+            }
+            ImGui.NewLine();
+            Theme.Tip("Correct a prop that was turned the wrong way: the correction is saved and every next interior uses it.");
+        }
         if (iaCatalogue != null) Ui.TextDisabled($"Props learnt from {iaCatalogue.Interiors} game interiors, {iaCatalogue.RoomsRead} rooms ({iaCatalogue.ByType.Sum(k => k.Value.Count)} props, {iaCatalogue.Doors.Count} doors).");
         if (!string.IsNullOrEmpty(iaStatus)) Ui.TextWrapped(iaStatus);
         if (iaBrief != null && ImGui.CollapsingHeader("Brief"))
@@ -148,7 +160,7 @@ public sealed partial class EditorApp
     void EnsureCatalogue()
     {
         if (iaCatalogue != null || iaLearnTask is { IsCompleted: false }) return;
-        try { if (File.Exists(CataloguePath)) { iaCatalogue = PropCatalogue.FromJson(File.ReadAllText(CataloguePath)); if (iaCatalogue.RoomsRead > 0 && iaCatalogue.Version == PropCatalogue.CurrentVersion) { iaBook = null; return; } iaCatalogue = null; } } catch { iaCatalogue = null; }
+        try { if (File.Exists(CataloguePath)) { iaCatalogue = PropCatalogue.FromJson(File.ReadAllText(CataloguePath)); if (iaCatalogue.RoomsRead > 0 && iaCatalogue.Version == PropCatalogue.CurrentVersion) { iaBook = null; iaProfiles = null; return; } iaCatalogue = null; } } catch { iaCatalogue = null; }
         if (game == null)
         {
             if (gameTask == null || gameTask.IsCompleted) { if (GameFiles.LooksLikeGta(Settings.GtaFolder, out _)) StartGameLoad(Settings.GtaFolder); else { iaStatus = "Set the GTA V folder (Game files browser) so the props can be learnt from the game."; return; } }
@@ -441,6 +453,54 @@ public sealed partial class EditorApp
         return res;
     }
 
+    PropProfiles iaProfiles;
+    System.Threading.Tasks.Task<PropProfiles> iaProfileTask;
+    static string ProfilesPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Polymorph", "prop_profiles.json");
+
+    /// <summary>
+    /// The profile database: loaded, refreshed with the learnt placements and the role book, and the fronts of the seats,
+    /// beds and toilets found from their shapes (models read once, then kept in the file).
+    /// </summary>
+    static PropProfiles BuildProfiles(GameFiles g, PropCatalogue cat, RoleBook book)
+    {
+        PropProfiles db;
+        try { db = File.Exists(ProfilesPath) ? PropProfiles.FromJson(File.ReadAllText(ProfilesPath)) : new PropProfiles(); } catch { db = new PropProfiles(); }
+        db.Update(cat, book);
+        foreach (var role in new[] { "bed", "sofa", "armchair", "dchair", "ochair", "toilet", "booth" })
+        {
+            if (!book.ByRole.TryGetValue(role, out var list)) continue;
+            foreach (var s in list.Take(14))
+            {
+                var p = db.Get(s.Name);
+                if (p == null || p.Validation == "validated" || p.FrontSource == "geometry") continue;
+                try
+                {
+                    uint h = MapDocument.Hash(s.Name);
+                    var ld = LoadArchetype(g, h, g.FindModel(h));
+                    if (ld?.Mesh != null) PropProfiles.FrontFromGeometry(p, ld.Mesh.Verts);
+                }
+                catch { }
+            }
+        }
+        try { Directory.CreateDirectory(Path.GetDirectoryName(ProfilesPath)); File.WriteAllText(ProfilesPath, db.ToJson()); } catch { }
+        return db;
+    }
+
+    /// <summary>A person's correction on a placed game prop: its front is the side now facing <paramref name="worldDir"/>; saved and used from now on.</summary>
+    public string InteriorAiSetFront(SceneObject o, Vector2 worldDir)
+    {
+        if (o?.Gta.GameArchetype == null || game == null) return "Select a game prop placed by Interior AI.";
+        // the world direction in the model's own space, snapped to an axis
+        var inv = Quaternion.Inverse(o.Rotation);
+        var local = Vector3.Transform(new Vector3(worldDir, 0), inv);
+        string axis = MathF.Abs(local.X) > MathF.Abs(local.Y) ? (local.X > 0 ? "+x" : "-x") : (local.Y > 0 ? "+y" : "-y");
+        iaProfiles ??= File.Exists(ProfilesPath) ? PropProfiles.FromJson(File.ReadAllText(ProfilesPath)) : new PropProfiles();
+        var box = game.ArchetypeBox(MapDocument.Hash(o.Gta.GameArchetype)) ?? (Vector3.Zero, Vector3.One);
+        iaProfiles.SetFront(o.Gta.GameArchetype, axis, box.Min, box.Max);
+        try { File.WriteAllText(ProfilesPath, iaProfiles.ToJson()); } catch { }
+        return $"{o.Gta.GameArchetype}: front is {axis} (validated, used for every next interior).";
+    }
+
     /// <summary>Each frame: the catalogue learnt → placements; the game models read → objects in the scene.</summary>
     void PumpInteriorAi()
     {
@@ -449,10 +509,23 @@ public sealed partial class EditorApp
         {
             if (iaCatalogue == null) { if (iaLearnTask == null || iaLearnTask.IsCompleted) EnsureCatalogue(); if (iaLearnTask == null && game == null && gameTask == null) { iaPending = null; } return; }
             if (game == null) { if (gameTask == null || gameTask.IsCompleted) { if (GameFiles.LooksLikeGta(Settings.GtaFolder, out _)) StartGameLoad(Settings.GtaFolder); else { iaStatus = "No GTA V folder: rooms built without game props."; iaPending = null; return; } } return; }
+            iaBook ??= RoleBook.Build(iaCatalogue, rx => GameModelsMatching(game, rx));
+            // fronts: profiles from the game's placements, then the shapes of the seats / beds / toilets the book may pick
+            if (iaProfiles == null)
+            {
+                if (iaProfileTask == null)
+                {
+                    var g0 = game; var book0 = iaBook; var cat0 = iaCatalogue;
+                    iaStatus = "Finding which way the game's furniture faces…";
+                    iaProfileTask = System.Threading.Tasks.Task.Run(() => BuildProfiles(g0, cat0, book0));
+                }
+                if (!iaProfileTask.IsCompleted) return;
+                iaProfiles = iaProfileTask.IsCompletedSuccessfully ? iaProfileTask.Result : new PropProfiles();
+                iaProfileTask = null;
+            }
             var notes = new List<string>();
             var wanted = WantedProps(iaBrief, iaCatalogue, game, notes);
-            iaBook ??= RoleBook.Build(iaCatalogue, rx => GameModelsMatching(game, rx));
-            var place = InteriorFurnisher.Furnish(iaLayout, iaCatalogue, new InteriorFurnisher.Options { Seed = iaPendingSeed, Luxury = iaBrief?.Style.Luxury ?? 0.5f, Doors = iaDoors, Wanted = wanted, Book = iaBook }, notes);
+            var place = InteriorFurnisher.Furnish(iaLayout, iaCatalogue, new InteriorFurnisher.Options { Seed = iaPendingSeed, Luxury = iaBrief?.Style.Luxury ?? 0.5f, Doors = iaDoors, Wanted = wanted, Book = iaBook, Profiles = iaProfiles }, notes);
             if (notes.Count > 0) InteriorAiReport += " (" + string.Join(" ", notes.Take(4)) + ")";
             if (!iaProps) place = place.Where(p => p.Door).ToList();
             iaPending = place;
