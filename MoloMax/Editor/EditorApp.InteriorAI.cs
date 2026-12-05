@@ -36,6 +36,7 @@ public sealed partial class EditorApp
     readonly Dictionary<string, Vector3?> iaMeanColour = new();
     readonly Dictionary<string, string> iaRoomMaterials = new();
 
+    public bool InteriorAiShowFronts { get => iaShowFronts; set => iaShowFronts = value; }
     public bool InteriorAiBusy => iaLearnTask is { IsCompleted: false } || iaLoadTask != null || iaPending != null;
     public string InteriorAiStatus => iaStatus;
     public string InteriorAiReport { get; private set; } = "";
@@ -44,9 +45,48 @@ public sealed partial class EditorApp
 
     public void OpenInteriorAi() { interiorAiOpen = true; EnsureLibrary(); }
 
+    bool iaShowFronts;
+
+    /// <summary>Diagnostics in the views: each Interior AI prop's box and an arrow on its front (green validated, yellow estimated, red unknown).</summary>
+    void DrawInteriorAiDiagnostics()
+    {
+        if (!iaShowFronts || iaProfiles == null) return;
+        var dl = ImGui.GetBackgroundDrawList();
+        for (int vi = 0; vi < Viewports.Length; vi++)
+        {
+            if (Maximized && vi != ActiveViewport) continue;
+            var vp = Viewports[vi];
+            var vpm = vp.Camera.ViewProj(vp.Aspect);
+            Vector2? P(Vector3 w)
+            {
+                var c = Vector4.Transform(new Vector4(w, 1), vpm);
+                if (c.W <= 1e-4f) return null;
+                return new Vector2(vp.X + (c.X / c.W * 0.5f + 0.5f) * vp.W, vp.Y + (0.5f - c.Y / c.W * 0.5f) * vp.H);
+            }
+            foreach (var o in Scene.Objects)
+            {
+                if (o.Hidden || o.Gta.GameArchetype == null || o.Folder != InteriorFolder) continue;
+                var prof = iaProfiles.Get(o.Gta.GameArchetype);
+                var box = game?.ArchetypeBox(MapDocument.Hash(o.Gta.GameArchetype));
+                if (box is not { } b) continue;
+                uint col = prof?.Validation == "validated" ? 0xFF40E040 : prof?.FrontAxis != null && prof.FrontConfidence >= 0.45f ? 0xFF30D0F0 : 0xFF4040F0;
+                var corners = new Vector3[8];
+                for (int i = 0; i < 8; i++) corners[i] = o.Position + Vector3.Transform(new Vector3((i & 1) == 0 ? b.Min.X : b.Max.X, (i & 2) == 0 ? b.Min.Y : b.Max.Y, (i & 4) == 0 ? b.Min.Z : b.Max.Z), o.Rotation);
+                int[,] edges = { { 0, 1 }, { 2, 3 }, { 4, 5 }, { 6, 7 }, { 0, 2 }, { 1, 3 }, { 4, 6 }, { 5, 7 }, { 0, 4 }, { 1, 5 }, { 2, 6 }, { 3, 7 } };
+                for (int e = 0; e < 12; e++) if (P(corners[edges[e, 0]]) is { } a && P(corners[edges[e, 1]]) is { } c2) dl.AddLine(a, c2, col & 0x90FFFFFF, 1f);
+                if (prof?.FrontAxis == null) continue;
+                var centre = o.Position + Vector3.Transform((b.Min + b.Max) / 2, o.Rotation);
+                var dir = Vector3.Transform(new Vector3(PropProfile.AxisVector(prof.FrontAxis), 0), o.Rotation);
+                var tip = centre + dir * (MathF.Max(b.Max.X - b.Min.X, b.Max.Y - b.Min.Y) / 2 + 0.4f);
+                if (P(centre) is { } s0 && P(tip) is { } s1) { dl.AddLine(s0, s1, col, 2.5f); dl.AddCircleFilled(s1, 4, col); }
+            }
+        }
+    }
+
     void DrawInteriorAiWindow()
     {
         PumpInteriorAi();
+        DrawInteriorAiDiagnostics();
         if (!interiorAiOpen) return;
         ImGui.SetNextWindowSize(new Vector2(560, 470), ImGuiCond.FirstUseEver);
         ImGui.SetNextWindowPos(new Vector2(explorerW + 80, menuH + toolbarH + 40), ImGuiCond.FirstUseEver);
@@ -91,6 +131,8 @@ public sealed partial class EditorApp
         ImGui.SameLine();
         if (ImGui.Button("Relearn props", new Vector2(120, 32)) && !busy) { iaCatalogue = null; try { File.Delete(CataloguePath); } catch { } EnsureCatalogue(); }
         Theme.Tip("Reads every interior of your GTA V again (rooms and what stands in them).");
+        ImGui.Checkbox("Show fronts and boxes", ref iaShowFronts);
+        Theme.Tip("Each game prop's box and an arrow on its front: green = checked by you, yellow = estimated (game placements or shape), red = not known.");
         if (Current is { } cur && cur.Gta.GameArchetype != null)
         {
             Ui.Text($"Selected prop: {cur.Gta.GameArchetype}");

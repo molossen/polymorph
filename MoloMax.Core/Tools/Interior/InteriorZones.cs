@@ -463,7 +463,7 @@ public sealed class RoomComposer
         var sc = (sf.Min + sf.Max) / 2;
         float sDepth = MathF.Min(sofa.Size.X, sofa.Size.Y), sLen = MathF.Max(sofa.Size.X, sofa.Size.Y);
         var ct = P("coffee");
-        Vector2 ctc = sc + toTv * (sDepth / 2 + 0.45f + (ct != null ? MathF.Min(ct.Size.X, ct.Size.Y) / 2 : 0.3f));
+        Vector2 ctc = sc + toTv * (sDepth / 2 + 0.62f + (ct != null ? MathF.Min(ct.Size.X, ct.Size.Y) / 2 : 0.3f));
         var c = ct != null ? At(ct, ctc, toTv, surface: true, longAcross: false) : null;
         var rug = P("rug");
         if (rug != null) At(rug, (sc + ctc) / 2 + toTv * 0.2f, toTv, flat: true);

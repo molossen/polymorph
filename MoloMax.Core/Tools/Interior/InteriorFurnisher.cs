@@ -109,6 +109,7 @@ public static class InteriorFurnisher
                     if (chk.DoorsLinked && chk.Usable == chk.Needing && chk.Reachable > 0.9f) break;
                 }
                 composer = best; busy.Clear(); busy.AddRange(bestBusy);
+                if (composed) FixUnusable(room, mn, mx, composer, cat, opt);
                 if (opt.CeilingStep > 0) composer.CeilingGrid(opt.CeilingStep);
                 res.AddRange(composer.Placed);
                 foreach (var f in composer.Families) askedFamilies.Add(f);
@@ -205,6 +206,33 @@ public static class InteriorFurnisher
         }
         if (opt.Doors && cat.Doors.Count > 0) PlaceDoors(layout, cat, res);
         return res;
+    }
+
+    /// <summary>
+    /// A piece that cannot be walked up to is not kept as it is: a seat goes (the room is better without it), a main
+    /// piece is turned round on its spot when that makes it usable.
+    /// </summary>
+    static void FixUnusable(LaidRoom room, Vector2 mn, Vector2 mx, RoomComposer c, PropCatalogue cat, Options opt)
+    {
+        for (int pass = 0; pass < 6; pass++)
+        {
+            var chk = RoomCheck.Run(room, mn, mx, c.Placed, n => StatOf(n, cat, opt), opt.Profiles);
+            var bad = chk.Problems.Where(p => p.EndsWith(" cannot be walked up to")).Select(p => p[..^" cannot be walked up to".Length]).FirstOrDefault();
+            if (bad == null) return;
+            int i = c.Placed.FindIndex(x => x.Archetype == bad && !x.Hung);
+            if (i < 0) return;
+            var pl = c.Placed[i]; var st = StatOf(bad, cat, opt);
+            var role = st == null ? null : RoleBook.RoleOf(st.Name, st.Size);
+            if (role is "armchair" or "dchair" or "ochair" or "booth" or "dresser" or "stool" or null) { c.Placed.RemoveAt(i); continue; }
+            // turned half round about its own centre
+            var f = PropCatalogue.Footprint(pl.Position, Quaternion.CreateFromAxisAngle(Vector3.UnitZ, pl.Yaw), st.BoxMin, st.BoxMax);
+            float yaw = pl.Yaw + MathF.PI;
+            var g = PropCatalogue.Footprint(pl.Position, Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw), st.BoxMin, st.BoxMax);
+            var shift = (f.Min + f.Max) / 2 - (g.Min + g.Max) / 2;
+            c.Placed[i] = pl with { Position = pl.Position + new Vector3(shift, 0), Yaw = yaw };
+            var again = RoomCheck.Run(room, mn, mx, c.Placed, n => StatOf(n, cat, opt), opt.Profiles);
+            if (again.Usable <= chk.Usable) { c.Placed[i] = pl; return; }
+        }
     }
 
     static PropStat StatOf(string name, PropCatalogue cat, Options opt)
