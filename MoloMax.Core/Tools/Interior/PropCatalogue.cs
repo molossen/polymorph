@@ -77,7 +77,7 @@ public sealed class GameRoomSample
 public sealed class PropCatalogue
 {
     public int Version { get; set; } = CurrentVersion;
-    public const int CurrentVersion = 3;
+    public const int CurrentVersion = 4;
     public int Interiors { get; set; }
     public int RoomsRead { get; set; }
     public Dictionary<string, List<PropStat>> ByType { get; set; } = new();
@@ -89,7 +89,7 @@ public sealed class PropCatalogue
     /// <summary>Main pieces a set is built around.</summary>
     static readonly Regex SetAnchor = new(@"sofa|couch|settee|bed(?!side)(_|\d|$)|_bed_|bed_double|double_bed|din.*table|dining|desk|pooltable|coffee_?table|table_?(din|coffee)", RegexOptions.Compiled);
 
-    static readonly Regex Skip = new(@"shell|proxy|dummy|_lod|slod|decal|dirt|stain|emissive|_refl|shadow|mirror|_ref$|occl|ladder|_glass|window|_frame|blind|curtain|_wall|_floor|_ceil|skirting|pipe|_stairs?$|stair_|cable|wire|vent_|_detail|_details|_overlay|_light_|lightbeam|_beam|_fx|reflect|probe|portal|_mlo|_milo|_int$|_shl", RegexOptions.Compiled);
+    static readonly Regex Skip = new(@"coll_|_coll|dum_|_dum|dummy|occl|shell|proxy|dummy|_lod|slod|decal|dirt|stain|emissive|_refl|shadow|mirror|_ref$|occl|ladder|_glass|window|_frame|blind|curtain|_wall|_floor|_ceil|skirting|pipe|_stairs?$|stair_|cable|wire|vent_|_detail|_details|_overlay|_light_|lightbeam|_beam|_fx|reflect|probe|portal|_mlo|_milo|_int$|_shl", RegexOptions.Compiled);
 
     /// <summary>Things that stand on tables or are litter (bottles, glasses, food, sockets): not furniture of their own.</summary>
     static readonly Regex Clutter = new(@"bottle|champ|beer|drink|glass|flute|cup|mug|food|jar|socket|litter|cig|ashtray|plate|_can|tin_|cutlery|fork|knife|spoon|napkin|straw|shaker|fruit|plonk|wine|whisk|vodka|brandy|rum_|pill|syringe|phone|remote|magazine|book|paper|pen_|pencil|cash|money|chip|card|dice|tray|bowl|candle|figur|ornament|vase|trinket|towel|sponge|soap|tooth|brush|cosmetic|perfume|headphone|controller|laptop|keyboard|mouse|clipboard|folder|binder|envelope|tissue|toilet_roll|loo_roll", RegexOptions.Compiled);

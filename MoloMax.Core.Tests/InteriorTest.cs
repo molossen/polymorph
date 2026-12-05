@@ -145,6 +145,20 @@ static class InteriorTest
         return fails == 0 ? 0 : 1;
     }
 
+    /// <summary>Furnishes a prompt with a real catalogue (interior_props.json) and prints each room.</summary>
+    public static int Debug(string catalogue, string prompt, int seed)
+    {
+        var cat = PropCatalogue.FromJson(File.ReadAllText(catalogue));
+        var b = PromptParser.Parse(prompt);
+        var lay = InteriorLayout.Build(b, null, seed);
+        var notes = new List<string>();
+        var pl = InteriorFurnisher.Furnish(lay, cat, new InteriorFurnisher.Options { Seed = seed, Luxury = b.Style.Luxury }, notes);
+        foreach (var r in lay.Rooms)
+            Console.WriteLine($"{r.Plan.Name} ({r.Type}, {r.Max.X - r.Min.X:0.0}x{r.Max.Y - r.Min.Y:0.0}): " + string.Join(", ", pl.Where(p => p.Room == r.Plan.Name).Select(p => p.Archetype)));
+        Console.WriteLine("notes: " + string.Join(" | ", notes));
+        return 0;
+    }
+
     /// <summary>A small catalogue like the one learnt from the game.</summary>
     public static PropCatalogue Synthetic()
     {

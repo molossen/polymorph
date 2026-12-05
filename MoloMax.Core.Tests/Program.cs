@@ -227,6 +227,7 @@ if (args.Length > 0 && args[0] == "dense") {
     Rep("big wall 200x60 (24k faces) + door", bigwall, () => MoloMax.Core.Modifiers.WallOpeningModifier.Cut(bigwall, door));
     return 0; }
 if (args.Length > 0 && args[0] == "interior") return InteriorTest.Run();
+if (args.Length > 2 && args[0] == "interiordebug") return InteriorTest.Debug(args[1], args[2], args.Length > 3 ? int.Parse(args[3]) : 1);
 if (args.Length > 2 && args[0] == "game") return GameTest.Run(args[1], args[2]);
 if (args.Length > 1 && args[0] == "bench") return LeatherBench.Run(args[1], args.Length > 2 && args[2] == "worn");
 if (args.Length > 0 && args[0] == "bench") { if (args.Length > 1 && args[1] == "lightxml") LightXml.Run(); else if (args.Length > 2) Reflect.Run(args[2]); else if (args.Length > 1) BenchImport.Run(); else Bench.Run(); return 0; }

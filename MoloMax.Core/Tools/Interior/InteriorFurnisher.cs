@@ -36,7 +36,7 @@ public static class InteriorFurnisher
     /// <summary>The furniture a kind of room is recognised by, most important first (matched in the learnt prop names).</summary>
     static readonly Dictionary<string, System.Text.RegularExpressions.Regex[]> Essentials = new()
     {
-        [RoomTypes.Bedroom] = new[] { R(@"bed(?!side)(_|\d|$)|_bed_|double|single_bed|bedframe"), R(@"wardrobe|drawer|dresser|chest"), R(@"bedside|nightstand") },
+        [RoomTypes.Bedroom] = new[] { R(@"^(?!.*(chest|drawer|table|light|lamp|rug|art|side|cover|pillow|sheet|throw)).*(bed(_|\d|$)|_bed_|bed_double|double_bed|single_bed|bedframe)"), R(@"wardrobe|drawer|dresser|chest"), R(@"bedside|nightstand") },
         [RoomTypes.Living] = new[] { R(@"sofa|couch|settee"), R(@"coffee|table"), R(@"armchair|chair") },
         [RoomTypes.Lounge] = new[] { R(@"sofa|couch|settee"), R(@"table") },
         [RoomTypes.Kitchen] = new[] { R(@"fridge"), R(@"cooker|oven|stove|hob"), R(@"kitchen|kit_|counter|unit|cupboard"), R(@"sink") },
@@ -100,7 +100,8 @@ public static class InteriorFurnisher
                 int at = 0;
                 foreach (var rx in must)
                 {
-                    bool Fits(PropStat x) => !x.IsHung && rx.IsMatch(x.Name) && x.Size.X * x.Size.Y < area * 0.3f && MathF.Max(x.Size.X, x.Size.Y) < MathF.Min(mx.X - mn.X, mx.Y - mn.Y) * 0.8f + 1f && !families.Contains(x.Family) && Suits(x, opt);
+                    bool isBed = rx.ToString().Contains("bedframe");
+                    bool Fits(PropStat x) => !x.IsHung && rx.IsMatch(x.Name) && (!isBed || (MathF.Max(x.Size.X, x.Size.Y) is > 1.8f and < 3.3f && MathF.Min(x.Size.X, x.Size.Y) > 0.85f)) && x.Size.X * x.Size.Y < area * 0.3f && MathF.Max(x.Size.X, x.Size.Y) < MathF.Min(mx.X - mn.X, mx.Y - mn.Y) * 0.8f + 1f && !families.Contains(x.Family) && Suits(x, opt);
                     // from this kind of room first, else from any room of the game (a sofa learnt in a lobby still is a sofa)
                     var pool = list.Where(Fits).ToList();
                     if (pool.Count == 0) pool = cat.ByType.Values.SelectMany(l => l).Where(Fits).ToList();
@@ -137,7 +138,7 @@ public static class InteriorFurnisher
             }
             // something on the walls (paintings, screens, mirrors)
             int hung = 0, hungMax = 1 + (int)(area / 14f);
-            foreach (var s in list.Where(s => s.IsHung).OrderByDescending(s => s.Count * (0.7 + 0.6 * rng.NextDouble())))
+            foreach (var s in list.Where(s => s.IsHung && Suits(s, opt)).OrderByDescending(s => s.Count * (0.7 + 0.6 * rng.NextDouble())))
             {
                 if (hung >= hungMax) break;
                 if (!families.Add(s.Family)) continue;
@@ -149,7 +150,7 @@ public static class InteriorFurnisher
         return res;
     }
 
-    static readonly System.Text.RegularExpressions.Regex Junk = R(@"rub_|rubbish|trash|litter|skid|sleepbag|matress|mattress|cardboard|boxpile|box_pile|crate|pallet|cherenkov|oilbot|oil_|spray|bin_bag|binbag|debris|junk|broken|dirty|old_|tyre|tire|bucket|mop|paint_can|jerry|gascan");
+    static readonly System.Text.RegularExpressions.Regex Junk = R(@"swag|counterfeit|weapon|gun|drug|coke|meth|weed|cash|_fig|statue|rub_|rubbish|trash|litter|skid|sleepbag|matress|mattress|cardboard|boxpile|box_pile|crate|pallet|cherenkov|oilbot|oil_|spray|bin_bag|binbag|debris|junk|broken|dirty|old_|tyre|tire|bucket|mop|paint_can|jerry|gascan");
     static readonly System.Text.RegularExpressions.Regex NotFurniture = R(@"door|gate|window|frame|_col$|lod|proxy");
 
     /// <summary>Rubbish and boxes in a squat, never in a clean place; doors are not furniture.</summary>
@@ -186,7 +187,7 @@ public static class InteriorFurnisher
     {
         var list = cat.For(RoomTypes.Hall) ?? cat.For(RoomTypes.Reception);
         if (list == null) return;
-        foreach (var s in list.Where(s => !s.IsHung && s.AgainstWall && MathF.Min(s.Size.X, s.Size.Y) < 0.5f).Take(6).OrderBy(_ => rng.Next()))
+        foreach (var s in list.Where(s => !s.IsHung && !NotFurniture.IsMatch(s.Name) && !Junk.IsMatch(s.Name) && s.AgainstWall && MathF.Min(s.Size.X, s.Size.Y) < 0.5f).Take(6).OrderBy(_ => rng.Next()))
         {
             if (n <= 0) break;
             var p = TryWall(s, room, mn, mx, busy, rng);
