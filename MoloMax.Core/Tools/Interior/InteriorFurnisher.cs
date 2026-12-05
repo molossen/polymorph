@@ -133,6 +133,9 @@ public static class InteriorFurnisher
             foreach (var s in ranked)
             {
                 if (placed >= maxItems || covered >= coverTarget) break;
+                // a composed room already has its bed, TV, wardrobe...: only extras that have no role of their own
+                if (composed && RoleBook.RoleOf(s.Name, s.Size) is { } role && role is not ("plant" or "decor" or "sidetable" or "dchair")) continue;
+                if (composed && new[] { "tv", "bed", "wardrobe", "sofa", "tvstand", "toilet", "fridge", "oven", "dresser" }.Any(r => RoleBook.RoleRegex(r).IsMatch(s.Name))) continue;
                 if (!families.Add(s.Family)) continue;
                 var fp = s.Size.X * s.Size.Y;
                 if (fp > area * 0.45f) { families.Remove(s.Family); continue; }
@@ -156,8 +159,8 @@ public static class InteriorFurnisher
                 }
             }
             // something on the walls (paintings, screens, mirrors)
-            int hung = 0, hungMax = 1 + (int)(area / 14f);
-            foreach (var s in list.Where(s => s.IsHung && Suits(s, opt)).OrderByDescending(s => s.Count * (0.7 + 0.6 * rng.NextDouble())))
+            int hung = 0, hungMax = composed ? 1 : 1 + (int)(area / 14f);
+            foreach (var s in list.Where(s => s.IsHung && Suits(s, opt) && !(composed && RoleBook.RoleRegex("tv").IsMatch(s.Name))).OrderByDescending(s => s.Count * (0.7 + 0.6 * rng.NextDouble())))
             {
                 if (hung >= hungMax) break;
                 if (!families.Add(s.Family)) continue;

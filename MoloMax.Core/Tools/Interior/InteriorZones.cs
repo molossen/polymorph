@@ -22,12 +22,12 @@ public sealed class RoleBook
         new("bed", X(@"^(?!.*(chest|drawer|table|light|lamp|rug|art|side|cover|pillow|sheet|throw|bunk)).*(bed(_|\d|$)|_bed_|bed_double|double_bed|single_bed|bedframe)"), s => L(s) is > 1.8f and < 3.3f && W(s) > 1.2f && s.Z is > 0.3f and < 1.8f),
         new("nightstand", X(@"bedside|nightstand|night_stand|bed_?table|bedsidetable"), s => L(s) is > 0.3f and < 0.8f && s.Z is > 0.35f and < 0.8f),
         new("wardrobe", X(@"^(?!.*(art|rail|door)).*(wardrobe|armoire)"), s => s.Z > 1.5f && L(s) is > 0.6f and < 2.6f),
-        new("dresser", X(@"^(?!.*(art|bed_chest)).*(dresser|drawer|chest)"), s => s.Z is > 0.5f and < 1.4f && L(s) is > 0.6f and < 2.2f),
+        new("dresser", X(@"^(?!.*(art|bed_chest|tool|ice|medic|tea|treasure)).*(dresser|drawer|chest)"), s => s.Z is > 0.5f and < 1.4f && L(s) is > 0.6f and < 2.2f),
         new("sofa", X(@"sofa|couch|settee"), s => L(s) is > 1.5f and < 3.4f && W(s) is > 0.6f and < 1.3f && s.Z is > 0.5f and < 1.2f),
         new("armchair", X(@"armchair|chairarm|easychair|easy_chair|lounge_?chair|club_?chair"), s => L(s) is > 0.55f and < 1.2f && s.Z is > 0.6f and < 1.3f),
         new("coffee", X(@"coffee|ctable|coftable|tab_?coffee|table_?low|lowtable"), s => s.Z is > 0.2f and < 0.6f && L(s) is > 0.5f and < 1.8f),
-        new("tvstand", X(@"media|tv_?stand|tvunit|tv_?cab|tv_?table|console"), s => s.Z is > 0.3f and < 0.9f && L(s) is > 0.9f and < 2.6f),
-        new("tv", X(@"tv_?flat|television|_tv(_|\d|$)|flat_?tv"), s => L(s) is > 0.7f and < 2.2f && W(s) < 0.45f),
+        new("tvstand", X(@"^(?!.*(cctv|studio|control|desk)).*(media|tv_?stand|tvunit|tv_?cab|tv_?table|console)"), s => s.Z is > 0.3f and < 0.9f && L(s) is > 0.9f and < 2.6f),
+        new("tv", X(@"^(?!.*(bracket|studio|scr_|screen|cctv|stand|table|cab)).*(tv_?flat|television|_tv(_|\d|$)|flat_?tv)"), s => L(s) is > 0.7f and < 2.2f && W(s) < 0.45f && s.Z is > 0.4f and < 1.4f),
         new("dtable", X(@"din.*table|dining|table_?din|table(_|\d|$)"), s => s.Z is > 0.65f and < 0.85f && L(s) is > 1.1f and < 2.8f && W(s) > 0.7f),
         new("dchair", X(@"din.*chair|dinechair|dining_?chair|chair(_|\d|$)"), s => s.Z is > 0.75f and < 1.15f && L(s) is > 0.38f and < 0.7f),
         new("desk", X(@"desk"), s => s.Z is > 0.65f and < 0.85f && L(s) is > 0.9f and < 2.4f),
@@ -56,6 +56,8 @@ public sealed class RoleBook
         new("speaker", X(@"speaker"), s => s.Z is > 0.5f and < 2.2f && L(s) < 1.2f),
         new("booth", X(@"booth|banquette|seat_?bench"), s => L(s) is > 1.2f and < 4f && s.Z is > 0.6f and < 1.5f),
         new("filing", X(@"filing|file_?cab"), s => s.Z is > 0.5f and < 1.6f && L(s) < 1.1f),
+        new("curtain", X(@"curtain|drape"), s => W(s) < 0.35f && L(s) is > 0.3f and < 2.6f && s.Z is > 1.4f and < 3.3f),
+        new("sidetable", X(@"side_?table|sidetable|tab_?side|end_?table|tablesml|table_?sml|small_?table"), s => s.Z is > 0.35f and < 0.75f && L(s) is > 0.3f and < 0.9f),
         new("washer", X(@"washing|washer|dryer|mlaundry"), s => s.Z is > 0.7f and < 1.1f && L(s) < 0.9f),
     };
 
@@ -593,6 +595,49 @@ public sealed class RoomComposer
             }
     }
 
+    /// <summary>Two armchairs turned to each other in a free corner, a small table between them, a floor lamp behind.</summary>
+    public void ReadingCorner()
+    {
+        var arm = P("armchair"); if (arm == null) return;
+        var corners = new[] { (mn, 0, 3), (new Vector2(mx.X, mn.Y), 0, 1), (mx, 2, 1), (new Vector2(mn.X, mx.Y), 2, 3) }
+            .OrderByDescending(c => Room.Doors.Count == 0 ? 0 : Vector2.Distance(c.Item1, Room.Doors[0].At));
+        foreach (var (c, w1, w2) in corners)
+        {
+            var dIn = Inward[w1] + Inward[w2];
+            var tableAt = c + dIn * 0.75f;
+            var t = P("sidetable") ?? P("coffee", x => MathF.Max(x.Size.X, x.Size.Y) < 0.8f);
+            var a1 = At(arm, tableAt + Inward[w1] * 0f + Inward[w2] * 0.85f - Inward[w1] * 0.05f, -Inward[w2]);
+            if (a1 == null) continue;
+            Families.Remove(arm.Family);
+            At(arm, tableAt + Inward[w1] * 0.85f, -Inward[w1]);
+            if (t != null) At(t, tableAt, Inward[w1], surface: true);
+            var fl = P("floorlamp"); if (fl != null) At(fl, c + dIn * 0.3f, dIn);
+            Decor(1);
+            return;
+        }
+    }
+
+    /// <summary>A curtain each side of every window of the room (floor length when the ceiling allows).</summary>
+    public void Curtains()
+    {
+        var cur = book.Pick("curtain", rng, lux, x => x.Size.Z < Room.Plan.Height - 0.15f);
+        if (cur == null) return;
+        foreach (var win in Room.Windows)
+        {
+            int w = WallOf(win.At); float a = Along(w, win.At);
+            float cl = MathF.Max(cur.Size.X, cur.Size.Y);
+            foreach (var side in new[] { -1, 1 })
+            {
+                float along = a + side * (win.Width / 2 + cl * 0.3f);
+                float yaw = YawFacing(cur, Inward[w], false);
+                var f = Foot(cur, Vector2.Zero, yaw);
+                float depth = w % 2 == 0 ? f.Max.Y - f.Min.Y : f.Max.X - f.Min.X;
+                var pos = WallPoint(w, Math.Clamp(along, cl / 2, Len(w) - cl / 2)) + Inward[w] * (0.05f + depth / 2) - (f.Min + f.Max) / 2;
+                Placed.Add(new PropPlacement(cur.Name, new Vector3(pos, Room.Plan.FloorZ - cur.Min[2] + 0.02f), yaw, Room.Plan.Name, Hung: true));
+            }
+        }
+    }
+
     /// <summary>An object asked for by name, in the middle of its zone, turned to fit, else anywhere free in the room.</summary>
     void Wanted(PropStat w, Vector2 zMin, Vector2 zMax)
     {
@@ -613,7 +658,7 @@ public sealed class RoomComposer
         var type = Room.Type;
         switch (type)
         {
-            case RoomTypes.Bedroom: Bedroom(); Walls(1); break;
+            case RoomTypes.Bedroom: Bedroom(); Walls(1); Curtains(); break;
             case RoomTypes.Living or RoomTypes.Lounge or RoomTypes.Generic:
                 {
                     // a long room gets two zones: the lounge near the door, the rest (asked-for objects, dining) beyond
@@ -637,14 +682,14 @@ public sealed class RoomComposer
                         foreach (var w in wantedHere) Wanted(w, mn, mx);
                         Lounge(mn, mx);
                     }
-                    Walls(3); Corners("plant", 2);
+                    ReadingCorner(); Walls(3); Corners("plant", 2); Curtains();
                     break;
                 }
-            case RoomTypes.Dining: Dining(mn + new Vector2(0.4f), mx - new Vector2(0.4f)); Walls(2); Corners("plant", 1); break;
+            case RoomTypes.Dining: Dining(mn + new Vector2(0.4f), mx - new Vector2(0.4f)); Walls(2); Corners("plant", 1); Curtains(); break;
             case RoomTypes.Kitchen: Kitchen(); break;
             case RoomTypes.Bathroom: Bathroom(true); break;
             case RoomTypes.Toilet: Bathroom(false); break;
-            case RoomTypes.Office or RoomTypes.Reception: Office(); Walls(2); break;
+            case RoomTypes.Office or RoomTypes.Reception: Office(); Walls(2); Curtains(); break;
             case RoomTypes.Bar: Bar(false); Walls(2); break;
             case RoomTypes.Club or RoomTypes.Vip: Bar(type == RoomTypes.Club); break;
             default: return false;
