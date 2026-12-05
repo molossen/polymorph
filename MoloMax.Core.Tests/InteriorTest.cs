@@ -152,7 +152,9 @@ static class InteriorTest
         var b = PromptParser.Parse(prompt);
         var lay = InteriorLayout.Build(b, null, seed);
         var notes = new List<string>();
-        var pl = InteriorFurnisher.Furnish(lay, cat, new InteriorFurnisher.Options { Seed = seed, Luxury = b.Style.Luxury }, notes);
+        var book = RoleBook.Build(cat);
+        Console.WriteLine("roles: " + string.Join(", ", book.ByRole.Select(k => k.Key + ":" + k.Value.Count)));
+        var pl = InteriorFurnisher.Furnish(lay, cat, new InteriorFurnisher.Options { Seed = seed, Luxury = b.Style.Luxury, Book = book }, notes);
         foreach (var r in lay.Rooms)
             Console.WriteLine($"{r.Plan.Name} ({r.Type}, {r.Max.X - r.Min.X:0.0}x{r.Max.Y - r.Min.Y:0.0}): " + string.Join(", ", pl.Where(p => p.Room == r.Plan.Name).Select(p => p.Archetype)));
         Console.WriteLine("notes: " + string.Join(" | ", notes));

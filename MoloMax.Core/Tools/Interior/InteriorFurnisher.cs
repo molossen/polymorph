@@ -21,6 +21,10 @@ public static class InteriorFurnisher
         public float Margin = 0.06f;
         /// <summary>Objects the prompt asked for by name: placed first in the main room (free standing, in the middle).</summary>
         public List<PropStat> Wanted = new();
+        /// <summary>Props by what they are for: rooms are then composed in zones (bed with its nightstands, sofa facing the TV...).</summary>
+        public RoleBook Book;
+        /// <summary>Ceiling lights every this many metres (0 = none).</summary>
+        public float CeilingStep = 2.7f;
     }
 
     static readonly Dictionary<string, string[]> Fallback = new()
@@ -73,9 +77,23 @@ public static class InteriorFurnisher
                 var a = at - along * (w / 2 + 0.25f); var b = at + along * (w / 2 + 0.25f) + inward * 1.15f;
                 busy.Add((Vector2.Min(a, b), Vector2.Max(a, b)));
             }
-            if (type == RoomTypes.Hall) { FurnishFew(room, cat, rng, mn, mx, busy, res, 1); continue; }
+            RoomComposer composer = opt.Book != null ? new RoomComposer(room, mn, mx, opt.Book, rng, opt.Luxury, busy) : null;
+            if (type == RoomTypes.Hall)
+            {
+                FurnishFew(room, cat, rng, mn, mx, busy, res, 1);
+                if (composer != null && opt.CeilingStep > 0) { composer.CeilingGrid(opt.CeilingStep); res.AddRange(composer.Placed); }
+                continue;
+            }
             var askedFamilies = new HashSet<string>();
-            if (room == layout.Rooms[0])
+            bool composed = false;
+            if (composer != null)
+            {
+                composed = composer.Compose(room == layout.Rooms[0] ? opt.Wanted : new List<PropStat>());
+                if (opt.CeilingStep > 0) composer.CeilingGrid(opt.CeilingStep);
+                res.AddRange(composer.Placed);
+                foreach (var f in composer.Families) askedFamilies.Add(f);
+            }
+            if (room == layout.Rooms[0] && !composed)
                 foreach (var w in opt.Wanted)
                 {
                     var p = TryFree(w, room, mn, mx, busy, rng) ?? TryWall(w, room, mn, mx, busy, rng);
@@ -87,7 +105,8 @@ public static class InteriorFurnisher
 
             float area = (mx.X - mn.X) * (mx.Y - mn.Y);
             float coverTarget = area * (0.22f + 0.16f * opt.Luxury);
-            int maxItems = (int)(4 + 6 * opt.Luxury + area / 8f);
+            int maxItems = composed ? (int)(1 + 3 * opt.Luxury + area / 20f) : (int)(4 + 6 * opt.Luxury + area / 8f);
+            if (composed) coverTarget *= 0.5f;
             var families = new HashSet<string>(askedFamilies);
             float covered = 0; int placed = 0;
             // order: the most used first, with a little chance; the biggest of the first ones goes in first (bed, sofa, counter)
@@ -95,7 +114,7 @@ public static class InteriorFurnisher
             var anchor = ranked.Take(10).Where(s => s.Size.X * s.Size.Y < area * 0.4f).OrderByDescending(s => s.Size.X * s.Size.Y).FirstOrDefault();
             if (anchor != null) { ranked.Remove(anchor); ranked.Insert(0, anchor); }
             // what makes the room what it is comes first: a bed in a bedroom, a toilet in a bathroom, a sofa in a living room
-            if (Essentials.TryGetValue(type, out var must))
+            if (!composed && Essentials.TryGetValue(type, out var must))
             {
                 int at = 0;
                 foreach (var rx in must)

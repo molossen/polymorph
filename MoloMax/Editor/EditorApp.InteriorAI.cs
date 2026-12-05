@@ -137,7 +137,7 @@ public sealed partial class EditorApp
     void EnsureCatalogue()
     {
         if (iaCatalogue != null || iaLearnTask is { IsCompleted: false }) return;
-        try { if (File.Exists(CataloguePath)) { iaCatalogue = PropCatalogue.FromJson(File.ReadAllText(CataloguePath)); if (iaCatalogue.RoomsRead > 0 && iaCatalogue.Version == PropCatalogue.CurrentVersion) return; iaCatalogue = null; } } catch { iaCatalogue = null; }
+        try { if (File.Exists(CataloguePath)) { iaCatalogue = PropCatalogue.FromJson(File.ReadAllText(CataloguePath)); if (iaCatalogue.RoomsRead > 0 && iaCatalogue.Version == PropCatalogue.CurrentVersion) { iaBook = null; return; } iaCatalogue = null; } } catch { iaCatalogue = null; }
         if (game == null)
         {
             if (gameTask == null || gameTask.IsCompleted) { if (GameFiles.LooksLikeGta(Settings.GtaFolder, out _)) StartGameLoad(Settings.GtaFolder); else { iaStatus = "Set the GTA V folder (Game files browser) so the props can be learnt from the game."; return; } }
@@ -364,6 +364,25 @@ public sealed partial class EditorApp
         }
     }
 
+    RoleBook iaBook;
+
+    /// <summary>Game models whose name matches, with their box (the props a role needs that the rooms never show alone).</summary>
+    static IEnumerable<PropStat> GameModelsMatching(GameFiles g, System.Text.RegularExpressions.Regex rx)
+    {
+        int n = 0;
+        foreach (var a in g.Models)
+        {
+            if (a.Ext is not (".ydr" or ".yft") || !rx.IsMatch(a.Name)) continue;
+            var name = a.Name.ToLowerInvariant();
+            if (name.Contains("_lod") || name.Contains("slod") || name.StartsWith("hei_heist_") && name.Contains("cs_")) continue;
+            if (g.ArchetypeBox(a.Hash) is not { } box) continue;
+            var st = new PropStat { Name = name, Type = "game", Count = 0, Min = new[] { box.Min.X, box.Min.Y, box.Min.Z }, Max = new[] { box.Max.X, box.Max.Y, box.Max.Z } };
+            st.Yaw[0] = 1;
+            yield return st;
+            if (++n > 400) yield break;
+        }
+    }
+
     /// <summary>The objects the prompt names: from the learnt props first, else any game model whose name has the words (with its box).</summary>
     static List<PropStat> WantedProps(InteriorBrief b, PropCatalogue cat, GameFiles g, List<string> notes)
     {
@@ -398,7 +417,8 @@ public sealed partial class EditorApp
             if (game == null) { if (gameTask == null || gameTask.IsCompleted) { if (GameFiles.LooksLikeGta(Settings.GtaFolder, out _)) StartGameLoad(Settings.GtaFolder); else { iaStatus = "No GTA V folder: rooms built without game props."; iaPending = null; return; } } return; }
             var notes = new List<string>();
             var wanted = WantedProps(iaBrief, iaCatalogue, game, notes);
-            var place = InteriorFurnisher.Furnish(iaLayout, iaCatalogue, new InteriorFurnisher.Options { Seed = iaPendingSeed, Luxury = iaBrief?.Style.Luxury ?? 0.5f, Doors = iaDoors, Wanted = wanted }, notes);
+            iaBook ??= RoleBook.Build(iaCatalogue, rx => GameModelsMatching(game, rx));
+            var place = InteriorFurnisher.Furnish(iaLayout, iaCatalogue, new InteriorFurnisher.Options { Seed = iaPendingSeed, Luxury = iaBrief?.Style.Luxury ?? 0.5f, Doors = iaDoors, Wanted = wanted, Book = iaBook }, notes);
             if (notes.Count > 0) InteriorAiReport += " (" + string.Join(" ", notes.Take(4)) + ")";
             if (!iaProps) place = place.Where(p => p.Door).ToList();
             iaPending = place;
