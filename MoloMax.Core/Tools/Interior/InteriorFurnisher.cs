@@ -135,6 +135,7 @@ public static class InteriorFurnisher
                 else a = new Vector2(t, inward.Y > 0 ? mn.Y + 0.02f : mx.Y - 0.02f - ext.Y);
                 var b = a + ext;
                 if (!Free(a, b, mn, mx, hungAt == null ? busy : busy.Take(room.Doors.Count).ToList())) continue;
+                if (BlocksWindow(room, a, b, hungAt != null ? s.Size.Z + hungAt.Value + 0.01f : s.Size.Z, hungAt != null)) continue;
                 busy.Add((a - new Vector2(0.03f), b + new Vector2(0.03f)));
                 var origin = a - rmn;
                 float z = room.Plan.FloorZ - s.Min[2] + (hungAt ?? 0);
@@ -142,6 +143,20 @@ public static class InteriorFurnisher
             }
         }
         return null;
+    }
+
+    /// <summary>A prop standing in front of a window (within 0.6 m of it) and reaching above its sill, or hung over it.</summary>
+    static bool BlocksWindow(LaidRoom room, Vector2 a, Vector2 b, float top, bool hung)
+    {
+        foreach (var (at, inward, w, sill, wtop) in room.Windows)
+        {
+            if (!hung && top <= sill + 0.02f) continue;
+            var along = new Vector2(-inward.Y, inward.X);
+            var p0 = at - along * (w / 2 + 0.1f); var p1 = at + along * (w / 2 + 0.1f) + inward * 0.6f;
+            var wmn = Vector2.Min(p0, p1); var wmx = Vector2.Max(p0, p1);
+            if (a.X < wmx.X && b.X > wmn.X && a.Y < wmx.Y && b.Y > wmn.Y) return true;
+        }
+        return false;
     }
 
     static PropPlacement TryFree(PropStat s, LaidRoom room, Vector2 mn, Vector2 mx, List<(Vector2 Min, Vector2 Max)> busy, Random rng)

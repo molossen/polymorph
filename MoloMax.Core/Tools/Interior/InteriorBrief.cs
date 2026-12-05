@@ -73,6 +73,8 @@ public sealed class InteriorStyle
     /// <summary>Luxury (higher ceilings, more props) 0..1.</summary>
     public float Luxury { get; set; } = 0.5f;
     public float CeilingHeight { get; set; } = 3f;
+    /// <summary>Windows on the outer walls: 0 none, 1 usual windows, 2 floor-to-ceiling.</summary>
+    public int Windows { get; set; } = 1;
 }
 
 /// <summary>What the person asked for, as rooms and a style. Comes from the prompt (offline parser) or from Claude (JSON).</summary>
@@ -212,6 +214,8 @@ public static class PromptParser
         if (Has(t, "warm") || Has(t, "gold") || Has(t, "chaud") || Has(t, "doré") || Has(t, "cosy") || Has(t, "cozy")) st.LightKelvin = 2700;
         else if (Has(t, "cold") || Has(t, "neon") || Has(t, "froid") || Has(t, "hospital") || Has(t, "clinical")) st.LightKelvin = 6000;
         else if (poor) st.LightKelvin = 4500;
+        st.Windows = Has(t, "floor-to-ceiling") || Has(t, "floor to ceiling") || Has(t, "baie vitrée") || Has(t, "baies vitrées") || Has(t, "panoramic") || Has(t, "large windows") || Has(t, "big windows") ? 2
+            : Has(t, "no window") || Has(t, "no windows") || Has(t, "windowless") || Has(t, "sans fenêtre") || Has(t, "sans fenetre") || b.Kind is "nightclub" or "garage" ? 0 : 1;
         if (b.Kind == "nightclub") st.LightColour = Has(t, "red") || Has(t, "rouge") ? "red" : "purple";
         foreach (var c in new[] { "red", "blue", "purple", "pink", "green", "violet", "rouge", "bleu", "rose" })
             if (Regex.IsMatch(t, $@"\b{c}\s+(light|lights|lighting|neon|lumière|lumieres|lumières)\b")) st.LightColour = c;

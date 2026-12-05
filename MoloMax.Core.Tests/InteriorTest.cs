@@ -50,6 +50,26 @@ static class InteriorTest
                 }
             }
             Check("props inside rooms, on the floor", !outside);
+            int wins = lay.Rooms.Sum(r => r.Windows.Count);
+            Check("windows", b.Style.Windows == 0 ? wins == 0 : wins > 0, $"{wins} windows (mode {b.Style.Windows})");
+            bool winBlocked = false;
+            foreach (var pp in props.Where(p => !p.Door))
+            {
+                var r = lay.Rooms.First(x => x.Plan.Name == pp.Room);
+                var s = cat.ByType.Values.SelectMany(l => l).First(x => x.Name == pp.Archetype);
+                var f = PropCatalogue.Footprint(pp.Position, Quaternion.CreateFromAxisAngle(Vector3.UnitZ, pp.Yaw), s.BoxMin, s.BoxMax);
+                foreach (var (at, inward, w, sill, top) in r.Windows)
+                {
+                    var c = at + inward * 0.2f;
+                    if (c.X > f.Min.X && c.X < f.Max.X && c.Y > f.Min.Y && c.Y < f.Max.Y && f.Top > r.Plan.FloorZ + sill + 0.02f) { winBlocked = true; Console.WriteLine($"   {pp.Archetype} in front of a window of {pp.Room}"); }
+                }
+            }
+            Check("windows kept clear", !winBlocked);
+            // another variation: another layout, still valid
+            var lay2 = InteriorLayout.Build(b, null, 7);
+            string Sig(InteriorLayoutResult l) => string.Join(";", l.Rooms.Select(r => r.Plan.Name + r.Min + string.Join(",", r.Doors.Select(d => d.At))));
+            Check("variations change the layout", Enumerable.Range(2, 6).Select(sd => Sig(InteriorLayout.Build(b, null, sd))).Append(Sig(lay)).Distinct().Count() >= 3);
+            Check("variation builds", RoomPlanBuilder.Build(lay2.Plan).Rooms.Count == lay2.Rooms.Count && lay2.Rooms.All(r => r.Doors.Count > 0));
             Check("door ways free", !blocks);
         }
         // materials

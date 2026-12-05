@@ -70,6 +70,8 @@ Download the latest version from the [website](https://molossen.github.io/polymo
   entities of the game's own models (nothing of the game is copied into the resource); doors go in their portal.
   "Variation" gives another layout and other props for the same sentence. In MAP mode the interior fills the
   footprint of the selected building, with the street door on the wall where the 3D cursor is.
+  "Show 4 layouts" draws four floor plans side by side: click the one you want. Windows go on the outer walls
+  (floor-to-ceiling when the sentence asks for them, none in a club), and no tall prop or picture stands in front.
 - **Camera**: walking / flying only follows keys that are really held on the keyboard. A key let go in another window
   (a file window, a message, Alt+Tab) stayed "held" for the interface, and the camera drove away by itself as soon as
   the right button made the letters count. The interface also lets go of every key when the window loses the focus

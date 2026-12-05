@@ -10,6 +10,8 @@ public sealed class LaidRoom
     public string Type => Request?.Type ?? RoomTypes.Hall;
     /// <summary>Doors of this room: point on the wall line, inward normal (into this room), width.</summary>
     public readonly List<(Vector2 At, Vector2 Inward, float Width)> Doors = new();
+    /// <summary>Windows of this room: point on the outer wall line, inward normal, width, sill and top heights above the floor.</summary>
+    public readonly List<(Vector2 At, Vector2 Inward, float Width, float Sill, float Top)> Windows = new();
     public Vector2 Min => Plan.Min;
     public Vector2 Max => Plan.Max;
 }
@@ -98,6 +100,13 @@ public static class InteriorLayout
         var rows = new[] { new List<RoomRequest>(), new List<RoomRequest>() };
         float[] acc = new float[2];
         foreach (var r in order) { int i = acc[0] <= acc[1] ? 0 : 1; rows[i].Add(r); acc[i] += r.EffectiveArea; }
+        // variation: rooms change places within their row, the rows swap sides
+        var rng = new Random(seed);
+        if (seed != 1)
+        {
+            for (int ri = 0; ri < 2; ri++) rows[ri] = rows[ri].OrderBy(_ => rng.Next()).ToList();
+            if (rng.Next(2) == 1) (rows[0], rows[1]) = (rows[1], rows[0]);
+        }
         for (int ri = 0; ri < 2; ri++)
         {
             var row = rows[ri];
@@ -119,13 +128,48 @@ public static class InteriorLayout
                 float dw = row[i].Type is RoomTypes.Club or RoomTypes.Bar or RoomTypes.Dining or RoomTypes.Vip ? WideDoor : DoorWidth;
                 dw = MathF.Min(dw, w[i] - 0.6f);
                 // door near the corridor entrance end of the room (leaves the far wall free for the furniture)
-                float dx = x + MathF.Min(w[i] / 2, dw / 2 + 0.45f);
+                float dx = seed != 1 && rng.Next(3) == 0 ? x + w[i] / 2 : x + MathF.Min(w[i] / 2, dw / 2 + 0.45f);
                 var inward = ri == 0 ? -Vector2.UnitY : Vector2.UnitY;
                 Door(new Vector2(dx, ri == 0 ? cy0 : cy1), dw, laid, inward, hall);
                 x += w[i];
             }
         }
+        AddWindows(res, brief, width, depth, h);
         return res;
+    }
+
+    /// <summary>Windows on the outer walls of the living rooms (never in the corridor, closets, storage; a small one in bathrooms).</summary>
+    static void AddWindows(InteriorLayoutResult res, InteriorBrief brief, float width, float depth, float h)
+    {
+        int mode = brief.Style?.Windows ?? 1;
+        if (mode == 0) return;
+        foreach (var r in res.Rooms)
+        {
+            if (r.Type is RoomTypes.Hall or RoomTypes.Closet or RoomTypes.Storage or RoomTypes.Vip or RoomTypes.Club or RoomTypes.Garage) continue;
+            bool small = r.Type is RoomTypes.Bathroom or RoomTypes.Toilet or RoomTypes.Laundry;
+            float sill = small ? 1.5f : mode == 2 ? 0.12f : 0.9f;
+            float top = MathF.Min(h - 0.35f, small ? 2.1f : mode == 2 ? h - 0.35f : 2.2f);
+            // outer walls of this room (not the street wall x = 0: the entrance is there)
+            var walls = new List<(Vector2 A, Vector2 B, Vector2 Inward)>();
+            if (r.Min.Y < 0.01f) walls.Add((new(r.Min.X, 0), new(r.Max.X, 0), Vector2.UnitY));
+            if (r.Max.Y > depth - 0.01f) walls.Add((new(r.Min.X, depth), new(r.Max.X, depth), -Vector2.UnitY));
+            if (r.Max.X > width - 0.01f) walls.Add((new(width, r.Min.Y), new(width, r.Max.Y), -Vector2.UnitX));
+            foreach (var (a, b, inward) in walls)
+            {
+                float len = Vector2.Distance(a, b);
+                if (len < 2.2f) continue;
+                // one window per 3.5 m of wall, centred in equal bays
+                int n = small ? 1 : Math.Max(1, (int)(len / 3.5f));
+                float ww = small ? 0.7f : mode == 2 ? MathF.Min(len / n - 0.8f, 2.6f) : MathF.Min(len / n - 1.0f, 1.5f);
+                if (ww < 0.6f) continue;
+                for (int i = 0; i < n; i++)
+                {
+                    var at = Vector2.Lerp(a, b, (i + 0.5f) / n);
+                    res.Plan.Openings.Add(new PlanOpening { X = at.X, Y = at.Y, Width = ww, Height = top - sill, Sill = sill });
+                    r.Windows.Add((at, inward, ww, sill, top));
+                }
+            }
+        }
     }
 
     static string Safe(string n)

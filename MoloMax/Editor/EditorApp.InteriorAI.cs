@@ -66,6 +66,9 @@ public sealed partial class EditorApp
             Theme.Tip("MAP mode: select a building of the map and put the 3D cursor on the wall where the entrance goes (right-click on it). The plan fills the building at its ground level, the street door where the cursor is. Without a building the interior is built at the 3D cursor.");
         }
         else Ui.TextDisabled("Built at the scene origin (the export puts it at the GTA origin of the scene).");
+        if (ImGui.Button("Show 4 layouts")) { iaVariants = Enumerable.Range(0, 4).Select(i => (iaSeed + i, InteriorLayout.Build(PromptParser.Parse(iaPrompt), null, iaSeed + i))).ToList(); }
+        Theme.Tip("Four floor plans for this prompt side by side: click the one you want, it is built with its furniture.");
+        if (iaVariants != null) DrawInteriorVariants();
         ImGui.Separator();
         bool busy = InteriorAiBusy;
         if (busy) ImGui.BeginDisabled();
@@ -86,6 +89,47 @@ public sealed partial class EditorApp
         }
         ImGui.End();
     }
+
+    List<(int Seed, InteriorLayoutResult Layout)> iaVariants;
+
+    /// <summary>Four plans drawn small (rooms coloured by kind, doors and windows): a click builds that one.</summary>
+    void DrawInteriorVariants()
+    {
+        float cw = (ImGui.GetContentRegionAvail().X - 18) / 4f, ch = cw * 0.75f;
+        int pick = -1;
+        for (int i = 0; i < iaVariants.Count; i++)
+        {
+            var (seed, lay) = iaVariants[i];
+            if (i > 0) ImGui.SameLine();
+            var p0 = ImGui.GetCursorScreenPos();
+            if (ImGui.InvisibleButton("##var" + i, new Vector2(cw, ch))) pick = i;
+            bool hov = ImGui.IsItemHovered();
+            var dl = ImGui.GetWindowDrawList();
+            dl.AddRectFilled(p0, p0 + new Vector2(cw, ch), ImGui.GetColorU32(new Vector4(0.1f, 0.1f, 0.12f, 1)), 4);
+            if (hov) dl.AddRect(p0, p0 + new Vector2(cw, ch), ImGui.GetColorU32(new Vector4(1, 0.8f, 0.3f, 1)), 4, ImDrawFlags.None, 2);
+            float k = MathF.Min((cw - 12) / MathF.Max(1, lay.Width), (ch - 22) / MathF.Max(1, lay.Depth));
+            var o = p0 + new Vector2(6, 16);
+            Vector2 S(Vector2 v) => o + new Vector2(v.X * k, (lay.Depth - v.Y) * k);
+            foreach (var r in lay.Rooms)
+            {
+                var c = RoomColour(r.Type);
+                var a = S(new Vector2(r.Min.X, r.Max.Y)); var b = S(new Vector2(r.Max.X, r.Min.Y));
+                dl.AddRectFilled(a + new Vector2(1), b - new Vector2(1), ImGui.GetColorU32(new Vector4(c, 0.85f)));
+                if (b.X - a.X > 28) dl.AddText(a + new Vector2(3, 2), 0xFFFFFFFF, r.Plan.Name.Length > 9 ? r.Plan.Name[..9] : r.Plan.Name);
+                foreach (var w in r.Windows) dl.AddCircleFilled(S(w.At), 2.5f, 0xFFFFD27F);
+            }
+            foreach (var op in lay.Plan.Openings.Where(x => !x.Window)) dl.AddCircleFilled(S(new Vector2(op.X, op.Y)), 3, 0xFF30A0FF);
+            dl.AddText(p0 + new Vector2(6, 1), 0xFFDDDDDD, $"#{seed}  {lay.Width:0}x{lay.Depth:0} m");
+        }
+        if (pick >= 0 && !InteriorAiBusy) { iaSeed = iaVariants[pick].Seed; iaVariants = null; InteriorAiGenerate(iaPrompt, iaSeed); }
+    }
+
+    static Vector3 RoomColour(string type) => type switch
+    {
+        RoomTypes.Living or RoomTypes.Lounge => new(0.35f, 0.55f, 0.35f), RoomTypes.Bedroom => new(0.35f, 0.4f, 0.65f), RoomTypes.Bathroom or RoomTypes.Toilet => new(0.3f, 0.6f, 0.65f),
+        RoomTypes.Kitchen or RoomTypes.Dining => new(0.7f, 0.5f, 0.25f), RoomTypes.Hall => new(0.3f, 0.3f, 0.3f), RoomTypes.Club or RoomTypes.Bar or RoomTypes.Vip => new(0.6f, 0.3f, 0.6f),
+        RoomTypes.Office or RoomTypes.Reception => new(0.5f, 0.5f, 0.3f), _ => new(0.45f, 0.42f, 0.4f),
+    };
 
     static readonly string[] ExamplePrompts = MoloMax.Core.Tools.Interior.InteriorExamples.Prompts;
 
@@ -140,6 +184,8 @@ public sealed partial class EditorApp
             along = inside ? (side < 2 ? c.Y : c.X) : -1;
             footprint = side < 2 ? bsize : new Vector2(bsize.Y, bsize.X);
         }
+        // inside a GTA building its own facade has the windows: none cut in our walls
+        if (footprint != null) brief.Style.Windows = 0;
         var lay = InteriorLayout.Build(brief, footprint, seed, keepAxis: footprint != null);
         if (footprint != null)
         {
@@ -149,6 +195,7 @@ public sealed partial class EditorApp
             foreach (var r in lay.Plan.Rooms) { var a = T(new(r.X0, r.Y0)); var e = T(new(r.X1, r.Y1)); (r.X0, r.Y0, r.X1, r.Y1) = (MathF.Min(a.X, e.X), MathF.Min(a.Y, e.Y), MathF.Max(a.X, e.X), MathF.Max(a.Y, e.Y)); }
             foreach (var op in lay.Plan.Openings) { var p = T(new(op.X, op.Y)); (op.X, op.Y) = (p.X, p.Y); }
             foreach (var r in lay.Rooms) for (int i = 0; i < r.Doors.Count; i++) { var dd = r.Doors[i]; r.Doors[i] = (T(dd.At), Tv(dd.Inward), dd.Width); }
+            foreach (var r in lay.Rooms) for (int i = 0; i < r.Windows.Count; i++) { var ww = r.Windows[i]; r.Windows[i] = (T(ww.At), Tv(ww.Inward), ww.Width, ww.Sill, ww.Top); }
             // the street door slides along the main room's wall to where the cursor is
             var main0 = lay.Rooms[0];
             if (along >= 0 && lay.Plan.Openings.Count > 0 && main0.Doors.Count > 0)
