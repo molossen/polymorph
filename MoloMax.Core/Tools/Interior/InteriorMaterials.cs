@@ -40,7 +40,7 @@ public static class InteriorMaterials
         Vector3? col = null;
         foreach (var w in p.Split(new[] { ' ', ',', '-', '/' }, StringSplitOptions.RemoveEmptyEntries))
             if (Colours.TryGetValue(w, out var c) && w is not ("dark" or "or")) col = c;
-        if (col is { } cc && p.Contains("dark")) col = cc * 0.45f;
+        if (col is { } cc && p.Contains("dark")) col = cc * 0.62f;
         else if (col == null && p.Contains("dark")) col = Colours["dark"];
         if (col is { } lc && p.Contains("light")) col = Vector3.Lerp(lc, Vector3.One, 0.4f);
         return (finish, col);
@@ -71,7 +71,7 @@ public static class InteriorMaterials
     }
 
     /// <summary>Textures made for one place or one object (a sci-fi base, an arena, a prop, a logo): never a room finish.</summary>
-    static readonly string[] Themed = { "prop_", "p_h_", "scifi", "arena", "art", "mech", "sign", "logo", "poster", "graffiti", "xmas", "neon", "ufo", "alien", "sticker", "flag", "map_", "_text", "screen", "bunker", "facility", "iaa", "heist", "casino", "nightclub", "yacht", "sub_", "hangar", "stripe", "number", "arrow", "blood" };
+    static readonly string[] Themed = { "prop_", "p_h_", "painting", "picture", "photo", "scifi", "arena", "art", "mech", "sign", "logo", "poster", "graffiti", "xmas", "neon", "ufo", "alien", "sticker", "flag", "map_", "_text", "screen", "bunker", "facility", "iaa", "heist", "casino", "nightclub", "yacht", "sub_", "hangar", "stripe", "number", "arrow", "blood" };
 
     static readonly string[] DirtyWords = { "dirt", "dirty", "grime", "old", "worn", "damage", "stain", "rust", "broken", "trash", "crack", "peel" };
 

@@ -32,6 +32,29 @@ public static class InteriorFurnisher
         [RoomTypes.Gym] = new[] { RoomTypes.Storage }, [RoomTypes.Generic] = new[] { RoomTypes.Living },
     };
 
+    static System.Text.RegularExpressions.Regex R(string p) => new(p, System.Text.RegularExpressions.RegexOptions.Compiled);
+    /// <summary>The furniture a kind of room is recognised by, most important first (matched in the learnt prop names).</summary>
+    static readonly Dictionary<string, System.Text.RegularExpressions.Regex[]> Essentials = new()
+    {
+        [RoomTypes.Bedroom] = new[] { R(@"bed(?!side)(_|\d|$)|_bed_|double|single_bed|bedframe"), R(@"wardrobe|drawer|dresser|chest"), R(@"bedside|nightstand") },
+        [RoomTypes.Living] = new[] { R(@"sofa|couch|settee"), R(@"coffee|table"), R(@"armchair|chair") },
+        [RoomTypes.Lounge] = new[] { R(@"sofa|couch|settee"), R(@"table") },
+        [RoomTypes.Kitchen] = new[] { R(@"fridge"), R(@"cooker|oven|stove|hob"), R(@"kitchen|kit_|counter|unit|cupboard"), R(@"sink") },
+        [RoomTypes.Bathroom] = new[] { R(@"toilet|loo|wc"), R(@"bath|shower|tub"), R(@"sink|basin") },
+        [RoomTypes.Toilet] = new[] { R(@"toilet|loo|wc|urinal"), R(@"sink|basin") },
+        [RoomTypes.Dining] = new[] { R(@"din.*table|table"), R(@"din.*chair|chair") },
+        [RoomTypes.Office] = new[] { R(@"desk"), R(@"chair"), R(@"filing|cabinet|shelf") },
+        [RoomTypes.Reception] = new[] { R(@"desk|counter|reception"), R(@"sofa|chair") },
+        [RoomTypes.Bar] = new[] { R(@"bar|counter"), R(@"stool"), R(@"table") },
+        [RoomTypes.Club] = new[] { R(@"speaker|dj|booth"), R(@"sofa|seat|booth"), R(@"table") },
+        [RoomTypes.Vip] = new[] { R(@"sofa|seat|booth"), R(@"table") },
+        [RoomTypes.Closet] = new[] { R(@"wardrobe|rail|rack|drawer|dresser") },
+        [RoomTypes.Storage] = new[] { R(@"shelf|shelving|rack|crate|box") },
+        [RoomTypes.Laundry] = new[] { R(@"wash|dryer"), R(@"sink") },
+        [RoomTypes.Gym] = new[] { R(@"bench|weight|treadmill|bike") },
+        [RoomTypes.Garage] = new[] { R(@"bench|tool|shelf") },
+    };
+
     public static List<PropPlacement> Furnish(InteriorLayoutResult layout, PropCatalogue cat, Options opt, List<string> notes = null)
     {
         var res = new List<PropPlacement>();
@@ -71,6 +94,18 @@ public static class InteriorFurnisher
             var ranked = list.Where(s => !s.IsHung).Select(s => (s, k: MathF.Log(1 + s.Count) * (0.75f + 0.5f * (float)rng.NextDouble()))).OrderByDescending(t => t.k).Select(t => t.s).ToList();
             var anchor = ranked.Take(10).Where(s => s.Size.X * s.Size.Y < area * 0.4f).OrderByDescending(s => s.Size.X * s.Size.Y).FirstOrDefault();
             if (anchor != null) { ranked.Remove(anchor); ranked.Insert(0, anchor); }
+            // what makes the room what it is comes first: a bed in a bedroom, a toilet in a bathroom, a sofa in a living room
+            if (Essentials.TryGetValue(type, out var must))
+            {
+                int at = 0;
+                foreach (var rx in must)
+                {
+                    var pickE = list.Where(x => !x.IsHung && rx.IsMatch(x.Name) && x.Size.X * x.Size.Y < area * 0.45f && !families.Contains(x.Family))
+                                    .OrderByDescending(x => MathF.Log(1 + x.Count) + (float)rng.NextDouble() * 0.8f).FirstOrDefault();
+                    if (pickE == null) continue;
+                    ranked.Remove(pickE); ranked.Insert(Math.Min(at++, ranked.Count), pickE);
+                }
+            }
             foreach (var s in ranked)
             {
                 if (placed >= maxItems || covered >= coverTarget) break;
