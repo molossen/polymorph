@@ -85,6 +85,8 @@ public sealed class InteriorBrief
     public List<RoomRequest> Rooms { get; set; } = new();
     public InteriorStyle Style { get; set; } = new();
     public List<string> Notes { get; set; } = new();
+    /// <summary>Objects the prompt names ("a pool table", "a grand piano"): words to find in the game's model names, placed first in the main room.</summary>
+    public List<string[]> Wanted { get; set; } = new();
 
     public float TotalArea => Rooms.Sum(r => r.EffectiveArea);
 
@@ -154,6 +156,21 @@ public static class PromptParser
     static readonly string[] FloorWords = { "marble", "wood", "wooden", "parquet", "tile", "tiles", "tiled", "carpet", "concrete", "linoleum", "vinyl", "stone", "laminate", "marbre", "bois", "carrelage", "moquette", "béton", "beton" };
     static readonly string[] WallWords = { "plaster", "wallpaper", "brick", "concrete", "wood", "panel", "panelling", "paneling", "marble", "tile", "stone", "papier peint", "brique", "béton", "beton", "lambris" };
 
+    /// <summary>Things people ask for by name, and the words the game's model names use for them.</summary>
+    static readonly (string[] Words, string[] Names)[] WantedWords =
+    {
+        (new[] { "pool table", "billiard", "billard", "snooker" }, new[] { "pooltable", "pool_table", "snooker" }),
+        (new[] { "piano" }, new[] { "piano" }),
+        (new[] { "jacuzzi", "hot tub", "spa bath" }, new[] { "jacuzzi", "hottub", "hot_tub" }),
+        (new[] { "aquarium", "fish tank" }, new[] { "aquarium", "fishtank", "fish_tank" }),
+        (new[] { "dj booth", "dj desk", "dj" }, new[] { "dj_deck", "djdeck", "dj_booth", "_dj_" }),
+        (new[] { "arcade", "arcade machine", "borne" }, new[] { "arcade" }),
+        (new[] { "fireplace", "cheminée", "cheminee" }, new[] { "fireplace" }),
+        (new[] { "safe", "coffre-fort", "coffre fort" }, new[] { "safe_" }),
+        (new[] { "punching bag", "sac de frappe" }, new[] { "punchbag", "punching" }),
+        (new[] { "bunk bed", "lits superposés" }, new[] { "bunkbed", "bunk_bed" }),
+    };
+
     public static InteriorBrief Parse(string prompt)
     {
         var b = new InteriorBrief { Prompt = prompt ?? "" };
@@ -200,6 +217,10 @@ public static class PromptParser
         b.Rooms = b.Rooms.OrderBy(r => r.Type == main ? 0 : 1)
             .ThenBy(r => r.Type is RoomTypes.Toilet or RoomTypes.Bathroom or RoomTypes.Storage or RoomTypes.Closet or RoomTypes.Laundry ? 1 : 0)
             .ThenByDescending(r => r.EffectiveArea).ToList();
+
+        // objects named in the prompt
+        foreach (var (words, names) in WantedWords)
+            if (words.Any(w => Has(t, w))) b.Wanted.Add(names);
 
         // style
         var st = b.Style;

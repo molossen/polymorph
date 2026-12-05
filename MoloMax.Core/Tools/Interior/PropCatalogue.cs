@@ -54,7 +54,8 @@ public sealed class GameRoomSample
 /// </summary>
 public sealed class PropCatalogue
 {
-    public int Version { get; set; } = 1;
+    public int Version { get; set; } = CurrentVersion;
+    public const int CurrentVersion = 2;
     public int Interiors { get; set; }
     public int RoomsRead { get; set; }
     public Dictionary<string, List<PropStat>> ByType { get; set; } = new();
@@ -62,6 +63,11 @@ public sealed class PropCatalogue
     public List<PropStat> Doors { get; set; } = new();
 
     static readonly Regex Skip = new(@"shell|proxy|dummy|_lod|slod|decal|dirt|stain|emissive|_refl|shadow|mirror|_ref$|occl|ladder|_glass|window|_frame|blind|curtain|_wall|_floor|_ceil|skirting|pipe|_stairs?$|stair_|cable|wire|vent_|_detail|_details|_overlay|_light_|lightbeam|_beam|_fx|reflect|probe|portal|_mlo|_milo|_int$|_shl", RegexOptions.Compiled);
+
+    /// <summary>Things that stand on tables or are litter (bottles, glasses, food, sockets): not furniture of their own.</summary>
+    static readonly Regex Clutter = new(@"bottle|champ|beer|drink|glass|flute|cup|mug|food|jar|socket|litter|cig|ashtray|plate|_can|tin_|cutlery|fork|knife|spoon|napkin|straw|shaker|fruit|plonk|wine|whisk|vodka|brandy|rum_|pill|syringe|phone|remote|magazine|book|paper|pen_|pencil|cash|money|chip|card|dice|tray|bowl|candle|figur|ornament|vase|trinket|towel|sponge|soap|tooth|brush|cosmetic|perfume|headphone|controller|laptop|keyboard|mouse|clipboard|folder|binder|envelope|tissue|toilet_roll|loo_roll", RegexOptions.Compiled);
+    /// <summary>Doors of special places (lifts, vaults, labs, cells, garages): not for a room door.</summary>
+    static readonly Regex OddDoor = new(@"garage|lift|elev|frame|lab|iaa|vault|cell|jail|prison|service|hangar|bunker|silo|sub_|heist|bank|gate|roller|shutter|freezer|morgue|fib|military|base_", RegexOptions.Compiled);
 
     public List<PropStat> For(string type) => type != null && ByType.TryGetValue(type, out var l) && l.Count > 0 ? l : null;
 
@@ -88,13 +94,16 @@ public sealed class PropCatalogue
                 var size = e.BoxMax - e.BoxMin;
                 float big = MathF.Max(size.X, MathF.Max(size.Y, size.Z));
                 bool door = name.Contains("door") && size.Z is > 1.8f and < 2.8f && MathF.Max(size.X, size.Y) is > 0.6f and < 1.6f && MathF.Min(size.X, size.Y) < 0.25f;
+                if (door && OddDoor.IsMatch(name)) continue;
                 if (door)
                 {
                     if (!doorStats.TryGetValue(name, out var ds)) doorStats[name] = ds = New(name, "door", e.BoxMin, e.BoxMax);
                     ds.Count++;
                     continue;
                 }
-                if (type == null || big > 7f || big < 0.12f || Skip.IsMatch(name)) continue;
+                if (type == null || big > 7f || big < 0.12f || Skip.IsMatch(name) || Clutter.IsMatch(name)) continue;
+                // furniture is something you could bump into: not a small object (a glass, a statuette) left on the floor
+                if (size.Z < 0.35f && size.X * size.Y < 0.12f) continue;
                 var fp = Footprint(e.Position, e.Rotation, e.BoxMin, e.BoxMax);
                 float bottom = fp.Bottom - floor;
                 if (bottom < -0.4f || bottom > 2.6f) continue;

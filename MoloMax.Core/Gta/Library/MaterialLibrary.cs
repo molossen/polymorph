@@ -32,7 +32,16 @@ public sealed class MaterialLibrary
     public readonly List<LibMaterial> Materials = new();
     public static readonly string[] Categories = { "All", "Floors", "Walls", "Ceilings", "Decals", "Dirt & stains", "Metal", "Wood", "Concrete & stone", "Tiles", "Fabric & carpet", "Glass", "Emissive & signs", "Other" };
 
-    public static string DefaultFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "MoloTextureLibrary");
+    /// <summary>The library where the installer / builder puts it (Documents\Polymorph\TextureLibrary), else the older Documents\MoloTextureLibrary.</summary>
+    public static string DefaultFolder
+    {
+        get
+        {
+            var docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+            var a = Path.Combine(docs, "Polymorph", "TextureLibrary"); var b = Path.Combine(docs, "MoloTextureLibrary");
+            return File.Exists(Path.Combine(a, "data", "materials.json")) || !File.Exists(Path.Combine(b, "data", "materials.json")) ? a : b;
+        }
+    }
 
     public static MaterialLibrary Load(string folder)
     {

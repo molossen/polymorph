@@ -27,9 +27,9 @@ public static class InteriorMaterials
     {
         ["marble"] = new[] { "marble", "marbre" }, ["wood"] = new[] { "wood", "parquet", "timber", "floorboard", "plank", "oak", "bois" },
         ["carpet"] = new[] { "carpet", "rug", "moquette" }, ["tile"] = new[] { "tile", "tiles", "carrel" }, ["concrete"] = new[] { "concrete", "cement", "beton" },
-        ["plaster"] = new[] { "plaster", "paint", "wall", "render" }, ["brick"] = new[] { "brick", "brique" }, ["metal"] = new[] { "metal", "steel", "alu", "iron" },
+        ["plaster"] = new[] { "plaster", "paint", "plain", "render", "wallwhite", "wall_white", "white_wall", "drywall" }, ["brick"] = new[] { "brick", "brique" }, ["metal"] = new[] { "metal", "steel", "alu", "iron" },
         ["stone"] = new[] { "stone", "granite", "slate", "pierre" }, ["wallpaper"] = new[] { "wallpaper", "paper", "papier" }, ["lino"] = new[] { "lino", "vinyl" },
-        ["panel"] = new[] { "panel", "ceiling", "tile" },
+        ["panel"] = new[] { "panel", "ceiling", "ceil" },
     };
 
     /// <summary>Finish and colour found in a phrase ("dark green", "marble floors", "dark wood").</summary>
@@ -70,6 +70,9 @@ public static class InteriorMaterials
         };
     }
 
+    /// <summary>Textures made for one place or one object (a sci-fi base, an arena, a prop, a logo): never a room finish.</summary>
+    static readonly string[] Themed = { "prop_", "p_h_", "scifi", "arena", "art", "mech", "sign", "logo", "poster", "graffiti", "xmas", "neon", "ufo", "alien", "sticker", "flag", "map_", "_text", "screen", "bunker", "facility", "iaa", "heist", "casino", "nightclub", "yacht", "sub_", "hangar", "stripe", "number", "arrow", "blood" };
+
     static readonly string[] DirtyWords = { "dirt", "dirty", "grime", "old", "worn", "damage", "stain", "rust", "broken", "trash", "crack", "peel" };
 
     /// <summary>
@@ -89,6 +92,7 @@ public static class InteriorMaterials
             float share = total > 0 ? use / total : 0;
             if (share < 0.3f) continue;
             var n = (m.Name ?? "").ToLowerInvariant();
+            if (Themed.Any(n.Contains)) continue;
             float s = share * 2 + MathF.Log(1 + m.Uses) * 0.15f;
             if (words.Length > 0) { if (words.Any(n.Contains)) s += 3; else if (finish != "plaster") s -= 1.5f; }
             bool dirty = DirtyWords.Any(n.Contains);

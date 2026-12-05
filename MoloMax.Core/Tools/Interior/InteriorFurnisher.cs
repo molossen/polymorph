@@ -19,6 +19,8 @@ public static class InteriorFurnisher
         public bool Doors = true;
         /// <summary>Wall thickness inside the room box (Primitives.Room walls are faces: only the plan gap matters).</summary>
         public float Margin = 0.06f;
+        /// <summary>Objects the prompt asked for by name: placed first in the main room (free standing, in the middle).</summary>
+        public List<PropStat> Wanted = new();
     }
 
     static readonly Dictionary<string, string[]> Fallback = new()
@@ -49,13 +51,21 @@ public static class InteriorFurnisher
                 busy.Add((Vector2.Min(a, b), Vector2.Max(a, b)));
             }
             if (type == RoomTypes.Hall) { FurnishFew(room, cat, rng, mn, mx, busy, res, 1); continue; }
+            var askedFamilies = new HashSet<string>();
+            if (room == layout.Rooms[0])
+                foreach (var w in opt.Wanted)
+                {
+                    var p = TryFree(w, room, mn, mx, busy, rng) ?? TryWall(w, room, mn, mx, busy, rng);
+                    if (p != null) { res.Add(p); askedFamilies.Add(w.Family); }
+                    else notes?.Add($"No room for {w.Name} in {room.Plan.Name}.");
+                }
             var list = cat.For(type) ?? (Fallback.TryGetValue(type, out var fb) ? fb.Select(cat.For).FirstOrDefault(l => l != null) : null) ?? cat.For(RoomTypes.Living);
             if (list == null) { notes?.Add($"No game props learnt for '{type}'."); continue; }
 
             float area = (mx.X - mn.X) * (mx.Y - mn.Y);
             float coverTarget = area * (0.22f + 0.16f * opt.Luxury);
             int maxItems = (int)(4 + 6 * opt.Luxury + area / 8f);
-            var families = new HashSet<string>();
+            var families = new HashSet<string>(askedFamilies);
             float covered = 0; int placed = 0;
             // order: the most used first, with a little chance; the biggest of the first ones goes in first (bed, sofa, counter)
             var ranked = list.Where(s => !s.IsHung).Select(s => (s, k: MathF.Log(1 + s.Count) * (0.75f + 0.5f * (float)rng.NextDouble()))).OrderByDescending(t => t.k).Select(t => t.s).ToList();

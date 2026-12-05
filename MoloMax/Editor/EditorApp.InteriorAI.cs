@@ -1,5 +1,6 @@
 using System.Numerics;
 using ImGuiNET;
+using MoloMax.Core.Gta;
 using MoloMax.Core.Gta.Game;
 using MoloMax.Core.Gta.Library;
 using MoloMax.Core.Gta.Map;
@@ -136,7 +137,7 @@ public sealed partial class EditorApp
     void EnsureCatalogue()
     {
         if (iaCatalogue != null || iaLearnTask is { IsCompleted: false }) return;
-        try { if (File.Exists(CataloguePath)) { iaCatalogue = PropCatalogue.FromJson(File.ReadAllText(CataloguePath)); if (iaCatalogue.RoomsRead > 0) return; iaCatalogue = null; } } catch { iaCatalogue = null; }
+        try { if (File.Exists(CataloguePath)) { iaCatalogue = PropCatalogue.FromJson(File.ReadAllText(CataloguePath)); if (iaCatalogue.RoomsRead > 0 && iaCatalogue.Version == PropCatalogue.CurrentVersion) return; iaCatalogue = null; } } catch { iaCatalogue = null; }
         if (game == null)
         {
             if (gameTask == null || gameTask.IsCompleted) { if (GameFiles.LooksLikeGta(Settings.GtaFolder, out _)) StartGameLoad(Settings.GtaFolder); else { iaStatus = "Set the GTA V folder (Game files browser) so the props can be learnt from the game."; return; } }
@@ -278,10 +279,44 @@ public sealed partial class EditorApp
             var m = InteriorMaterials.Pick(library.Materials, slot, fin, col, b.Style.Dirt, rng, MeanColour, used);
             if (m == null) continue;
             used.Add(m.Id);
-            res[slot] = LibraryMaterial(m).Id;
+            var g = LibraryMaterial(m);
+            // the colour asked for and no game texture close to it: a tinted copy of the texture (same grain, that colour)
+            if (col is { } want && MeanColour(m) is { } have && Vector3.Distance(have, want) > 0.2f && TintedMaterial(g, have, want) is { } tinted) g = tinted;
+            res[slot] = g.Id;
             iaRoomMaterials[$"{r.Plan.Name} {(slot == 0 ? "floor" : slot == 1 ? "walls" : "ceiling")}"] = m.Name;
         }
         return res;
+    }
+
+    /// <summary>A copy of a material whose diffuse is recoloured to <paramref name="want"/> (light and grain kept): PNG beside the scene, converted to DDS at export.</summary>
+    GtaMaterial TintedMaterial(GtaMaterial g, Vector3 have, Vector3 want)
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(g.DiffuseTexture) || !File.Exists(g.DiffuseTexture)) return null;
+            string hex = $"{(int)(want.X * 255):x2}{(int)(want.Y * 255):x2}{(int)(want.Z * 255):x2}";
+            string name = g.Name + "_" + hex;
+            var ex = Scene.Materials.FirstOrDefault(x => x.Name == name);
+            if (ex != null) return ex;
+            var img = TextureReader.Load(g.DiffuseTexture, 1024);
+            if (img == null) return null;
+            float haveL = MathF.Max(0.02f, 0.3f * have.X + 0.59f * have.Y + 0.11f * have.Z);
+            for (int i = 0; i < img.Pixels.Length; i += 4)
+            {
+                float l = (0.3f * img.Pixels[i] + 0.59f * img.Pixels[i + 1] + 0.11f * img.Pixels[i + 2]) / 255f / haveL;
+                img.Pixels[i] = (byte)Math.Clamp(want.X * l * 255, 0, 255);
+                img.Pixels[i + 1] = (byte)Math.Clamp(want.Y * l * 255, 0, 255);
+                img.Pixels[i + 2] = (byte)Math.Clamp(want.Z * l * 255, 0, 255);
+            }
+            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Polymorph", "InteriorAI");
+            Directory.CreateDirectory(dir);
+            var file = Path.Combine(dir, name + ".png");
+            MoloMax.Core.Splats.SplatScan.SavePng(img, file);
+            var t = g.Clone(); t.Id = Scene.NextMaterialId++; t.Name = name; t.DiffuseTexture = file;
+            Scene.Materials.Add(t);
+            return t;
+        }
+        catch { return null; }
     }
 
     Vector3? MeanColour(LibMaterial m)
@@ -329,6 +364,30 @@ public sealed partial class EditorApp
         }
     }
 
+    /// <summary>The objects the prompt names: from the learnt props first, else any game model whose name has the words (with its box).</summary>
+    static List<PropStat> WantedProps(InteriorBrief b, PropCatalogue cat, GameFiles g, List<string> notes)
+    {
+        var res = new List<PropStat>();
+        if (b?.Wanted == null) return res;
+        foreach (var words in b.Wanted)
+        {
+            var known = cat.ByType.Values.SelectMany(l => l).Where(s => words.Any(s.Name.Contains)).OrderByDescending(s => s.Count).FirstOrDefault();
+            if (known != null) { res.Add(known); continue; }
+            PropStat found = null;
+            foreach (var a in g.Models.Where(m => m.Ext is ".ydr" or ".yft" && words.Any(w => m.Name.Contains(w, StringComparison.OrdinalIgnoreCase))).OrderBy(m => m.Name.Length).Take(20))
+            {
+                if (g.ArchetypeBox(a.Hash) is not { } box) continue;
+                var size = box.Max - box.Min;
+                if (size.Z < 0.3f || size.X * size.Y < 0.2f || MathF.Max(size.X, size.Y) > 6) continue;
+                found = new PropStat { Name = a.Name.ToLowerInvariant(), Type = "wanted", Count = 1, Min = new[] { box.Min.X, box.Min.Y, box.Min.Z }, Max = new[] { box.Max.X, box.Max.Y, box.Max.Z } };
+                found.Yaw[0] = 1;
+                break;
+            }
+            if (found != null) res.Add(found); else notes.Add($"No game model found for '{words[0]}'.");
+        }
+        return res;
+    }
+
     /// <summary>Each frame: the catalogue learnt → placements; the game models read → objects in the scene.</summary>
     void PumpInteriorAi()
     {
@@ -338,7 +397,9 @@ public sealed partial class EditorApp
             if (iaCatalogue == null) { if (iaLearnTask == null || iaLearnTask.IsCompleted) EnsureCatalogue(); if (iaLearnTask == null && game == null && gameTask == null) { iaPending = null; } return; }
             if (game == null) { if (gameTask == null || gameTask.IsCompleted) { if (GameFiles.LooksLikeGta(Settings.GtaFolder, out _)) StartGameLoad(Settings.GtaFolder); else { iaStatus = "No GTA V folder: rooms built without game props."; iaPending = null; return; } } return; }
             var notes = new List<string>();
-            var place = InteriorFurnisher.Furnish(iaLayout, iaCatalogue, new InteriorFurnisher.Options { Seed = iaPendingSeed, Luxury = iaBrief?.Style.Luxury ?? 0.5f, Doors = iaDoors }, notes);
+            var wanted = WantedProps(iaBrief, iaCatalogue, game, notes);
+            var place = InteriorFurnisher.Furnish(iaLayout, iaCatalogue, new InteriorFurnisher.Options { Seed = iaPendingSeed, Luxury = iaBrief?.Style.Luxury ?? 0.5f, Doors = iaDoors, Wanted = wanted }, notes);
+            if (notes.Count > 0) InteriorAiReport += " (" + string.Join(" ", notes.Take(4)) + ")";
             if (!iaProps) place = place.Where(p => p.Door).ToList();
             iaPending = place;
             var g = game; var names = place.Select(p => p.Archetype).Distinct().ToList();
