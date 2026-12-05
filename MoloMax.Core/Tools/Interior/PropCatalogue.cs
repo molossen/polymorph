@@ -39,6 +39,28 @@ public sealed class PropStat
     }
 }
 
+/// <summary>A prop of a furniture set, placed relative to the set's main piece (its origin and heading).</summary>
+public sealed class SetItem
+{
+    public string Name { get; set; }
+    public float Dx { get; set; }
+    public float Dy { get; set; }
+    public float Yaw { get; set; }
+    public float[] Min { get; set; } = new float[3];
+    public float[] Max { get; set; } = new float[3];
+    public Vector3 BoxMin => new(Min[0], Min[1], Min[2]);
+    public Vector3 BoxMax => new(Max[0], Max[1], Max[2]);
+    /// <summary>A rug, a mat: lies under the others.</summary>
+    public bool Flat => Max[2] - Min[2] < 0.06f;
+}
+
+/// <summary>How Rockstar arranged the props around one main piece in one room (sofa + coffee table + rug + TV, bed + bedside tables).</summary>
+public sealed class PropSet
+{
+    public string Room { get; set; }
+    public List<SetItem> Items { get; set; } = new();
+}
+
 /// <summary>An interior read from the game for learning: its rooms and what stands in them.</summary>
 public sealed class GameRoomSample
 {
@@ -55,12 +77,17 @@ public sealed class GameRoomSample
 public sealed class PropCatalogue
 {
     public int Version { get; set; } = CurrentVersion;
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 3;
     public int Interiors { get; set; }
     public int RoomsRead { get; set; }
     public Dictionary<string, List<PropStat>> ByType { get; set; } = new();
     /// <summary>Doors found in the game's interiors (most used first).</summary>
     public List<PropStat> Doors { get; set; } = new();
+    /// <summary>Furniture sets by main piece name (a few arrangements each, the fullest first).</summary>
+    public Dictionary<string, List<PropSet>> Sets { get; set; } = new();
+
+    /// <summary>Main pieces a set is built around.</summary>
+    static readonly Regex SetAnchor = new(@"sofa|couch|settee|bed(?!side)(_|\d|$)|_bed_|bed_double|double_bed|din.*table|dining|desk|pooltable|coffee_?table|table_?(din|coffee)", RegexOptions.Compiled);
 
     static readonly Regex Skip = new(@"shell|proxy|dummy|_lod|slod|decal|dirt|stain|emissive|_refl|shadow|mirror|_ref$|occl|ladder|_glass|window|_frame|blind|curtain|_wall|_floor|_ceil|skirting|pipe|_stairs?$|stair_|cable|wire|vent_|_detail|_details|_overlay|_light_|lightbeam|_beam|_fx|reflect|probe|portal|_mlo|_milo|_int$|_shl", RegexOptions.Compiled);
 
@@ -87,6 +114,7 @@ public sealed class PropCatalogue
             var bottoms = room.Entities.Where(e => (e.BoxMax - e.BoxMin).Z > 0.4f).Select(e => Footprint(e.Position, e.Rotation, e.BoxMin, e.BoxMax).Bottom).OrderBy(z => z).ToList();
             if (bottoms.Count >= 3) floor = bottoms[bottoms.Count / 5];
             cat.RoomsRead++;
+            var kept = new List<(string Name, Vector3 Pos, Quaternion Rot, Vector3 Mn, Vector3 Mx, Vector2 FMin, Vector2 FMax)>();
             foreach (var e in room.Entities)
             {
                 var name = e.Name?.ToLowerInvariant();
@@ -115,6 +143,7 @@ public sealed class PropCatalogue
                 bool wall = d < 0.35f;
                 bool hung = !onFloor && wall && MathF.Min(size.X, size.Y) < 0.25f && bottom > 0.6f;
                 if (!onFloor && !hung) continue; // on a table / shelf: not placed on its own
+                if (onFloor) kept.Add((name, e.Position, e.Rotation, e.BoxMin, e.BoxMax, fp.Min, fp.Max));
                 if (!stats.TryGetValue((type, name), out var s)) stats[(type, name)] = s = New(name, type, e.BoxMin, e.BoxMax);
                 s.Count++;
                 if (wall) s.Wall++;
@@ -127,14 +156,47 @@ public sealed class PropCatalogue
                     s.Yaw[q]++;
                 }
             }
+            LearnSets(cat, type, kept);
             progress?.Invoke(room.Interior);
         }
+        foreach (var k in cat.Sets.Keys.ToList())
+            cat.Sets[k] = cat.Sets[k].OrderByDescending(x => x.Items.Count).Take(4).ToList();
         cat.Interiors = interiors.Count;
         foreach (var g in stats.Values.GroupBy(s => s.Type))
             cat.ByType[g.Key] = g.OrderByDescending(s => s.Count).ThenBy(s => s.Name).Take(80).ToList();
         cat.Doors = doorStats.Values.OrderByDescending(s => s.Count).Take(20).ToList();
         return cat;
     }
+
+    /// <summary>Around each main piece of the room, what stands within reach and where, in the piece's own frame.</summary>
+    static void LearnSets(PropCatalogue cat, string type, List<(string Name, Vector3 Pos, Quaternion Rot, Vector3 Mn, Vector3 Mx, Vector2 FMin, Vector2 FMax)> kept)
+    {
+        foreach (var a in kept.Where(k => SetAnchor.IsMatch(k.Name)))
+        {
+            var inv = Quaternion.Inverse(a.Rot);
+            var ac = (a.FMin + a.FMax) / 2;
+            float reach = MathF.Max(a.FMax.X - a.FMin.X, a.FMax.Y - a.FMin.Y) / 2 + 1.8f;
+            var set = new PropSet { Room = type };
+            foreach (var b in kept)
+            {
+                if (ReferenceEquals(b.Name, a.Name) && b.Pos == a.Pos) continue;
+                if (SetAnchor.IsMatch(b.Name) && FamilyOfName(b.Name) == FamilyOfName(a.Name)) continue;
+                var bc = (b.FMin + b.FMax) / 2;
+                if (Vector2.Distance(ac, bc) > reach) continue;
+                var local = Vector3.Transform(b.Pos - a.Pos, inv);
+                var q = inv * b.Rot;
+                float yaw = MathF.Atan2(2 * (q.W * q.Z + q.X * q.Y), 1 - 2 * (q.Y * q.Y + q.Z * q.Z));
+                set.Items.Add(new SetItem { Name = b.Name, Dx = local.X, Dy = local.Y, Yaw = yaw, Min = new[] { b.Mn.X, b.Mn.Y, b.Mn.Z }, Max = new[] { b.Mx.X, b.Mx.Y, b.Mx.Z } });
+            }
+            if (set.Items.Count < 1 || set.Items.Count > 12) continue;
+            if (!cat.Sets.TryGetValue(a.Name, out var l)) cat.Sets[a.Name] = l = new();
+            var sig = string.Join(",", set.Items.Select(i => i.Name).OrderBy(x => x));
+            if (l.Any(x => string.Join(",", x.Items.Select(i => i.Name).OrderBy(n => n)) == sig)) continue;
+            l.Add(set);
+        }
+    }
+
+    static string FamilyOfName(string n) => PropStat.FamilyOf(n);
 
     static PropStat New(string name, string type, Vector3 mn, Vector3 mx) => new() { Name = name, Type = type, Min = new[] { mn.X, mn.Y, mn.Z }, Max = new[] { mx.X, mx.Y, mx.Z } };
 

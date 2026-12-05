@@ -87,7 +87,24 @@ static class InteriorTest
         room.Entities.Add((2, "v_res_picture01", new Vector3(2, 3.95f, 1.4f), rot180, new Vector3(-0.4f, -0.03f, 0), new Vector3(0.4f, 0.03f, 0.6f)));
         room.Entities.Add((3, "v_res_chair", new Vector3(1, 1, 0), Quaternion.Identity, new Vector3(-0.3f, -0.3f, 0), new Vector3(0.3f, 0.3f, 0.9f)));
         room.Entities.Add((4, "v_ilev_door01", new Vector3(0, 2, 0), Quaternion.Identity, new Vector3(0, -0.05f, 0), new Vector3(0.95f, 0.05f, 2.2f)));
-        var learnt = PropCatalogue.Learn(new[] { room });
+        var lroom = new GameRoomSample { Interior = "test", Room = "livingroom", Min = new(0, 0, 0), Max = new(6, 5, 3) };
+        lroom.Entities.Add((5, "v_res_sofa01", new Vector3(3, 0.6f, 0), Quaternion.Identity, new Vector3(-1, -0.45f, 0), new Vector3(1, 0.45f, 0.8f)));
+        lroom.Entities.Add((6, "v_res_coffeetab", new Vector3(3, 1.8f, 0), Quaternion.Identity, new Vector3(-0.5f, -0.3f, 0), new Vector3(0.5f, 0.3f, 0.45f)));
+        lroom.Entities.Add((7, "v_res_rug01", new Vector3(3, 1.6f, 0), Quaternion.Identity, new Vector3(-1.2f, -0.9f, 0), new Vector3(1.2f, 0.9f, 0.02f)));
+        var learnt = PropCatalogue.Learn(new[] { room, lroom });
+        var set = learnt.Sets.TryGetValue("v_res_sofa01", out var sl) ? sl[0] : null;
+        var tab = set?.Items.FirstOrDefault(i => i.Name == "v_res_coffeetab");
+        Check("sofa set learnt (coffee table 1.2 m in front, rug flat)", tab != null && MathF.Abs(tab.Dy - 1.2f) < 0.01f && set.Items.Any(i => i.Name == "v_res_rug01" && i.Flat), set == null ? "no set" : string.Join(",", set.Items.Select(i => $"{i.Name}@{i.Dx:0.0},{i.Dy:0.0}")));
+        // the furnisher puts the set around the sofa
+        var cat2 = Synthetic();
+        cat2.ByType[RoomTypes.Living].Insert(0, new PropStat { Name = "v_res_sofa01", Type = RoomTypes.Living, Count = 99, Wall = 99, Min = new[] { -1f, -0.45f, 0f }, Max = new[] { 1f, 0.45f, 0.8f } });
+        cat2.ByType[RoomTypes.Living][0].Yaw[0] = 99;
+        cat2.Sets = learnt.Sets;
+        var lay3 = InteriorLayout.Build(PromptParser.Parse("apartment with a living room and a kitchen"), null, 1);
+        var pl3 = InteriorFurnisher.Furnish(lay3, cat2, new InteriorFurnisher.Options { Seed = 1 });
+        var sofa = pl3.FirstOrDefault(x => x.Archetype == "v_res_sofa01");
+        var ct = pl3.FirstOrDefault(x => x.Archetype == "v_res_coffeetab");
+        Check("coffee table placed in front of the sofa", sofa != null && ct != null && MathF.Abs(Vector2.Distance(new Vector2(sofa.Position.X, sofa.Position.Y), new Vector2(ct.Position.X, ct.Position.Y)) - 1.2f) < 0.05f, $"{sofa?.Position} {ct?.Position}");
         var bed = learnt.For(RoomTypes.Bedroom)?.FirstOrDefault(s => s.Name == "v_res_bed01");
         Check("bed learnt against the wall, facing in", bed != null && bed.AgainstWall && bed.YawQuarter == 0, bed == null ? "" : $"yaw {string.Join(",", bed.Yaw)}");
         var pic = learnt.For(RoomTypes.Bedroom)?.FirstOrDefault(s => s.Name == "v_res_picture01");

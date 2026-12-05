@@ -119,6 +119,21 @@ public static class InteriorFurnisher
                 var p = s.AgainstWall ? TryWall(s, room, mn, mx, busy, rng) : TryFree(s, room, mn, mx, busy, rng);
                 if (p == null) { families.Remove(s.Family); continue; }
                 res.Add(p); covered += fp; placed++;
+                // the pieces Rockstar puts with it (coffee table, rug and TV with a sofa, bedside tables with a bed)
+                if (cat.Sets.TryGetValue(s.Name, out var sets) && sets.Count > 0)
+                {
+                    var set = sets[rng.Next(Math.Min(2, sets.Count))];
+                    foreach (var it in set.Items)
+                    {
+                        if (NotFurniture.IsMatch(it.Name) || (Junk.IsMatch(it.Name) && opt.Luxury >= 0.35f)) continue;
+                        var fam = PropStat.FamilyOf(it.Name);
+                        if (families.Contains(fam) && !it.Flat) continue;
+                        var q = PlaceSetItem(it, p, room, mn, mx, busy);
+                        if (q == null) continue;
+                        res.Add(q); families.Add(fam);
+                        if (!it.Flat) { covered += (it.Max[0] - it.Min[0]) * (it.Max[1] - it.Min[1]); placed++; }
+                    }
+                }
             }
             // something on the walls (paintings, screens, mirrors)
             int hung = 0, hungMax = 1 + (int)(area / 14f);
@@ -143,6 +158,28 @@ public static class InteriorFurnisher
         if (NotFurniture.IsMatch(s.Name)) return false;
         bool junk = Junk.IsMatch(s.Name);
         return !junk || opt.Luxury < 0.35f;
+    }
+
+    /// <summary>A set piece at its place relative to the main piece, if it is inside the room and free (rugs may lie under).</summary>
+    static PropPlacement PlaceSetItem(SetItem it, PropPlacement main, LaidRoom room, Vector2 mn, Vector2 mx, List<(Vector2 Min, Vector2 Max)> busy)
+    {
+        float c = MathF.Cos(main.Yaw), sn = MathF.Sin(main.Yaw);
+        var off = new Vector2(it.Dx * c - it.Dy * sn, it.Dx * sn + it.Dy * c);
+        var pos = new Vector2(main.Position.X, main.Position.Y) + off;
+        float yaw = main.Yaw + it.Yaw;
+        var f = PropCatalogue.Footprint(new Vector3(pos, 0), Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw), it.BoxMin, it.BoxMax);
+        if (it.Flat)
+        {
+            // a rug: inside the room, off the door ways only
+            if (!Free(f.Min, f.Max, mn, mx, busy.Take(room.Doors.Count).ToList())) return null;
+        }
+        else
+        {
+            if (!Free(f.Min, f.Max, mn, mx, busy)) return null;
+            if (BlocksWindow(room, f.Min, f.Max, it.Max[2] - it.Min[2], false)) return null;
+            busy.Add((f.Min - new Vector2(0.03f), f.Max + new Vector2(0.03f)));
+        }
+        return new PropPlacement(it.Name, new Vector3(pos, room.Plan.FloorZ - it.Min[2]), yaw, room.Plan.Name);
     }
 
     static void FurnishFew(LaidRoom room, PropCatalogue cat, Random rng, Vector2 mn, Vector2 mx, List<(Vector2, Vector2)> busy, List<PropPlacement> res, int n)
