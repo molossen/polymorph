@@ -268,7 +268,7 @@ public sealed class RoomComposer
         var tried = new HashSet<string>();
         for (int attempt = 0; attempt < 4 && b == null; attempt++)
         {
-        bed = P("bed", s => !tried.Contains(s.Name) && MathF.Max(s.Size.X, s.Size.Y) < MathF.Min(Len(0), Len(1)) - 1.0f - attempt * 0.1f);
+        bed = P("bed", s => !tried.Contains(s.Name) && MathF.Max(s.Size.X, s.Size.Y) < MathF.Max(Len(0), Len(1)) - 0.8f && MathF.Max(s.Size.X, s.Size.Y) < MathF.Min(Len(0), Len(1)) + 0.2f - attempt * 0.15f);
         if (bed == null) break;
         tried.Add(bed.Name);
         foreach (var w in order)
