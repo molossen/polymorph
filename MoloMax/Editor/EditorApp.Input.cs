@@ -242,7 +242,7 @@ public sealed partial class EditorApp
             {
                 FlyLook(cam, d);
                 // the wheel sets the fly speed
-                if (MathF.Abs(Input.Wheel) > 0) { FlySpeedFactor = Math.Clamp(FlySpeedFactor * MathF.Pow(1.25f, Math.Sign(Input.Wheel)), 0.1f, 20f); flySpeedShownAt = ImGui.GetTime(); }
+                if (MathF.Abs(Input.Wheel) > 0) { FlySpeedFactor = Math.Clamp(FlySpeedFactor * MathF.Pow(1.25f, Math.Sign(Input.Wheel)), 0.1f, MaxFlySpeed / (MapMode ? 30f : WalkSpeed)); flySpeedShownAt = ImGui.GetTime(); }
             }
             else if (nav == NavMode.Orbit) cam.Orbit(d.X, d.Y);
             else cam.Zoom((d.X - d.Y) * 0.03f);

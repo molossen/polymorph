@@ -60,6 +60,7 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 
 **Fixes for map work, and Molo One Click.**
 
+- **Fly speed in MODEL mode** goes up to 600 m/s with the mouse wheel, like in MAP (it stopped at 80 m/s).
 - **Interior AI** (GTA menu, or search "Interior AI"): write what the place is ("luxury apartment, dark green walls,
   marble floors, three bedrooms, warm gold lighting", "nightclub with a dance floor, a bar and a vip room", in English or
   French) and Polymorph builds it: rooms laid out around a corridor with the Room Builder (closed rooms, gaps,

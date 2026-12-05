@@ -18,6 +18,8 @@ public sealed partial class EditorApp
     Vector3 flyVel; double flySpeedShownAt = -10;
     /// <summary>The right button is down in a viewport (fly look): letters move the camera instead of running shortcuts.</summary>
     bool FlyKeysActive => nav == NavMode.Fly || rmbTracking;
+    /// <summary>Top fly speed with the wheel, the same in MODEL and MAP (a big model or a whole island needs it).</summary>
+    const float MaxFlySpeed = 600f;
     float BaseFlySpeed => (MapMode ? 30f : WalkSpeed) * FlySpeedFactor;
 
     void WalkCamera(float dt)
