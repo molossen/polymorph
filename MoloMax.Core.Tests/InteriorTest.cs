@@ -173,6 +173,26 @@ static class InteriorTest
             var an = new PropProfile { BoundsMin = new[] { -1f, -0.5f, 0f }, BoundsMax = new[] { 1f, 0.5f, 0.8f }, FrontAxis = "+y" }.Anchors();
             Check("anchors (front centre, top surface)", Vector3.Distance(an["front_center"], new Vector3(0, 0.5f, 0)) < 1e-4f && MathF.Abs(an["top_surface"].Z - 0.8f) < 1e-4f);
         }
+        // ---- walking through a room: doors, free floor, pieces that can be used
+        {
+            var lay4 = InteriorLayout.Build(PromptParser.Parse("apartment with a living room and a kitchen"), null, 1);
+            var lr = lay4.Rooms[0];
+            var mn4 = lr.Min + new Vector2(0.11f); var mx4 = lr.Max - new Vector2(0.11f);
+            var wardrobe = new PropStat { Name = "test_wardrobe", Count = 1, Min = new[] { -0.6f, -0.3f, 0f }, Max = new[] { 0.6f, 0.3f, 2f } };
+            var sofaS = new PropStat { Name = "test_sofa", Count = 1, Min = new[] { -1f, -0.45f, 0f }, Max = new[] { 1f, 0.45f, 0.8f } };
+            PropStat St(string n) => n == "test_wardrobe" ? wardrobe : n == "test_sofa" ? sofaS : null;
+            var door = lr.Doors[0];
+            var empty = RoomCheck.Run(lr, mn4, mx4, new List<PropPlacement>(), St);
+            Check("empty room: all floor reachable", empty.Reachable > 0.99f && empty.DoorsLinked, $"{empty.Reachable:0.00}");
+            // a wardrobe right inside the street door
+            var inDoor = new PropPlacement("test_wardrobe", new Vector3(door.At + door.Inward * 0.5f, 0), MathF.Atan2(door.Inward.Y, door.Inward.X) - MathF.PI / 2, lr.Plan.Name);
+            var blockedChk = RoomCheck.Run(lr, mn4, mx4, new[] { inDoor }, St);
+            Check("a wardrobe in the door way is found", !blockedChk.DoorsLinked || blockedChk.Problems.Any(p => p.Contains("door")), string.Join(" | ", blockedChk.Problems));
+            // a sofa in the middle of the room can be used
+            var c4 = (mn4 + mx4) / 2;
+            var sofaChk = RoomCheck.Run(lr, mn4, mx4, new[] { new PropPlacement("test_sofa", new Vector3(c4, 0), 0, lr.Plan.Name) }, St);
+            Check("a free sofa can be walked up to", sofaChk.Needing == 1 && sofaChk.Usable == 1, $"{sofaChk.Usable}/{sofaChk.Needing}");
+        }
         Console.WriteLine(fails == 0 ? "ALL OK" : $"{fails} FAILED");
         return fails == 0 ? 0 : 1;
     }
@@ -185,8 +205,9 @@ static class InteriorTest
         var lay = InteriorLayout.Build(b, null, seed);
         var notes = new List<string>();
         var book = RoleBook.Build(cat);
+        var prof = new PropProfiles(); prof.Update(cat, book);
         Console.WriteLine("roles: " + string.Join(", ", book.ByRole.Select(k => k.Key + ":" + k.Value.Count)));
-        var pl = InteriorFurnisher.Furnish(lay, cat, new InteriorFurnisher.Options { Seed = seed, Luxury = b.Style.Luxury, Book = book }, notes);
+        var pl = InteriorFurnisher.Furnish(lay, cat, new InteriorFurnisher.Options { Seed = seed, Luxury = b.Style.Luxury, Book = book, Profiles = prof }, notes);
         foreach (var r in lay.Rooms)
             Console.WriteLine($"{r.Plan.Name} ({r.Type}, {r.Max.X - r.Min.X:0.0}x{r.Max.Y - r.Min.Y:0.0}): " + string.Join(", ", pl.Where(p => p.Room == r.Plan.Name).Select(p => p.Archetype)));
         Console.WriteLine("notes: " + string.Join(" | ", notes));

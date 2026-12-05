@@ -27,6 +27,8 @@ public static class InteriorFurnisher
         public PropProfiles Profiles;
         /// <summary>Ceiling lights every this many metres (0 = none).</summary>
         public float CeilingStep = 2.7f;
+        /// <summary>Arrangements tried per room (the best walked-through one is kept).</summary>
+        public int Attempts = 4;
     }
 
     static readonly Dictionary<string, string[]> Fallback = new()
@@ -88,9 +90,25 @@ public static class InteriorFurnisher
             }
             var askedFamilies = new HashSet<string>();
             bool composed = false;
+            int resStart = res.Count;
             if (composer != null)
             {
-                composed = composer.Compose(room == layout.Rooms[0] ? opt.Wanted : new List<PropStat>());
+                // several arrangements, each walked through; the best one is kept (all doors linked, every piece usable, floor open)
+                var doorBusy = busy.ToList();
+                RoomComposer best = null; RoomCheck bestCheck = null; List<(Vector2, Vector2)> bestBusy = null;
+                for (int attempt = 0; attempt < Math.Max(1, opt.Attempts); attempt++)
+                {
+                    var b = doorBusy.ToList();
+                    var c = new RoomComposer(room, mn, mx, opt.Book, attempt == 0 ? rng : new Random(opt.Seed * 7919 + attempt * 104729 + room.Plan.Name.GetHashCode()), opt.Luxury, b) { Profiles = opt.Profiles };
+                    bool ok = c.Compose(room == layout.Rooms[0] ? opt.Wanted : new List<PropStat>());
+                    if (!ok) { composed = false; best = c; bestBusy = b; break; }
+                    composed = true;
+                    var chk = RoomCheck.Run(room, mn, mx, c.Placed, n => StatOf(n, cat, opt), opt.Profiles);
+                    float score = chk.Score + 0.03f * c.Placed.Count(x => !x.Hung);
+                    if (bestCheck == null || score > bestCheck.Score + 0.03f * best.Placed.Count(x => !x.Hung)) { best = c; bestCheck = chk; bestBusy = b; }
+                    if (chk.DoorsLinked && chk.Usable == chk.Needing && chk.Reachable > 0.9f) break;
+                }
+                composer = best; busy.Clear(); busy.AddRange(bestBusy);
                 if (opt.CeilingStep > 0) composer.CeilingGrid(opt.CeilingStep);
                 res.AddRange(composer.Placed);
                 foreach (var f in composer.Families) askedFamilies.Add(f);
@@ -160,6 +178,21 @@ public static class InteriorFurnisher
                     }
                 }
             }
+            // the extras must not cut the way: walked again, the last extras go until the room is as usable as before them
+            if (composed)
+            {
+                var roomItems = res.Skip(resStart).ToList();
+                var composedCount = composer.Placed.Count;
+                var before = RoomCheck.Run(room, mn, mx, roomItems.Take(composedCount), n => StatOf(n, cat, opt), opt.Profiles);
+                for (int k = 0; k < 8; k++)
+                {
+                    var now = RoomCheck.Run(room, mn, mx, res.Skip(resStart), n => StatOf(n, cat, opt), opt.Profiles);
+                    if (now.Usable >= before.Usable && now.Reachable >= before.Reachable - 0.05f && (now.DoorsLinked || !before.DoorsLinked)) { notes?.Add($"{room.Plan.Name}: {now.Usable}/{now.Needing} usable, {now.Reachable * 100:0}% of the floor reachable"); break; }
+                    int last = res.FindLastIndex(x => res.IndexOf(x) >= resStart + composedCount && !x.Hung && !x.Door);
+                    if (last < 0) break;
+                    res.RemoveAt(last);
+                }
+            }
             // something on the walls (paintings, screens, mirrors)
             int hung = 0, hungMax = composed ? 1 : 1 + (int)(area / 14f);
             foreach (var s in list.Where(s => s.IsHung && Suits(s, opt) && !(composed && RoleBook.RoleRegex("tv").IsMatch(s.Name))).OrderByDescending(s => s.Count * (0.7 + 0.6 * rng.NextDouble())))
@@ -172,6 +205,14 @@ public static class InteriorFurnisher
         }
         if (opt.Doors && cat.Doors.Count > 0) PlaceDoors(layout, cat, res);
         return res;
+    }
+
+    static PropStat StatOf(string name, PropCatalogue cat, Options opt)
+    {
+        foreach (var l in cat.ByType.Values) foreach (var s in l) if (s.Name == name) return s;
+        if (opt.Book != null) foreach (var l in opt.Book.ByRole.Values) foreach (var s in l) if (s.Name == name) return s;
+        foreach (var s in opt.Wanted) if (s.Name == name) return s;
+        return null;
     }
 
     static readonly System.Text.RegularExpressions.Regex Junk = R(@"swag|counterfeit|weapon|gun|drug|coke|meth|weed|cash|_fig|statue|rub_|rubbish|trash|litter|skid|sleepbag|matress|mattress|cardboard|boxpile|box_pile|crate|pallet|cherenkov|oilbot|oil_|spray|bin_bag|binbag|debris|junk|broken|dirty|old_|tyre|tire|bucket|mop|paint_can|jerry|gascan");

@@ -526,7 +526,7 @@ public sealed partial class EditorApp
             var notes = new List<string>();
             var wanted = WantedProps(iaBrief, iaCatalogue, game, notes);
             var place = InteriorFurnisher.Furnish(iaLayout, iaCatalogue, new InteriorFurnisher.Options { Seed = iaPendingSeed, Luxury = iaBrief?.Style.Luxury ?? 0.5f, Doors = iaDoors, Wanted = wanted, Book = iaBook, Profiles = iaProfiles }, notes);
-            if (notes.Count > 0) InteriorAiReport += " (" + string.Join(" ", notes.Take(4)) + ")";
+            if (notes.Count > 0) InteriorAiReport += " (" + string.Join("; ", notes.Take(12)) + ")";
             if (!iaProps) place = place.Where(p => p.Door).ToList();
             iaPending = place;
             var g = game; var names = place.Select(p => p.Archetype).Distinct().ToList();

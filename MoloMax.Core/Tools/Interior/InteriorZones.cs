@@ -214,9 +214,35 @@ public sealed class RoomComposer
         return true;
     }
 
+    /// <summary>Free space wanted in front of the pieces placed so far (to sit, open, walk up): blocks what comes later.</summary>
+    readonly List<(Vector2 Min, Vector2 Max)> keep = new();
+    int sealedCount;
+
+    /// <summary>From now on the space in front of the pieces placed so far stays free.</summary>
+    public void SealClearances()
+    {
+        for (; sealedCount < keep.Count; sealedCount++) Busy.Add(keep[sealedCount]);
+    }
+
+    void AddClearance(PropStat s, Vector2 pos, float yaw)
+    {
+        var prof = Profiles?.Get(s.Name);
+        if (prof?.FrontAxis == null || prof.ClearanceFront <= 0.05f) return;
+        var f = Foot(s, pos, yaw);
+        var d = Vector2.Transform(PropProfile.AxisVector(prof.FrontAxis), Matrix3x2.CreateRotation(yaw));
+        d = MathF.Abs(d.X) > MathF.Abs(d.Y) ? new Vector2(MathF.Sign(d.X), 0) : new Vector2(0, MathF.Sign(d.Y));
+        Vector2 a = f.Min, b = f.Max;
+        if (d.X > 0) { a.X = f.Max.X; b.X = f.Max.X + prof.ClearanceFront; }
+        else if (d.X < 0) { b.X = f.Min.X; a.X = f.Min.X - prof.ClearanceFront; }
+        else if (d.Y > 0) { a.Y = f.Max.Y; b.Y = f.Max.Y + prof.ClearanceFront; }
+        else { b.Y = f.Min.Y; a.Y = f.Min.Y - prof.ClearanceFront; }
+        keep.Add((Vector2.Max(a, mn), Vector2.Min(b, mx)));
+    }
+
     PropPlacement Commit(PropStat s, Vector2 pos, float yaw, float z = 0, bool hung = false, bool flat = false, bool surface = false)
     {
         var f = Foot(s, pos, yaw);
+        if (!flat && !hung && z < 0.05f) AddClearance(s, pos, yaw);
         if (!flat && !hung) Busy.Add((f.Min - new Vector2(0.02f), f.Max + new Vector2(0.02f)));
         var p = new PropPlacement(s.Name, new Vector3(pos, Room.Plan.FloorZ - s.Min[2] + z), yaw, Room.Plan.Name, Hung: hung);
         Placed.Add(p); Families.Add(s.Family);
@@ -324,6 +350,7 @@ public sealed class RoomComposer
             var tv = P("tv");
             if (tv != null && !OnTvStand(Opposite(bw), centre)) OnWall(tv, Opposite(bw), centre, 0.02f, z: 1.15f, hung: true);
         }
+        SealClearances();
         // wardrobe and dresser on the side walls, away from the door
         foreach (var role in new[] { "wardrobe", "dresser" })
         {
@@ -389,6 +416,7 @@ public sealed class RoomComposer
     /// <summary>Plants (or another role) in free corners.</summary>
     void Corners(string role, int n)
     {
+        SealClearances();
         var corners = new[] { (mn, 0, 3), (new Vector2(mx.X, mn.Y), 0, 1), (mx, 2, 1), (new Vector2(mn.X, mx.Y), 2, 3) }.OrderBy(_ => rng.Next());
         foreach (var (c, w1, w2) in corners)
         {
@@ -587,6 +615,7 @@ public sealed class RoomComposer
     /// <summary>A sideboard or bookshelf on the longest free wall and pictures centred on the free walls at eye height.</summary>
     public void Walls(int pictures)
     {
+        SealClearances();
         var sb = P(rng.Next(2) == 0 ? "sideboard" : "bookshelf") ?? P("sideboard");
         if (sb != null) { var sp = FreeSpans(MathF.Max(sb.Size.X, sb.Size.Y) + 0.4f).FirstOrDefault(); if (sp.To > sp.From) { var p = OnWall(sb, sp.Wall, (sp.From + sp.To) / 2, 0.02f, surface: sb.Size.Z < 1.2f); if (p != null && sb.Size.Z < 1.2f) Decor(2); } }
         foreach (var sp in FreeSpans(1.2f, 1.15f).Take(pictures)) Picture(sp.Wall, (sp.From + sp.To) / 2, 1.55f);
@@ -718,6 +747,7 @@ public sealed class RoomComposer
             case RoomTypes.Club or RoomTypes.Vip: Bar(type == RoomTypes.Club); break;
             default: return false;
         }
+        SealClearances();
         return true;
     }
 }
