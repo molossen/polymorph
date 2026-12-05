@@ -63,7 +63,7 @@ public sealed partial class EditorApp
         if (MapMode)
         {
             ImGui.Checkbox("Inside the selected building", ref iaInBuilding);
-            Theme.Tip("MAP mode: select a building of the map, the plan fills its footprint at its ground level. Otherwise the interior is built at the 3D cursor.");
+            Theme.Tip("MAP mode: select a building of the map and put the 3D cursor on the wall where the entrance goes (right-click on it). The plan fills the building at its ground level, the street door where the cursor is. Without a building the interior is built at the 3D cursor.");
         }
         else Ui.TextDisabled("Built at the scene origin (the export puts it at the GTA origin of the scene).");
         ImGui.Separator();
@@ -123,22 +123,47 @@ public sealed partial class EditorApp
         var brief = PromptParser.Parse(prompt);
         iaBrief = brief;
         var rng = new Random(seed);
-        // where: a selected building of the map (its footprint) or the cursor / origin
+        // where: a selected building of the map (its footprint, entrance on the wall nearest the 3D cursor) or the cursor / origin
         Vector2? footprint = null; var origin = MapMode ? Cursor3D : Vector3.Zero;
+        Vector2 bsize = default; int side = 0; float along = -1;
         if (MapMode && iaInBuilding && SelObjects().FirstOrDefault(o => o.Mesh?.Faces.Count > 0) is { } b)
         {
             var (mn, mx) = b.WorldBounds();
-            footprint = new Vector2(mx.X - mn.X - 0.8f, mx.Y - mn.Y - 0.8f);
+            bsize = new Vector2(mx.X - mn.X - 0.8f, mx.Y - mn.Y - 0.8f);
             origin = new Vector3(mn.X + 0.4f, mn.Y + 0.4f, mn.Z + 0.05f);
+            // entrance: the wall of the building nearest the 3D cursor (0 -X, 1 +X, 2 -Y, 3 +Y), at the cursor along it
+            var c = new Vector2(Cursor3D.X - origin.X, Cursor3D.Y - origin.Y);
+            var d = new[] { MathF.Abs(c.X), MathF.Abs(bsize.X - c.X), MathF.Abs(c.Y), MathF.Abs(bsize.Y - c.Y) };
+            side = Array.IndexOf(d, d.Min());
+            bool inside = c.X > -3 && c.Y > -3 && c.X < bsize.X + 3 && c.Y < bsize.Y + 3;
+            if (!inside) side = bsize.X >= bsize.Y ? 0 : 2; // cursor elsewhere: entrance on a short side
+            along = inside ? (side < 2 ? c.Y : c.X) : -1;
+            footprint = side < 2 ? bsize : new Vector2(bsize.Y, bsize.X);
         }
-        var lay = InteriorLayout.Build(brief, footprint, seed);
-        // a building longer along Y: the plan (long side X) turns a quarter
-        if (footprint is { } f && f.Y > f.X)
-            foreach (var r in lay.Plan.Rooms) (r.X0, r.Y0, r.X1, r.Y1) = (r.Y0, r.X0, r.Y1, r.X1);
-        if (footprint is { } f2 && f2.Y > f2.X)
-            foreach (var op in lay.Plan.Openings) (op.X, op.Y) = (op.Y, op.X);
-        if (footprint is { } f3 && f3.Y > f3.X)
-            foreach (var r in lay.Rooms) for (int i = 0; i < r.Doors.Count; i++) { var d = r.Doors[i]; r.Doors[i] = (new Vector2(d.At.Y, d.At.X), new Vector2(d.Inward.Y, d.Inward.X), d.Width); }
+        var lay = InteriorLayout.Build(brief, footprint, seed, keepAxis: footprint != null);
+        if (footprint != null)
+        {
+            // local plan (entrance wall at x = 0) → building plan
+            Vector2 T(Vector2 p) => side switch { 1 => new(bsize.X - p.X, p.Y), 2 => new(p.Y, p.X), 3 => new(p.Y, bsize.Y - p.X), _ => p };
+            Vector2 Tv(Vector2 v) => side switch { 1 => new(-v.X, v.Y), 2 or 3 => new(v.Y, side == 3 ? -v.X : v.X), _ => v };
+            foreach (var r in lay.Plan.Rooms) { var a = T(new(r.X0, r.Y0)); var e = T(new(r.X1, r.Y1)); (r.X0, r.Y0, r.X1, r.Y1) = (MathF.Min(a.X, e.X), MathF.Min(a.Y, e.Y), MathF.Max(a.X, e.X), MathF.Max(a.Y, e.Y)); }
+            foreach (var op in lay.Plan.Openings) { var p = T(new(op.X, op.Y)); (op.X, op.Y) = (p.X, p.Y); }
+            foreach (var r in lay.Rooms) for (int i = 0; i < r.Doors.Count; i++) { var dd = r.Doors[i]; r.Doors[i] = (T(dd.At), Tv(dd.Inward), dd.Width); }
+            // the street door slides along the main room's wall to where the cursor is
+            var main0 = lay.Rooms[0];
+            if (along >= 0 && lay.Plan.Openings.Count > 0 && main0.Doors.Count > 0)
+            {
+                var op = lay.Plan.Openings[0]; var dd = main0.Doors[0];
+                bool alongY = side < 2;
+                float lo = (alongY ? main0.Min.Y : main0.Min.X) + op.Width / 2 + 0.5f, hi = (alongY ? main0.Max.Y : main0.Max.X) - op.Width / 2 - 0.5f;
+                if (hi > lo)
+                {
+                    float t = Math.Clamp(along, lo, hi);
+                    if (alongY) op.Y = t; else op.X = t;
+                    main0.Doors[0] = (new Vector2(op.X, op.Y), dd.Inward, dd.Width);
+                }
+            }
+        }
         lay.Plan.OriginX = origin.X; lay.Plan.OriginY = origin.Y; lay.Plan.OriginZ = origin.Z;
         iaLayout = lay; iaOrigin = origin;
 

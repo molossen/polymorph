@@ -31,7 +31,8 @@ public static class InteriorLayout
 {
     public const float CorridorWidth = 1.6f, DoorWidth = 0.95f, WideDoor = 1.6f, DoorHeight = 2.3f, MinRoomWidth = 2.0f;
 
-    public static InteriorLayoutResult Build(InteriorBrief brief, Vector2? footprint = null, int seed = 1)
+    /// <param name="keepAxis">The footprint's X is the depth away from the entrance wall (the entrance was chosen): not turned to put the long side along X.</param>
+    public static InteriorLayoutResult Build(InteriorBrief brief, Vector2? footprint = null, int seed = 1, bool keepAxis = false)
     {
         var res = new InteriorLayoutResult();
         var reqs = brief.Rooms.Where(r => r != null).ToList();
@@ -48,8 +49,8 @@ public static class InteriorLayout
         if (footprint is { } fp && fp.X > 3 && fp.Y > 3)
         {
             // a building: the plan fills it, rooms scaled to fit (long side along X)
-            var f = fp.X >= fp.Y ? fp : new Vector2(fp.Y, fp.X);
-            if (fp.X < fp.Y) res.Notes.Add("The building is longer along Y: the plan is turned to follow it.");
+            var f = fp.X >= fp.Y || keepAxis ? fp : new Vector2(fp.Y, fp.X);
+            if (fp.X < fp.Y && !keepAxis) res.Notes.Add("The building is longer along Y: the plan is turned to follow it.");
             depth = f.Y;
             rowDepth = others.Count == 0 ? 0 : (depth - CorridorWidth) / 2;
             if (others.Count > 0 && rowDepth < 2.2f) { res.Notes.Add("The building is narrow: one row of rooms along the corridor."); }
