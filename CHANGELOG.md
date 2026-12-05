@@ -72,6 +72,13 @@ Download the latest version from the [website](https://molossen.github.io/polymo
   footprint of the selected building, with the street door on the wall where the 3D cursor is.
   "Show 4 layouts" draws four floor plans side by side: click the one you want. Windows go on the outer walls
   (floor-to-ceiling when the sentence asks for them, none in a club), and no tall prop or picture stands in front.
+  Rooms are furnished in zones like a decorator does: a bed centred on its wall with a nightstand and a lamp each side,
+  a rug under it and the TV facing it; a sofa facing the TV with the coffee table, rug, armchair and floor lamp; a table
+  with its chairs round it and the pendant above; a kitchen run with the hood over the cooker; a reading corner;
+  decor on the furniture, pictures at eye height, curtains at the windows and ceiling lights in a grid. Props are
+  sorted by what they are (sofa, nightstand, ceiling light...) from your game's models. In a map building, pick the
+  entrance and the windows on its facade ("Entrance here", "Window here" at the 3D cursor): the rooms behind get
+  their windows there.
 - **Camera**: walking / flying only follows keys that are really held on the keyboard. A key let go in another window
   (a file window, a message, Alt+Tab) stayed "held" for the interface, and the camera drove away by itself as soon as
   the right button made the letters count. The interface also lets go of every key when the window loses the focus
