@@ -62,8 +62,8 @@ public sealed class RoleBook
         new("recdesk", X(@"^(?!.*(decal|detail|sign|proxy|elevator|light|lamp|chair|plant|shad|edge|mirr|screen|dam)).*(reception_?desk|receptiondesk|frontdesk|front_?desk|pay_counter|bank_?counter|bankcounter|desk_?rec|info_?desk|lobby_?desk)"), s => s.Z is > 0.8f and < 1.35f && L(s) is > 1.2f and < 6.2f),
         new("bench", X(@"^(?!.*(work|press|weight|gym|tool|muscle|park|lights)).*(bench|waiting|seat_?row|row_?seat|airport_?seat|chairs_?row)"), s => L(s) is > 1.2f and < 3.4f && s.Z is > 0.4f and < 1.2f),
         new("rail", X(@"clothes_?rail|clothesrail|clothes_?rack|garment_?rail"), s => L(s) is > 0.7f and < 2.6f && s.Z is > 1.0f and < 2.3f),
-        new("gondola", X(@"^(?!.*(proxy|shadow|door|frame|lod)).*(247_?shelves|247_?shelf|gondola|liq_?shelf|ml_shelfrk|ret_ml_table|snack_?rack|grocery_?shelf|shelves_?ret)"), s => L(s) is > 0.9f and < 3.4f && s.Z is > 0.9f and < 2.4f),
-        new("showcase", X(@"^(?!.*(proxy|shadow|door|frame|lod|dam|broken|smash)).*(jewel_?cab|jewel_?case|jewel_?counter|display_?case|displayc|showcase|vitrine|glass_?case|watch_?case)"), s => L(s) is > 0.6f and < 3f && s.Z is > 0.8f and < 2.4f),
+        new("gondola", X(@"^(?!.*(proxy|shadow|door|frame|lod)).*(247_?shelves|247_?shelf|gondola|liq_?shelf|snack_?rack|grocery_?shelf|shelves_?ret)"), s => L(s) is > 0.9f and < 3.4f && s.Z is > 0.9f and < 2.4f),
+        new("showcase", X(@"^(?!.*(proxy|shadow|door|frame|lod|dam|broken|smash)).*(jewel_?cab|jewel_?case|jewel_?counter|display_?case|display_?unit|displayc|showcase|vitrine|glass_?case|watch_?case)"), s => L(s) is > 0.6f and < 3f && s.Z is > 0.8f and < 2.4f),
         new("till", X(@"^(?!.*(dam|still|truck)).*(till_0|_till$|shop_till|cashreg|cash_?reg)"), s => L(s) < 0.7f && s.Z < 0.6f),
         new("shopcounter", X(@"pay_counter|shop_?counter|new_j_counter|counter_0\d_glass|ff_counter|_counter_0"), s => s.Z is > 0.8f and < 1.3f && L(s) is > 0.9f and < 3.6f),
         new("shopshelf", X(@"^(?!.*(proxy|shadow|door|frame|glass|dining)).*(shelfrk|shelffloor|shelf_?unit|shelving|shelves|metalshelf)"), s => s.Z > 1.3f && L(s) is > 0.8f and < 3f && W(s) < 0.9f),
@@ -73,9 +73,12 @@ public sealed class RoleBook
     public static Regex RoleRegex(string role) => Roles.First(r => r.Name == role).Rx;
 
     /// <summary>The kind of thing a prop is, from its name and size (null = none of the roles).</summary>
+    /// <summary>Pieces of a drug lab or a crime scene: never furniture of an ordinary place.</summary>
+    static readonly Regex Never = new(@"ret_ml_|_ml_table|meth|cocaine|coke_|weed_|apecrate", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
     public static string RoleOf(string name, Vector3 size)
     {
-        if (string.IsNullOrEmpty(name)) return null;
+        if (string.IsNullOrEmpty(name) || Never.IsMatch(name)) return null;
         foreach (var r in Roles) if (r.Rx.IsMatch(name) && r.Size(size)) return r.Name;
         return null;
     }
