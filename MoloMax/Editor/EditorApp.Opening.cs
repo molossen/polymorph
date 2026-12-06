@@ -183,6 +183,7 @@ public sealed partial class EditorApp
         if (P(ImGuiKey.A)) OpeningShapeSet(OpeningShape.Arch);
         if (P(ImGuiKey.C)) OpeningShapeSet(OpeningShape.Circle);
         if (P(ImGuiKey.G)) OpeningShapeSet(OpeningShape.Gothic);
+        if (P(ImGuiKey.S)) OpeningShapeSet(OpeningShape.Segmental);
         if (P(ImGuiKey.KeypadAdd) || P(ImGuiKey.Equal)) OpeningSegments(opRect.Segments + 2);
         if (P(ImGuiKey.KeypadSubtract) || P(ImGuiKey.Minus)) OpeningSegments(opRect.Segments - 2);
     }
@@ -309,7 +310,7 @@ public sealed partial class EditorApp
         if (ImGui.Button("Door (D)", new Vector2(78, 0))) OpeningPreset(true); ImGui.SameLine();
         if (ImGui.Button("Window (W)", new Vector2(78, 0))) OpeningPreset(false);
         // shape: rectangle, arch, round
-        (string Label, OpeningShape S, string Key)[] shapes = { ("Rect", OpeningShape.Rectangle, "R"), ("Arch", OpeningShape.Arch, "A"), ("Gothic", OpeningShape.Gothic, "G"), ("Round", OpeningShape.Circle, "C") };
+        (string Label, OpeningShape S, string Key)[] shapes = { ("Rect", OpeningShape.Rectangle, "R"), ("Arch", OpeningShape.Arch, "A"), ("Gothic", OpeningShape.Gothic, "G"), ("Flat arch", OpeningShape.Segmental, "S"), ("Round", OpeningShape.Circle, "C") };
         for (int i = 0; i < shapes.Length; i++)
         {
             if (i > 0) ImGui.SameLine(0, 4);
@@ -317,7 +318,7 @@ public sealed partial class EditorApp
             if (on) ImGui.PushStyleColor(ImGuiCol.Button, Theme.ToggleOn);
             if (ImGui.Button(shapes[i].Label + "##shape", new Vector2(52, 0))) OpeningShapeSet(shapes[i].S);
             if (on) ImGui.PopStyleColor();
-            Theme.Tip($"{shapes[i].S switch { OpeningShape.Rectangle => "Straight rectangle", OpeningShape.Arch => "Round top, as wide as the opening", OpeningShape.Gothic => "Pointed church arch (two arcs meeting at the top)", _ => "Round or oval window filling the rectangle" }} ({shapes[i].Key})");
+            Theme.Tip($"{shapes[i].S switch { OpeningShape.Rectangle => "Straight rectangle", OpeningShape.Arch => "Round top, as wide as the opening", OpeningShape.Gothic => "Pointed church arch (two arcs meeting at the top)", OpeningShape.Segmental => "Shallow curved head (a fifth of the width)", _ => "Round or oval window filling the rectangle" }} ({shapes[i].Key})");
             TutRect("op_shape_" + shapes[i].Label.ToLowerInvariant());
         }
         if (opRect.Shape != OpeningShape.Rectangle)

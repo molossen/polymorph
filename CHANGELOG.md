@@ -56,6 +56,13 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 
 ---
 
+## Varied trim: arches, skirting and casings
+- Doorways of the room plan can have a curved head: round arch, flat arch or pointed arch (Room builder: "Door head"). The rooms are cut to the outline and the passage between them follows it, so the casing runs round the curve.
+- Interior AI: the open doorways (no door leaf) get arches by the look of the place: many round arches in a mansion, some flat ones in an office. The street door, windows and doorways with a door stay straight.
+- Skirting boards have seven profiles (rounded, square, modern thin, chamfered, classic ogee, stepped, tall cove), or Varied: each room its own.
+- Interior AI picks the skirting and the casing from the look and the seed: classic and tall in a mansion, thin and square in an office, different from one house to the next.
+- Wall Opening tool: "Flat arch" shape (S).
+
 ## 2.2.1
 
 **Fixes for map work, and Molo One Click.**

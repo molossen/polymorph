@@ -39,6 +39,29 @@ public sealed partial class EditorApp
         };
     }
     public float FinishSkirtingHeight = 0.10f, FinishDirtWidth = 0.18f;
+    /// <summary>Skirting board profile (0 = varied: each room its own from the house's family).</summary>
+    public int FinishSkirtingStyle;
+    static readonly string[] SkirtingStyleNames = { "Varied", "Rounded", "Square", "Modern thin", "Chamfered", "Classic ogee", "Stepped", "Tall cove" };
+
+    /// <summary>The skirting board of a style (1..7), its height scaled from <paramref name="h"/> (the usual 10 cm board).</summary>
+    static TrimSettings SkirtingProfile(int style, float h)
+    {
+        var k = TrimKind.Baseboard;
+        float D(float hh) => MathF.Max(0.012f, hh * 0.15f);
+        return style switch
+        {
+            2 => new TrimSettings { Kind = k, Height = h * 0.9f, Depth = D(h) * 0.9f, Outer = TrimEdge.Square },
+            3 => new TrimSettings { Kind = k, Height = h * 0.55f, Depth = 0.012f, Outer = TrimEdge.Square },
+            4 => new TrimSettings { Kind = k, Height = h, Depth = D(h), Outer = TrimEdge.Chamfer, OuterAmount = 0.6f },
+            5 => new TrimSettings { Kind = k, Height = h * 1.7f, Depth = D(h) * 1.4f, Outer = TrimEdge.Ogee, OuterAmount = 0.55f, Segments = 4 },
+            6 => new TrimSettings { Kind = k, Height = h * 1.4f, Depth = D(h) * 1.3f, Outer = TrimEdge.Step, OuterAmount = 0.5f, Steps = 2, StepDepth = 0.6f },
+            7 => new TrimSettings { Kind = k, Height = h * 1.3f, Depth = D(h) * 1.2f, Outer = TrimEdge.Cove, OuterAmount = 0.5f, Segments = 4 },
+            _ => new TrimSettings { Kind = k, Height = h, Depth = D(h), Outer = TrimEdge.Round },
+        };
+    }
+
+    /// <summary>Skirting of a room: the chosen style, or (Varied) one from the position so each room gets its own.</summary>
+    int SkirtingStyleAt(Vector3 c) => FinishSkirtingStyle > 0 ? FinishSkirtingStyle : 1 + (int)((uint)HashCode.Combine(MathF.Round(c.X), MathF.Round(c.Y), MathF.Round(c.Z), 7) % 7);
     /// <summary>Soft dark corners (fake ambient occlusion strips) along the floor, under the ceiling and in the corners: darkness 0..1, 0 = none.</summary>
     public float FinishAo;
     int finishMade;
@@ -90,7 +113,12 @@ public sealed partial class EditorApp
         Ui.Text("Finishing (automatic)");
         ImGui.Checkbox("Smart skirting boards", ref FinishSkirting);
         Theme.Tip("Along every floor / wall joint, mitred in the corners, stopping at the doors.");
-        if (FinishSkirting) { ImGui.SetNextItemWidth(-90); ImGui.DragFloat("Skirting h.", ref FinishSkirtingHeight, 0.005f, 0.04f, 0.4f, "%.3f m"); }
+        if (FinishSkirting)
+        {
+            ImGui.SetNextItemWidth(-90); ImGui.DragFloat("Skirting h.", ref FinishSkirtingHeight, 0.005f, 0.04f, 0.4f, "%.3f m");
+            ImGui.SetNextItemWidth(-90); ImGui.Combo("Skirting style", ref FinishSkirtingStyle, SkirtingStyleNames, SkirtingStyleNames.Length);
+            Theme.Tip("Varied: each room its own profile (rounded, square, modern, chamfered, classic, stepped, cove).");
+        }
         ImGui.Checkbox("Dirt along the floor", ref FinishFloorDirt);
         Theme.Tip("decal.sps strip at the bottom of the walls and on the floor next to them.");
         ImGui.Checkbox("Dirt under the ceiling", ref FinishCeilingDirt);
@@ -134,7 +162,7 @@ public sealed partial class EditorApp
             var e = RoomFinish.Classify(room.Mesh);
             if (FinishSkirting && e.FloorWall.Count > 0)
             {
-                var ts = new TrimSettings { Kind = TrimKind.Baseboard, Height = FinishSkirtingHeight, Depth = MathF.Max(0.012f, FinishSkirtingHeight * 0.15f), Outer = TrimEdge.Round };
+                var ts = SkirtingProfile(SkirtingStyleAt(room.World.Translation), FinishSkirtingHeight);
                 Add("skirting", TrimSweep.Build(room.Mesh, e.FloorWall, ts, baseMat.Id), room, baseMat, false);
             }
             if (FinishCornice && e.CeilingWall.Count > 0)

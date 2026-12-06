@@ -19,6 +19,9 @@ public sealed partial class EditorApp
     int planTool; // 0 room, 1 door, 2 window, 3 select / move
     Vector2 planPan = new(40, 40); float planZoom = 32; // px per metre
     Vector2? planDragStart; int planSelRoom = -1, planMoveRoom = -1; Vector2 planMoveOff;
+    static readonly string[] PlanShapeNames = { "Straight", "Round arch", "Flat arch", "Pointed arch" };
+    static readonly MoloMax.Core.Modifiers.OpeningShape[] PlanShapes = { MoloMax.Core.Modifiers.OpeningShape.Rectangle, MoloMax.Core.Modifiers.OpeningShape.Arch, MoloMax.Core.Modifiers.OpeningShape.Segmental, MoloMax.Core.Modifiers.OpeningShape.Gothic };
+    int planDoorShape;
     float planDoorW = 1.2f, planDoorH = 2.3f, planWinW = 1.2f, planWinH = 1.2f, planWinSill = 0.9f, planRoomH = 3f;
     const string PlanFolder = "MLO plan";
 
@@ -51,6 +54,8 @@ public sealed partial class EditorApp
         ImGui.SetNextItemWidth(-90); ImGui.DragFloat("Room height", ref planRoomH, 0.05f, 2, 20, "%.2f m");
         ImGui.SetNextItemWidth(-90); ImGui.DragFloat("Door width", ref planDoorW, 0.05f, 0.5f, 6, "%.2f m");
         ImGui.SetNextItemWidth(-90); ImGui.DragFloat("Door height", ref planDoorH, 0.05f, 1.5f, 6, "%.2f m");
+        ImGui.SetNextItemWidth(-90); ImGui.Combo("Door head", ref planDoorShape, PlanShapeNames, PlanShapeNames.Length);
+        Theme.Tip("Shape of the next doorways: straight (a door fits), round arch, flat arch or pointed arch.");
         ImGui.SetNextItemWidth(-90); ImGui.DragFloat("Window width", ref planWinW, 0.05f, 0.3f, 6, "%.2f m");
         ImGui.SetNextItemWidth(-90); ImGui.DragFloat("Window height", ref planWinH, 0.05f, 0.3f, 4, "%.2f m");
         ImGui.SetNextItemWidth(-90); ImGui.DragFloat("Window sill", ref planWinSill, 0.05f, 0.1f, 3, "%.2f m");
@@ -177,7 +182,7 @@ public sealed partial class EditorApp
                     {
                         var on = NearestWallPoint(plan, mw);
                         if (on.HasValue)
-                            plan.Openings.Add(planTool == 1 ? new PlanOpening { X = on.Value.X, Y = on.Value.Y, Width = planDoorW, Height = planDoorH }
+                            plan.Openings.Add(planTool == 1 ? new PlanOpening { X = on.Value.X, Y = on.Value.Y, Width = planDoorW, Height = planDoorH, Shape = PlanShapes[planDoorShape] }
                                                             : new PlanOpening { X = on.Value.X, Y = on.Value.Y, Width = planWinW, Height = planWinH, Sill = planWinSill });
                         break;
                     }
@@ -365,7 +370,7 @@ public sealed partial class EditorApp
     static string PlanJson(RoomPlanData p) => System.Text.Json.JsonSerializer.Serialize(p);
     /// <summary>The builder options outside the plan (materials and their tiling, finishing): a change rebuilds live too.</summary>
     string PlanOptions() => string.Join(",", RoomMat) + "|" + string.Join(",", RoomMatTile.Select(t => t.ToString("0.###"))) + "|"
-        + $"{FinishSkirting}{FinishFloorDirt}{FinishCeilingDirt}{FinishCornerWear}{FinishCornice}{FinishFrames}{FinishFrameStyle}{FinishJoinDoors}|{FinishSkirtingHeight:0.####}|{FinishDirtWidth:0.####}|{FinishAo:0.##}";
+        + $"{FinishSkirting}{FinishFloorDirt}{FinishCeilingDirt}{FinishCornerWear}{FinishCornice}{FinishFrames}{FinishFrameStyle}{FinishSkirtingStyle}{FinishJoinDoors}|{FinishSkirtingHeight:0.####}|{FinishDirtWidth:0.####}|{FinishAo:0.##}";
     string planBuiltOpts;
 
     void PlanLiveUpdate(RoomPlanData plan)

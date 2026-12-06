@@ -399,6 +399,29 @@ static class InteriorTest
             Check("entrance cut: the wall triangle is found across the door, a far one not", MoloMax.Core.Gta.Map.EntranceCut.Overlaps(door, a, b, c) && !MoloMax.Core.Gta.Map.EntranceCut.Overlaps(door, new(40, 0, 29), new(50, 0, 29), new(40, 0, 40)));
             Check("entrance cut: the door's own quad is inside", door.Inside(new Vector3(9.4f, 0.05f, 30.1f), 0.15f) && door.Inside(new Vector3(10.6f, 0, 32.3f), 0.15f) && !door.Inside(new Vector3(12, 0, 31)));
         }
+        // ---- varied trim: curved heads on open doorways (rooms cut, passage curved), skirting / casing by look
+        {
+            var b = PromptParser.Parse("a luxury mansion with a living room, a dining room, a kitchen and two bedrooms");
+            var lay = InteriorLayout.Build(b, null, 5);
+            int shaped = InteriorTrim.ShapeOpenings(lay, _ => false, "mansion", 0.95f, 5);
+            var built = RoomPlanBuilder.Build(lay.Plan);
+            Check("trim: a mansion gets arches on its open doorways", shaped > 0 && lay.Plan.Openings[0].Shape == MoloMax.Core.Modifiers.OpeningShape.Rectangle, $"{shaped} of {lay.Plan.Openings.Count}");
+            Check("trim: arched plan builds without warnings", built.Rooms.Count == lay.Rooms.Count && built.Warnings.Count == 0, string.Join(" | ", built.Warnings));
+            int curvedLinks = built.Links.Count(l => l.Mesh.Faces.Count > 6);
+            Check("trim: arched passages have a curved head", curvedLinks >= shaped, $"{curvedLinks} curved / {built.Links.Count}");
+            int curvedHoles = built.Rooms.Sum(r => MoloMax.Core.Gta.Export.MloLayout.BorderLoops(r.Mesh).Count(l => l.Count > 8));
+            Check("trim: rooms have curved holes", curvedHoles >= shaped * 2, $"{curvedHoles}");
+            bool closedSides = built.Links.All(l => l.Mesh.Faces.All(f => Vector3.Dot(l.Mesh.FaceNormal(f), new Vector3(0, 0, 1.2f) - l.Mesh.FaceCenter(f)) > -1e-4f));
+            Check("trim: passage faces look inside", closedSides);
+            var office = InteriorTrim.Styles("office", 0.4f, 1); var mansion = InteriorTrim.Styles("mansion", 0.95f, 1);
+            Check("trim: office modern, mansion classic", office.Skirting is 2 or 3 or 4 && mansion.Skirting is 5 or 6 or 7, $"{office} {mansion}");
+            var seen = Enumerable.Range(0, 12).Select(sd => InteriorTrim.Styles("house", 0.5f, sd)).Distinct().Count();
+            Check("trim: houses vary with the seed", seen >= 4, $"{seen} combinations");
+            var doored = InteriorLayout.Build(b, null, 5);
+            InteriorTrim.ShapeOpenings(doored, _ => true, "mansion", 0.95f, 5);
+            Check("trim: a doorway with a door stays straight", doored.Plan.Openings.All(o => o.Shape == MoloMax.Core.Modifiers.OpeningShape.Rectangle));
+        }
+
         Console.WriteLine(fails == 0 ? "ALL OK" : $"{fails} FAILED");
         return fails == 0 ? 0 : 1;
     }

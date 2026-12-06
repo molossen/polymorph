@@ -25,6 +25,8 @@ public sealed class PlanOpening
     public float Width { get; set; } = 1.2f;
     public float Height { get; set; } = 2.3f;
     public float Sill { get; set; }
+    /// <summary>Rectangle (a door fits), arch (round head), segmental (shallow curved head) or gothic (pointed).</summary>
+    public MoloMax.Core.Modifiers.OpeningShape Shape { get; set; }
     [System.Text.Json.Serialization.JsonIgnore] public bool Window => Sill > 0.01f;
 }
 
@@ -114,9 +116,11 @@ public static class RoomPlanBuilder
             centres.Add(c);
         }
         // openings: cut each wall the opening stands on (one room = exterior door / window, two rooms = inner door)
-        foreach (var op in plan.Openings)
+        // rectangles first (they need a plain quad wall), shaped heads after (they cut any face on the wall's plane)
+        foreach (var op in plan.Openings.OrderBy(o => o.Shape == MoloMax.Core.Modifiers.OpeningShape.Rectangle ? 0 : 1))
         {
             var p = new Vector2(op.X, op.Y);
+            bool shaped = op.Shape != MoloMax.Core.Modifiers.OpeningShape.Rectangle;
             var hits = new List<int>();
             for (int i = 0; i < rects.Count; i++)
             {
@@ -132,6 +136,23 @@ public static class RoomPlanBuilder
             {
                 var m = meshes[i]; var c = centres[i];
                 var local = new Vector3(p.X - c.X, p.Y - c.Y, 0);
+                if (shaped)
+                {
+                    // the room's wall nearest the point (room boxes: normals look in)
+                    var bmn = m.Verts.Aggregate(Vector3.Min); var bmx = m.Verts.Aggregate(Vector3.Max);
+                    var ds = new[] { MathF.Abs(local.X - bmn.X), MathF.Abs(local.X - bmx.X), MathF.Abs(local.Y - bmn.Y), MathF.Abs(local.Y - bmx.Y) };
+                    int w = Array.IndexOf(ds, ds.Min());
+                    if (ds[w] > g + 0.4f) continue;
+                    var wn = w switch { 0 => Vector3.UnitX, 1 => -Vector3.UnitX, 2 => Vector3.UnitY, _ => -Vector3.UnitY };
+                    var org = w switch { 0 => new Vector3(bmn.X, local.Y, bmn.Z), 1 => new Vector3(bmx.X, local.Y, bmn.Z), 2 => new Vector3(local.X, bmn.Y, bmn.Z), _ => new Vector3(local.X, bmx.Y, bmn.Z) };
+                    float top = MathF.Min(op.Sill + op.Height, bmx.Z - bmn.Z - 0.02f);
+                    var rect = ShapeRect(op, org, wn, top);
+                    var cutM = MoloMax.Core.Modifiers.WallOpeningModifier.CutSurface(m, rect);
+                    if (ReferenceEquals(cutM, m)) res.Warnings.Add($"{rects[i].R.Name}: the {op.Shape.ToString().ToLowerInvariant()} opening could not be cut.");
+                    meshes[i] = cutM;
+                    normalAxis = wn;
+                    continue;
+                }
                 // the wall face whose plane is closest to the point
                 int best = -1; float bd = float.MaxValue;
                 for (int fi = 0; fi < m.Faces.Count; fi++)
@@ -161,7 +182,8 @@ public static class RoomPlanBuilder
                 float w0 = WallAt(hits[0]), w1 = WallAt(hits[1]);
                 float depth = MathF.Max(MathF.Abs(w1 - w0), g * 2) + 0.002f, mid = (w0 + w1) * 0.5f;
                 var at = ax ? new Vector3(mid, p.Y, z) : new Vector3(p.X, mid, z);
-                res.Links.Add(($"link_{res.Links.Count + 1}", Passage(axis, op.Width, op.Height, op.Sill, depth), at));
+                var outline = ShapeRect(op, Vector3.Zero, Vector3.UnitY, op.Sill + op.Height).Outline();
+                res.Links.Add(($"link_{res.Links.Count + 1}", Passage(axis, outline, depth), at));
             }
         }
         for (int i = 0; i < rects.Count; i++) res.Rooms.Add((rects[i].R.Name, meshes[i], centres[i]));
@@ -181,20 +203,28 @@ public static class RoomPlanBuilder
         return mx;
     }
 
-    /// <summary>Open tube across the gap: floor, two sides and lintel, faces looking inward (walked through).</summary>
-    static PolyMesh Passage(Vector3 across, float width, float height, float sill, float depth)
+    /// <summary>The opening as a wall rectangle (its outline: rectangle or a curved head), centred on <paramref name="origin"/>.</summary>
+    public static MoloMax.Core.Modifiers.OpeningRect ShapeRect(PlanOpening op, Vector3 origin, Vector3 normal, float top) => new()
+    {
+        Shape = op.Shape, Segments = 14, Origin = origin, Normal = normal,
+        Left = -op.Width * 0.5f, Right = op.Width * 0.5f, Bottom = op.Sill, Top = top,
+    };
+
+    /// <summary>Open tube across the gap with the opening's outline: floor, sides and head (flat or curved), faces looking inward.</summary>
+    static PolyMesh Passage(Vector3 across, List<Vector2> outline, float depth)
     {
         var side = Vector3.Cross(Vector3.UnitZ, across);
-        float hw = width * 0.5f, hd = depth * 0.5f, z0 = sill, z1 = sill + height;
+        float hd = depth * 0.5f;
+        float z0 = outline.Min(q => q.Y), z1 = outline.Max(q => q.Y);
         var m = new PolyMesh();
-        Vector3 P(float s, float a, float z) => side * s + across * a + Vector3.UnitZ * z;
-        int[] Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d) => new[] { m.AddVertex(a), m.AddVertex(b), m.AddVertex(c), m.AddVertex(d) };
-        // floor (up), lintel (down), sides (inward)
-        m.AddFace(Quad(P(-hw, -hd, z0), P(hw, -hd, z0), P(hw, hd, z0), P(-hw, hd, z0)));
-        m.AddFace(Quad(P(-hw, hd, z1), P(hw, hd, z1), P(hw, -hd, z1), P(-hw, -hd, z1)));
-        m.AddFace(Quad(P(-hw, -hd, z0), P(-hw, hd, z0), P(-hw, hd, z1), P(-hw, -hd, z1)));
-        m.AddFace(Quad(P(hw, hd, z0), P(hw, -hd, z0), P(hw, -hd, z1), P(hw, hd, z1)));
-        // make every face look into the passage
+        Vector3 P(Vector2 q, float a) => side * q.X + across * a + Vector3.UnitZ * q.Y;
+        for (int i = 0; i < outline.Count; i++)
+        {
+            var a = outline[i]; var b = outline[(i + 1) % outline.Count];
+            if (Vector2.DistanceSquared(a, b) < 1e-10f) continue;
+            m.AddFace(new[] { m.AddVertex(P(a, -hd)), m.AddVertex(P(b, -hd)), m.AddVertex(P(b, hd)), m.AddVertex(P(a, hd)) });
+        }
+        // make every face look into the passage (the outlines are convex)
         var centre = Vector3.UnitZ * (z0 + z1) * 0.5f;
         foreach (var f in m.Faces) if (Vector3.Dot(m.FaceNormal(f), centre - m.FaceCenter(f)) < 0) f.Flip();
         MeshOps.WeldByDistance(m, 1e-5f);

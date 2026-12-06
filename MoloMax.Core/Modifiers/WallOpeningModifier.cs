@@ -6,7 +6,7 @@ using MoloMax.Core.Scenes;
 namespace MoloMax.Core.Modifiers;
 
 /// <summary>Shape of an opening inside its rectangle.</summary>
-public enum OpeningShape { Rectangle, Arch, Circle, Gothic }
+public enum OpeningShape { Rectangle, Arch, Circle, Gothic, Segmental }
 
 /// <summary>A hole traced on a wall: door, window, passage (rectangle, arch or round).</summary>
 public sealed class OpeningRect
@@ -56,6 +56,16 @@ public sealed class OpeningRect
                 pts.Add(new(cx, spring + archH * sc));
                 for (int k = 1; k < h; k++) { float a = MathF.PI * 2f / 3f + MathF.PI / 3f * k / h; pts.Add(new(r + w * MathF.Cos(a), spring + w * MathF.Sin(a) * sc)); }
                 if (spring > b + 1e-4f) pts.Add(new(l, spring));
+                break;
+            }
+            case OpeningShape.Segmental:
+            {
+                // shallow curved head: a circle arc rising a fifth of the width above its springing points
+                float hw = (r - l) * 0.5f, rise = MathF.Min((r - l) * 0.2f, (t - b) * 0.5f), spring = t - rise;
+                float R = (hw * hw + rise * rise) / (2 * rise), cy = t - R, a0 = MathF.Atan2(spring - cy, hw);
+                pts.Add(new(l, b)); pts.Add(new(r, b)); pts.Add(new(r, spring));
+                for (int k = 1; k < n; k++) { float a = a0 + (MathF.PI - 2 * a0) * k / n; pts.Add(new(cx + R * MathF.Cos(a), cy + R * MathF.Sin(a))); }
+                pts.Add(new(l, spring));
                 break;
             }
             case OpeningShape.Circle:
@@ -270,6 +280,9 @@ public sealed class WallOpeningModifier : Modifier
         }
         return best < float.MaxValue ? best + 1e-3f : 0;
     }
+
+    /// <summary>A hole of any shape in a single surface (MLO room box wall), whatever faces the wall is already cut into.</summary>
+    public static PolyMesh CutSurface(PolyMesh m, OpeningRect op) => SurfaceShape(m, op);
 
     /// <summary>Single surface (MLO room box): the hole goes in the face under the rectangle.</summary>
     static PolyMesh Surface(PolyMesh m, OpeningRect op)
