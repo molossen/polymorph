@@ -622,7 +622,8 @@ public sealed partial class EditorApp
             float lo = bw % 2 == 0 ? best.Min.X : best.Min.Y, hi = bw % 2 == 0 ? best.Max.X : best.Max.Y;
             float wid = MathF.Min(o.Width, hi - lo - 0.5f);
             if (wid < 0.5f) return null;
-            float a = Math.Clamp(bw % 2 == 0 ? q.X : q.Y, lo + wid / 2 + 0.25f, hi - wid / 2 - 0.25f);
+            float amin = lo + wid / 2 + 0.25f, amax = hi - wid / 2 - 0.25f;
+            float a = amin >= amax ? (lo + hi) / 2 : Math.Clamp(bw % 2 == 0 ? q.X : q.Y, amin, amax);
             var at = bw switch { 0 => new Vector2(a, best.Min.Y), 1 => new Vector2(best.Max.X, a), 2 => new Vector2(a, best.Max.Y), _ => new Vector2(best.Min.X, a) };
             var inward = bw switch { 0 => Vector2.UnitY, 1 => -Vector2.UnitX, 2 => -Vector2.UnitY, _ => Vector2.UnitX };
             float h = best.Plan.Height;
