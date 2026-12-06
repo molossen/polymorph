@@ -62,6 +62,8 @@ public sealed partial class EditorApp : IDisposable
     public bool BackfaceCull = true;
     public bool ShowGrid = true;
     public bool ShowStats = true;
+    /// <summary>Views without helpers (light and model markers), for pictures and videos.</summary>
+    public bool CleanView;
 
     public string CurrentFile;
     public bool Dirty;
@@ -524,6 +526,7 @@ public sealed partial class EditorApp : IDisposable
         {
             if (o.Hidden) continue;
             if (!MapMode && OutOfViewRadius(o, vp.Camera.Eye)) continue;
+            if (CleanView && o.GtaType is GtaObjectType.Model or GtaObjectType.Light) continue; // pictures and videos: no helpers
             if (o.GtaType == GtaObjectType.Model) { DrawableMarker(o, Selected.Contains(o.Id)); continue; }
             if (o.GtaType == GtaObjectType.Light) { LightGizmo(o, Selected.Contains(o.Id) || nodeKids != null && nodeKids.Contains(o.Id)); continue; }
             bool sel = Selected.Contains(o.Id) || nodeKids != null && nodeKids.Contains(o.Id);

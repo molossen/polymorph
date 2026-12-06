@@ -52,7 +52,7 @@ public sealed class RoleBook
         new("decor", X(@"candle|vase|book_?stack|bowl|sculpt|trinket|ornament|statue|fig|flower|dec_"), s => L(s) is > 0.08f and < 0.6f && s.Z is > 0.05f and < 0.7f),
         new("ceiling", X(@"light_?ceiling|ceiling_?light|ceil_?lamp|ceilinglamp|ceiling_?lamp|pendant|chandelier|lightpendant"), s => L(s) is > 0.2f and < 0.9f && s.Z < 0.9f),
         new("stool", X(@"stool"), s => L(s) < 0.6f && s.Z is > 0.4f and < 1.1f),
-        new("barcounter", X(@"^(?!.*(fridge|stool|chair|light|sign)).*(bar_?counter|barcounter|bar_?top|bar(_|\d|$))"), s => s.Z is > 0.9f and < 1.3f && L(s) > 1.2f),
+        new("barcounter", X(@"^(?!.*(fridge|stool|chair|light|sign|sink|shelf|glass)).*(bar_?counter|barcounter|bar_?top|bar(_|\d|$))"), s => s.Z is > 0.9f and < 1.3f && L(s) > 1.2f),
         new("speaker", X(@"speaker"), s => s.Z is > 0.5f and < 2.2f && L(s) < 1.2f),
         new("booth", X(@"booth|banquette|seat_?bench"), s => L(s) is > 1.2f and < 4f && s.Z is > 0.6f and < 1.5f),
         new("filing", X(@"filing|file_?cab"), s => s.Z is > 0.5f and < 1.6f && L(s) < 1.1f),
@@ -486,7 +486,8 @@ public sealed class RoomComposer
     {
         var zc = (zMin + zMax) / 2;
         float zw = zMax.X - zMin.X, zd = zMax.Y - zMin.Y;
-        var table = P("dtable", s => MathF.Max(s.Size.X, s.Size.Y) < MathF.Max(zw, zd) - 1.6f && MathF.Min(s.Size.X, s.Size.Y) < MathF.Min(zw, zd) - 1.4f);
+        var table = P("dtable", s => MathF.Max(s.Size.X, s.Size.Y) < MathF.Max(zw, zd) - 1.6f && MathF.Min(s.Size.X, s.Size.Y) < MathF.Min(zw, zd) - 1.4f)
+                    ?? P("dtable", s => MathF.Max(s.Size.X, s.Size.Y) < MathF.Max(zw, zd) - 1.2f && MathF.Min(s.Size.X, s.Size.Y) < MathF.Min(zw, zd) - 1.2f);
         if (table == null) return;
         var along = zw >= zd ? Vector2.UnitX : Vector2.UnitY;
         // the table's long side along the zone's long side

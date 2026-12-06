@@ -17,7 +17,7 @@ public static class RoomTypes
     /// <summary>Usual floor area in square metres (GTA scale, roomy enough for a ped and the camera).</summary>
     public static float DefaultArea(string type) => type switch
     {
-        Living => 32, Shop => 40, Fitting => 4, Meeting => 20, Bedroom => 18, Bathroom => 8, Toilet => 4, Kitchen => 14, Dining => 36, Office => 14, Hall => 10,
+        Living => 32, Shop => 40, Fitting => 4, Meeting => 26, Bedroom => 18, Bathroom => 8, Toilet => 4, Kitchen => 14, Dining => 36, Office => 14, Hall => 10,
         Closet => 6, Bar => 30, Club => 80, Vip => 20, Storage => 8, Laundry => 6, Garage => 36, Gym => 30, Reception => 20, Lounge => 30,
         _ => 14,
     };
