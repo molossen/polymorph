@@ -291,7 +291,7 @@ public sealed partial class EditorApp
             if (!MapMode) ApplyBuildingFrame();
             // the game's occluders over the rooms go at export
             Scene.Gta ??= new GtaProjectSettings();
-            float topZ = (iaUseFloors && an.Levels.Count > 1 ? an.Levels[^1] : 0) + brief.Style.CeilingHeight;
+            float topZ = (iaUseFloors && an.Levels.Count > 1 ? an.Levels[1] : 0) + brief.Style.CeilingHeight;
             var ocMin = an.HasAnnex ? Vector2.Min(an.RectMin, an.AnnexMin) : an.RectMin; var ocMax = an.HasAnnex ? Vector2.Max(an.RectMax, an.AnnexMax) : an.RectMax;
             Scene.Gta.OccluderCut = iaCutOccluders ? OccluderCut.Make(ocMin, ocMax, an.Angle, an.GroundZ - 1f, an.GroundZ + topZ + 1.5f) : null;
             // the street comes in through the building's own door (its model and collision opened there at export)
@@ -306,39 +306,70 @@ public sealed partial class EditorApp
         }
         // inside a GTA building its own facade has the windows: none cut in our walls but those of the facade
         if (footprint != null) brief.Style.Windows = 0;
-        // a building with floors above: the bedrooms and bathrooms go up a stair at the end of the corridor
+        // a building with floors above: the bedrooms and bathrooms go up a stair from the corridor
         var an0 = bld?.An;
         InteriorBrief down = brief, up = null;
-        FloorSpec f0 = null, f1 = null;
-        if (an0 != null && iaUseFloors && an0.Levels.Count > 1)
+        if (an0 != null && iaUseFloors && an0.Levels.Count > 1) { (down, up) = SplitFloors(brief); if (up == null) down = brief; }
+        // the plan (entrance wall at x = 0) → the building's frame: how much of a plan rectangle a floor stands over
+        Vector2 Tp(Vector2 p) => side switch { 1 => new(bsize.X - p.X, p.Y), 2 => new(p.Y, p.X), 3 => new(p.Y, bsize.Y - p.X), _ => p };
+        float PlanCover(int level, Vector2 a, Vector2 b)
+        {
+            var p0 = Tp(a) + an0.RectMin; var p1 = Tp(b) + an0.RectMin;
+            return an0.CoverOf(level, Vector2.Min(p0, p1), Vector2.Max(p0, p1));
+        }
+        // the wings beside the rooms (an L-shaped house): one room each on the floors that stand over them
+        var annexReqs = new Dictionary<int, RoomRequest>();
+        RoomRequest TakeAnnexRoom(InteriorBrief from, bool upstairs)
+        {
+            var asz = an0.AnnexMax - an0.AnnexMin; float aa = asz.X * asz.Y;
+            var r = from.Rooms.Skip(1).Where(r => MathF.Min(asz.X, asz.Y) >= InteriorLayout.MinWidthFor(r.Type) - 0.05f).OrderBy(r => MathF.Abs(r.EffectiveArea - aa)).FirstOrDefault();
+            if (r != null) { from.Rooms.Remove(r); return r; }
+            bool small = MathF.Min(asz.X, asz.Y) < 2.7f;
+            return upstairs ? new RoomRequest { Name = small ? "closet" : "bedroom", Type = small ? RoomTypes.Closet : RoomTypes.Bedroom }
+                            : new RoomRequest { Name = small || from.Rooms.Any(x => x.Type == RoomTypes.Dining) ? "storage" : "dining", Type = small || from.Rooms.Any(x => x.Type == RoomTypes.Dining) ? RoomTypes.Storage : RoomTypes.Dining };
+        }
+        InteriorLayoutResult lay = null;
+        if (up != null)
         {
             float storey = an0.Levels[1];
             brief.Style.CeilingHeight = MathF.Min(brief.Style.CeilingHeight, storey - 0.35f);
-            (down, up) = SplitFloors(brief);
-            if (up != null)
+            float h = MathF.Max(2.4f, brief.Style.CeilingHeight);
+            if (an0.HasAnnex) annexReqs[0] = TakeAnnexRoom(down, false);
+            if (an0.HasAnnex && an0.CoverOf(1, an0.AnnexMin, an0.AnnexMax) >= 0.9f) annexReqs[1] = TakeAnnexRoom(up, true);
+            // where the stair goes: the end or the start of a row, the first place the floor above stands over, with the
+            // floor above reaching as far as it stands over the rooms
+            static InteriorBrief Copy(InteriorBrief b) => new() { Prompt = b.Prompt, Kind = b.Kind, Style = b.Style, Notes = new(b.Notes), Wanted = b.Wanted, Rooms = b.Rooms.ToList() };
+            foreach (var (atStart, row) in new[] { (false, 1), (false, 0), (true, 1), (true, 0) })
             {
-                float h = MathF.Max(2.4f, brief.Style.CeilingHeight);
-                f0 = new FloorSpec { FloorZ = 0, Rise = storey, StairHeight = storey + h, Street = true, MakeStairRoom = true };
-                f1 = new FloorSpec { FloorZ = storey, Rise = storey, Street = false, MakeStairRoom = false };
+                var d = Copy(down); var u = Copy(up);
+                var g = InteriorLayout.BuildFitted(d, footprint, seed, true, new FloorSpec { Rise = storey, StairHeight = storey + h, StairAtStart = atStart, StairRow = row });
+                if (g.Stair == null) continue;
+                var sr = g.Rooms.First(r => r.Type == RoomTypes.Stairs);
+                if (PlanCover(1, sr.Min, sr.Max) < 0.95f) continue;
+                // the floor above: from the entrance wall as far as it stands over the rooms
+                float X = footprint.Value.X;
+                while (X > 4 && PlanCover(1, Vector2.Zero, new Vector2(X, footprint.Value.Y)) < 0.93f) X -= 0.2f;
+                if (X < sr.Max.X - 0.01f) continue;
+                var ul = InteriorLayout.BuildFitted(u, new Vector2(X, footprint.Value.Y), seed + 1, true,
+                    new FloorSpec { FloorZ = storey, Rise = storey, Street = false, MakeStairRoom = false, StairAtStart = atStart, StairRow = g.StairRow, Single = g.Single, MainW = atStart ? g.MainW : null });
+                if (MathF.Abs(ul.StairX - g.StairX) > 0.01f || !ul.Rooms.Any(r => r.Type == RoomTypes.Hall)) continue;
+                MergeFloor(g, ul);
+                lay = g; down = d; up = u;
+                if (X < footprint.Value.X - 0.3f) brief.Notes.Add($"the floor above stands over {X:0.0} m of the {footprint.Value.X:0.0} m: its rooms stop there");
+                break;
             }
-            else down = brief;
+            if (lay == null)
+            {
+                brief.Notes.Add("no place for a stair under the floor above: one floor only");
+                annexReqs.Remove(1);
+                foreach (var r in up.Rooms) if (!down.Rooms.Contains(r)) down.Rooms.Add(r);
+                up = null;
+            }
+            else foreach (var n in up.Notes) if (!brief.Notes.Contains(n)) brief.Notes.Add(n + " (upstairs)");
         }
-        // the wing beside the rooms (an L-shaped house): one of the ground floor's rooms goes there
-        RoomRequest annexReq = null;
-        if (an0 != null && an0.HasAnnex)
-        {
-            var asz = an0.AnnexMax - an0.AnnexMin; float aa = asz.X * asz.Y;
-            annexReq = down.Rooms.Skip(1).Where(r => MathF.Min(asz.X, asz.Y) >= InteriorLayout.MinWidthFor(r.Type) - 0.05f).OrderBy(r => MathF.Abs(r.EffectiveArea - aa)).FirstOrDefault();
-            if (annexReq != null) down.Rooms.Remove(annexReq);
-            else annexReq = new RoomRequest { Name = down.Rooms.Any(r => r.Type == RoomTypes.Dining) || MathF.Min(asz.X, asz.Y) < 2.7f ? "storage" : "dining", Type = down.Rooms.Any(r => r.Type == RoomTypes.Dining) || MathF.Min(asz.X, asz.Y) < 2.7f ? RoomTypes.Storage : RoomTypes.Dining };
-        }
-        var lay = InteriorLayout.BuildFitted(down, footprint, seed, keepAxis: footprint != null, f0);
-        if (up != null)
-        {
-            var upLay = InteriorLayout.BuildFitted(up, footprint, seed + 1, keepAxis: true, f1);
-            MergeFloor(lay, upLay);
-            foreach (var n in up.Notes) if (!brief.Notes.Contains(n)) brief.Notes.Add(n + " (upstairs)");
-        }
+        else if (an0 != null && an0.HasAnnex) annexReqs[0] = TakeAnnexRoom(down, false);
+        lay ??= InteriorLayout.BuildFitted(down, footprint, seed, keepAxis: footprint != null);
+        bool floorsUsed = lay.Stair != null;
         if (!ReferenceEquals(down, brief)) foreach (var n in down.Notes) if (!brief.Notes.Contains(n)) brief.Notes.Add(n);
         var facadeDoors = new List<DoorBox>(); var facadeWindows = new List<DoorBox>();
         if (footprint != null)
@@ -380,15 +411,16 @@ public sealed partial class EditorApp
                 }
             }
             // the wing: its room, a door on the side it shares with the rooms
-            if (annexReq != null)
+            foreach (var (lvA, annexReq) in annexReqs)
             {
+                float fzA = lvA == 0 || !floorsUsed ? 0 : an.Levels[1];
                 var amn = an.AnnexMin - an.RectMin; var amx = an.AnnexMax - an.RectMin;
                 float hh = lay.Plan.Rooms[0].Height;
-                var pr = new PlanRoom { Name = UniqueRoomName(lay, annexReq.Name), X0 = amn.X, Y0 = amn.Y, X1 = amx.X, Y1 = amx.Y, Height = hh, FloorZ = 0 };
+                var pr = new PlanRoom { Name = UniqueRoomName(lay, annexReq.Name), X0 = amn.X, Y0 = amn.Y, X1 = amx.X, Y1 = amx.Y, Height = hh, FloorZ = fzA };
                 var ar = new LaidRoom { Request = annexReq, Plan = pr };
                 // the room of the ground floor it touches most, and the middle of what they share
                 LaidRoom best = null; float bestLen = 1.2f; Vector2 at = default, inward = default;
-                foreach (var r in lay.Rooms.Where(r => r.Plan.FloorZ == 0 && r.Type != RoomTypes.Stairs))
+                foreach (var r in lay.Rooms.Where(r => MathF.Abs(r.Plan.FloorZ - fzA) < 0.05f && r.Type != RoomTypes.Stairs && r.Type != RoomTypes.Hall || MathF.Abs(r.Plan.FloorZ - fzA) < 0.05f && r.Type == RoomTypes.Hall))
                 {
                     void Try(bool vertical, float line, float a0, float a1, Vector2 inw)
                     {
@@ -398,31 +430,31 @@ public sealed partial class EditorApp
                         at = vertical ? new Vector2(line, mid) : new Vector2(mid, line);
                     }
                     float oy0 = MathF.Max(r.Min.Y, amn.Y) + 0.2f, oy1 = MathF.Min(r.Max.Y, amx.Y) - 0.2f, ox0 = MathF.Max(r.Min.X, amn.X) + 0.2f, ox1 = MathF.Min(r.Max.X, amx.X) - 0.2f;
-                    if (amn.X >= r.Max.X - 0.05f && amn.X - r.Max.X < 0.7f) Try(true, (amn.X + r.Max.X) / 2, oy0, oy1, Vector2.UnitX);
-                    if (amx.X <= r.Min.X + 0.05f && r.Min.X - amx.X < 0.7f) Try(true, (amx.X + r.Min.X) / 2, oy0, oy1, -Vector2.UnitX);
-                    if (amn.Y >= r.Max.Y - 0.05f && amn.Y - r.Max.Y < 0.7f) Try(false, (amn.Y + r.Max.Y) / 2, ox0, ox1, Vector2.UnitY);
-                    if (amx.Y <= r.Min.Y + 0.05f && r.Min.Y - amx.Y < 0.7f) Try(false, (amx.Y + r.Min.Y) / 2, ox0, ox1, -Vector2.UnitY);
+                    if (amn.X >= r.Max.X - 0.05f && amn.X - r.Max.X < 2.0f) Try(true, (amn.X + r.Max.X) / 2, oy0, oy1, Vector2.UnitX);
+                    if (amx.X <= r.Min.X + 0.05f && r.Min.X - amx.X < 2.0f) Try(true, (amx.X + r.Min.X) / 2, oy0, oy1, -Vector2.UnitX);
+                    if (amn.Y >= r.Max.Y - 0.05f && amn.Y - r.Max.Y < 2.0f) Try(false, (amn.Y + r.Max.Y) / 2, ox0, ox1, Vector2.UnitY);
+                    if (amx.Y <= r.Min.Y + 0.05f && r.Min.Y - amx.Y < 2.0f) Try(false, (amx.Y + r.Min.Y) / 2, ox0, ox1, -Vector2.UnitY);
                 }
                 if (best != null)
                 {
                     lay.Plan.Rooms.Add(pr); lay.Rooms.Add(ar);
                     // the door on each room's own wall line: at the middle of the gap, the builder cuts both walls
                     float dw = MathF.Min(InteriorLayout.DoorWidth, bestLen - 0.3f);
-                    lay.Plan.Openings.Add(new PlanOpening { X = at.X, Y = at.Y, Width = dw, Height = MathF.Min(InteriorLayout.DoorHeight, hh - 0.3f), FloorZ = f0 != null ? 0 : null });
+                    lay.Plan.Openings.Add(new PlanOpening { X = at.X, Y = at.Y, Width = dw, Height = MathF.Min(InteriorLayout.DoorHeight, hh - 0.3f), FloorZ = floorsUsed ? fzA : null });
                     ar.Doors.Add((at, inward, dw)); best.Doors.Add((at, -inward, dw));
                     // the wing stands a wall's thickness away: the portal between them must reach across
                     float gap = inward.X != 0 ? MathF.Abs(inward.X > 0 ? amn.X - best.Max.X : best.Min.X - amx.X) : MathF.Abs(inward.Y > 0 ? amn.Y - best.Max.Y : best.Min.Y - amx.Y);
                     Scene.Gta ??= new GtaProjectSettings();
                     Scene.Gta.PortalMaxGap = MathF.Max(Scene.Gta.PortalMaxGap, gap + 0.3f);
                 }
-                else brief.Notes.Add("the wing beside the rooms has no wall in common with them: left empty");
+                else brief.Notes.Add($"the wing beside the rooms (floor {lvA}) has no wall in common with them: left empty");
             }
             // the facade's other doors and its windows: each in the room behind it, its reveal out to the facade
             for (int k = 0; k < an.Openings.Count; k++)
             {
                 var o = an.Openings[k];
                 if (!o.Use || k == bld.Entrance) continue;
-                var made = MapFacadeOpening(lay, an, o, PL(o.At), f0 != null);
+                var made = MapFacadeOpening(lay, an, o, PL(o.At), floorsUsed);
                 if (made == null) { brief.Notes.Add($"{(o.Door ? "door" : "window")} {k} of the facade has no room behind it"); continue; }
                 if (o.Door) facadeDoors.Add(new DoorBox(o.At, o.Inward, MathF.Min(o.Width, 8f), MathF.Min(o.Top, 3.5f)));
                 else facadeWindows.Add(new DoorBox(o.At, o.Inward, MathF.Min(o.Width, 8f), MathF.Max(0.3f, o.Top - o.Sill)));

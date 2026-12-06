@@ -44,6 +44,8 @@ public sealed class BuildingAnalysis
     public Vector2 AnnexMin, AnnexMax;
     public bool HasAnnex => AnnexMax.X - AnnexMin.X > 0.1f;
     bool[][,] levelInside;
+    /// <summary>The cells inside the facade at a floor (0 the ground floor), on the grid of <see cref="Inside"/>.</summary>
+    public bool[,] LevelInside(int level) => levelInside != null && level < levelInside.Length ? levelInside[level] : null;
     /// <summary>Inside cells of the ground floor (building frame), for drawing the outline.</summary>
     public bool[,] Inside; public Vector2 GridMin; public float Cell;
 
@@ -308,7 +310,7 @@ public sealed class BuildingAnalysis
         a.FitRect(entrance);
         // a floor above that does not stand over the rooms (a single-storey wing): not used
         for (int lv = a.Levels.Count - 1; lv >= 1; lv--)
-            if (a.Cover(lv) < 0.8f) { a.Notes.Add($"floor {lv} does not cover the rooms: left out"); a.Levels.RemoveRange(lv, a.Levels.Count - lv); a.Openings.RemoveAll(o => o.Level >= lv); }
+            if (a.Cover(lv) is var cv && cv < 0.5f) { a.Notes.Add($"floor {lv} stands over {cv * 100:0} % of the rooms: left out"); a.Levels.RemoveRange(lv, a.Levels.Count - lv); a.Openings.RemoveAll(o => o.Level >= lv); }
         if (a.Levels.Count > 1) a.Notes.Add($"{a.Levels.Count} floors, {a.Levels[1]:0.0} m apart (read from the windows)");
         if (a.Openings.Count(o => o.Door) == 0) a.Notes.Add("no door found: pick the entrance on the facade");
         return a;
@@ -357,12 +359,15 @@ public sealed class BuildingAnalysis
     }
 
     /// <summary>Share of the rooms' rectangle the floor <paramref name="level"/> stands over.</summary>
-    public float Cover(int level)
+    public float Cover(int level) => CoverOf(level, RectMin, RectMax);
+
+    /// <summary>Share of a rectangle (building frame) the floor <paramref name="level"/> stands over.</summary>
+    public float CoverOf(int level, Vector2 rmin, Vector2 rmax)
     {
         if (levelInside == null || level >= levelInside.Length || levelInside[level] == null) return 0;
         var g = levelInside[level]; int W = g.GetLength(0), H = g.GetLength(1); int n = 0, inn = 0;
-        for (float x = RectMin.X + Cell / 2; x < RectMax.X; x += Cell)
-            for (float y = RectMin.Y + Cell / 2; y < RectMax.Y; y += Cell)
+        for (float x = rmin.X + Cell / 2; x < rmax.X; x += Cell)
+            for (float y = rmin.Y + Cell / 2; y < rmax.Y; y += Cell)
             {
                 int cx = (int)((x - GridMin.X) / Cell), cy = (int)((y - GridMin.Y) / Cell);
                 n++; if (cx >= 0 && cy >= 0 && cx < W && cy < H && g[cx, cy]) inn++;

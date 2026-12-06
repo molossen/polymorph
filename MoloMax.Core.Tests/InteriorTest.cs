@@ -594,6 +594,23 @@ static class InteriorTest
         var an = BuildingAnalysis.Analyse(tris, i => tm[i] >= 0 && tm[i] < mats.Count ? mats[tm[i]] : ("", ""));
         Console.WriteLine($"{Path.GetFileNameWithoutExtension(file)}: {sw.ElapsedMilliseconds} ms, angle {an.Angle * 180 / MathF.PI:0.0}°, ground {an.GroundZ:0.00}, inside {an.InsideArea:0} m² (box {an.BoxArea:0}), rect {an.Size.X:0.0} x {an.Size.Y:0.0}; {string.Join(" ", an.Notes)}");
         foreach (var o in an.Openings) Console.WriteLine("   " + o + $" sill {o.Sill:0.0} top {o.Top:0.0} score {o.Score:0.0}");
+        for (int lv = 0; lv < 3; lv++)
+        {
+            var g = an.LevelInside(lv); if (g == null) break;
+            Console.WriteLine($"level {lv}:");
+            for (int y = g.GetLength(1) - 1; y >= 0; y -= 2)
+            {
+                var sb = new System.Text.StringBuilder();
+                for (int x = 0; x < g.GetLength(0); x += 2)
+                {
+                    float px = an.GridMin.X + (x + 0.5f) * an.Cell, py = an.GridMin.Y + (y + 0.5f) * an.Cell;
+                    bool r = px >= an.RectMin.X && px <= an.RectMax.X && py >= an.RectMin.Y && py <= an.RectMax.Y;
+                    bool ax = an.HasAnnex && px >= an.AnnexMin.X && px <= an.AnnexMax.X && py >= an.AnnexMin.Y && py <= an.AnnexMax.Y;
+                    sb.Append(g[x, y] ? (r ? '#' : ax ? 'A' : '+') : (r ? 'o' : '.'));
+                }
+                Console.WriteLine(sb.ToString());
+            }
+        }
         if (outJson != null)
         {
             var segs = new List<float[]>();
