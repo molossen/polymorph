@@ -411,8 +411,8 @@ public static class InteriorFurnisher
         return null;
     }
 
-    static readonly System.Text.RegularExpressions.Regex Junk = R(@"telescope|wellie|meat|paproll|swag|counterfeit|weapon|gun|drug|coke|meth|weed|cash|_fig|statue|rub_|rubbish|trash|litter|skid|sleepbag|matress|mattress|cardboard|boxpile|box_pile|crate|pallet|cherenkov|oilbot|oil_|spray|bin_bag|binbag|debris|junk|broken|dirty|old_|tyre|tire|bucket|mop|paint_can|jerry|gascan");
-    static readonly System.Text.RegularExpressions.Regex Gaming = R(@"casino_slot|slot_0|slotmachine|roulette|blackjack|poker|_arcade|arcade_|pole_dance|stripper|_dj_|dj_deck|vw_prop_vw_(?!.*(bin|chair))");
+    static readonly System.Text.RegularExpressions.Regex Junk = R(@"telescope|wellie|meat|carcass|coo_quarter|_quarter|paproll|swag|counterfeit|weapon|gun|drug|coke|meth|weed|cash|_fig|statue|rub_|rubbish|trash|litter|skid|sleepbag|matress|mattress|cardboard|boxpile|box_pile|crate|pallet|cherenkov|oilbot|oil_|spray|bin_bag|binbag|debris|junk|broken|dirty|old_|tyre|tire|bucket|mop|paint_can|jerry|gascan");
+    static readonly System.Text.RegularExpressions.Regex Gaming = R(@"casino|chips_|casino_slot|slot_0|slotmachine|roulette|blackjack|poker|_arcade|arcade_|pole_dance|stripper|_dj_|dj_deck|vw_prop_vw_(?!.*(bin|chair))");
     static readonly System.Text.RegularExpressions.Regex NotFurniture = R(@"door|gate|window|frame|_col$|lod|proxy");
 
     /// <summary>Rubbish and boxes in a squat, never in a clean place; doors are not furniture.</summary>

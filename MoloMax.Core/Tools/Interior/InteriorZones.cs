@@ -52,14 +52,14 @@ public sealed class RoleBook
         new("decor", X(@"candle|vase|book_?stack|bowl|sculpt|trinket|ornament|statue|fig|flower|dec_"), s => L(s) is > 0.08f and < 0.6f && s.Z is > 0.05f and < 0.7f),
         new("ceiling", X(@"light_?ceiling|ceiling_?light|ceil_?lamp|ceilinglamp|ceiling_?lamp|pendant|chandelier|lightpendant"), s => L(s) is > 0.2f and < 0.9f && s.Z < 0.9f),
         new("stool", X(@"stool"), s => L(s) < 0.6f && s.Z is > 0.4f and < 1.1f),
-        new("barcounter", X(@"^(?!.*(fridge|stool|chair|light|sign|sink|shelf|glass)).*(bar_?counter|barcounter|bar_?top|bar(_|\d|$))"), s => s.Z is > 0.9f and < 1.3f && L(s) > 1.2f),
+        new("barcounter", X(@"^(?!.*(fridge|cooler|stool|chair|light|sign|sink|shelf|glass)).*(bar_?counter|barcounter|bar_?top|bar(_|\d|$))"), s => s.Z is > 0.9f and < 1.3f && L(s) > 1.2f),
         new("speaker", X(@"speaker"), s => s.Z is > 0.5f and < 2.2f && L(s) < 1.2f),
         new("booth", X(@"booth|banquette|seat_?bench"), s => L(s) is > 1.2f and < 4f && s.Z is > 0.6f and < 1.5f),
         new("filing", X(@"filing|file_?cab"), s => s.Z is > 0.5f and < 1.6f && L(s) < 1.1f),
         new("curtain", X(@"curtain|drape"), s => W(s) < 0.35f && L(s) is > 0.3f and < 2.6f && s.Z is > 1.4f and < 3.3f),
         new("sidetable", X(@"side_?table|sidetable|tab_?side|end_?table|tablesml|table_?sml|small_?table"), s => s.Z is > 0.35f and < 0.75f && L(s) is > 0.3f and < 0.9f),
         new("washer", X(@"washing|washer|dryer|mlaundry"), s => s.Z is > 0.7f and < 1.1f && L(s) < 0.9f),
-        new("recdesk", X(@"^(?!.*(decal|detail|sign|proxy|elevator|light|lamp|chair|plant|shad|edge|mirr|screen|dam)).*(reception_?desk|receptiondesk|frontdesk|front_?desk|pay_counter|bank_?counter|bankcounter|desk_?rec|info_?desk)"), s => s.Z is > 0.8f and < 1.35f && L(s) is > 1.2f and < 5f),
+        new("recdesk", X(@"^(?!.*(decal|detail|sign|proxy|elevator|light|lamp|chair|plant|shad|edge|mirr|screen|dam)).*(reception_?desk|receptiondesk|frontdesk|front_?desk|pay_counter|bank_?counter|bankcounter|desk_?rec|info_?desk|lobby_?desk)"), s => s.Z is > 0.8f and < 1.35f && L(s) is > 1.2f and < 6.2f),
         new("bench", X(@"^(?!.*(work|press|weight|gym|tool|muscle|park|lights)).*(bench|waiting|seat_?row|row_?seat|airport_?seat|chairs_?row)"), s => L(s) is > 1.2f and < 3.4f && s.Z is > 0.4f and < 1.2f),
         new("rail", X(@"clothes_?rail|clothesrail|clothes_?rack|garment_?rail"), s => L(s) is > 0.7f and < 2.6f && s.Z is > 1.0f and < 2.3f),
         new("till", X(@"^(?!.*(dam|still|truck)).*(till_0|_till$|shop_till|cashreg|cash_?reg)"), s => L(s) < 0.7f && s.Z < 0.6f),
@@ -88,6 +88,17 @@ public sealed class RoleBook
             if (!seen.Add(s.Name)) continue;
             var role = RoleOf(s.Name, s.Size);
             if (role == null) continue;
+            if (!book.ByRole.TryGetValue(role, out var l)) book.ByRole[role] = l = new();
+            l.Add(s);
+        }
+        // pieces seen only inside the learnt sets (a lobby's desk) count too, once
+        foreach (var it in cat.Sets.Values.SelectMany(l => l).SelectMany(st => st.Items))
+        {
+            var s = new PropStat { Name = it.Name, Type = "set", Count = 1, Min = it.Min, Max = it.Max };
+            if (seen.Contains(s.Name)) continue;
+            var role = RoleOf(s.Name, s.Size);
+            if (role == null) continue;
+            seen.Add(s.Name);
             if (!book.ByRole.TryGetValue(role, out var l)) book.ByRole[role] = l = new();
             l.Add(s);
         }
@@ -656,7 +667,28 @@ public sealed class RoomComposer
     /// </summary>
     public void Lobby()
     {
-        CounterFacingDoor(P("recdesk") ?? P("shopcounter") ?? P("barcounter") ?? P("desk"), null);
+        // the desk stands free in the room, two thirds of the way in from the street door and facing it, staff behind
+        float across = Room.Doors.Count > 0 ? MathF.Abs(Vector2.Dot(mx - mn, new Vector2(-Room.Doors[0].Inward.Y, Room.Doors[0].Inward.X))) : 0;
+        Func<PropStat, bool> fits = s => MathF.Max(s.Size.X, s.Size.Y) < across - 2.4f;
+        var desk = P("recdesk", fits) ?? P("shopcounter", fits) ?? P("barcounter", fits) ?? P("desk");
+        PropPlacement dp = null;
+        if (desk != null && Room.Doors.Count > 0)
+        {
+            var door = Room.Doors[0];
+            float depth = MathF.Abs(Vector2.Dot(mx - mn, door.Inward)), dl = MathF.Min(desk.Size.X, desk.Size.Y);
+            if (depth > 5.5f)
+                foreach (float f in new[] { 0.62f, 0.55f, 0.7f })
+                {
+                    var at = door.At + door.Inward * (depth * f);
+                    dp = At(desk, at, -door.Inward, surface: true, longAcross: false); // its long side across the room
+                    if (dp == null) continue;
+                    Families.Remove(desk.Family);
+                    var ch = P("ochair") ?? P("dchair");
+                    if (ch != null) At(ch, at + door.Inward * (dl / 2 + 0.45f), -door.Inward);
+                    break;
+                }
+        }
+        if (dp == null) CounterFacingDoor(desk, null);
         var seat = P("bench") ?? P("sofa");
         if (seat != null)
         {
