@@ -298,7 +298,15 @@ public static class InteriorFurnisher
             if (type == RoomTypes.Kitchen && opt.Kitchens != null)
             {
                 List<PropPlacement> kit = null; FurnitureSet chosen = null;
-                foreach (var k in KitchensFor(opt, layout, room, rng)) { kit = FurnitureSets.Place(k, room, mn, mx, busy); if (kit != null) { chosen = k; break; } }
+                // a door's swing and step (0.85 m) kept clear, no more: the game's kitchens are big and rooms have doors
+                var swing = new List<(Vector2 Min, Vector2 Max)>();
+                foreach (var (at, inward, w) in room.Doors)
+                {
+                    var along = new Vector2(-inward.Y, inward.X);
+                    var a = at - along * (w / 2 + 0.1f); var b = at + along * (w / 2 + 0.1f) + inward * 0.85f;
+                    swing.Add((Vector2.Min(a, b), Vector2.Max(a, b)));
+                }
+                foreach (var k in KitchensFor(opt, layout, room, rng)) { kit = FurnitureSets.Place(k, room, mn, mx, swing.ToList()); if (kit != null) { chosen = k; break; } }
                 if (kit != null)
                 {
                     res.AddRange(kit);
