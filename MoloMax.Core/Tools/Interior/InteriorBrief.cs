@@ -55,6 +55,8 @@ public sealed class RoomRequest
     public string Type { get; set; } = RoomTypes.Generic;
     /// <summary>Floor area in m², 0 = the usual size for the type.</summary>
     public float Area { get; set; }
+    /// <summary>Named in the prompt (not one of the kind's usual rooms added to fill in).</summary>
+    public bool Asked { get; set; }
     [JsonIgnore] public float EffectiveArea => Area > 1 ? Area : RoomTypes.DefaultArea(Type);
 }
 
@@ -213,7 +215,7 @@ public static class PromptParser
         foreach (var g in list.GroupBy(x => x))
         {
             int i = 0, n = g.Count();
-            foreach (var type in g) b.Rooms.Add(new RoomRequest { Type = type, Name = n > 1 ? $"{type}_{++i}" : type });
+            foreach (var type in g) b.Rooms.Add(new RoomRequest { Type = type, Name = n > 1 ? $"{type}_{++i}" : type, Asked = counts.ContainsKey(type) });
         }
         // the main room first (it gets the entrance)
         string main = b.Kind switch { "shop" => RoomTypes.Shop, "nightclub" => RoomTypes.Club, "restaurant" => RoomTypes.Dining, "office" => RoomTypes.Reception, "gym" => RoomTypes.Gym, "garage" => RoomTypes.Garage, _ => RoomTypes.Living };

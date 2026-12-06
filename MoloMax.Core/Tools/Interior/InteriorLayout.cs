@@ -36,8 +36,8 @@ public static class InteriorLayout
     /// <param name="keepAxis">The footprint's X is the depth away from the entrance wall (the entrance was chosen): not turned to put the long side along X.</param>
     /// <summary>
     /// The layout in a given floor area: when the rooms asked for do not fit (a room narrower than a person and a door
-    /// need), the last ones of the brief (the least needed: they come after the main room and the larger ones) are left
-    /// out, one at a time, and said in the brief's notes.
+    /// need), rooms are left out one at a time, said in the brief's notes: first those the prompt did not name, then the
+    /// last ones of the brief (the least needed: they come after the main room and the larger ones).
     /// </summary>
     public static InteriorLayoutResult BuildFitted(InteriorBrief brief, Vector2? footprint, int seed = 1, bool keepAxis = false)
     {
@@ -45,8 +45,11 @@ public static class InteriorLayout
         if (footprint == null) return lay;
         while (brief.Rooms.Count > 1 && lay.Rooms.Any(r => r.Type != RoomTypes.Hall && MathF.Min(r.Max.X - r.Min.X, r.Max.Y - r.Min.Y) < MinRoomWidth - 0.05f))
         {
-            var drop = brief.Rooms[^1];
-            brief.Rooms.RemoveAt(brief.Rooms.Count - 1);
+            // a room the prompt did not name goes first, the last of them (the least needed)
+            int di = brief.Rooms.FindLastIndex(r => !r.Asked && r != brief.Rooms[0]);
+            if (di < 1) di = brief.Rooms.Count - 1;
+            var drop = brief.Rooms[di];
+            brief.Rooms.RemoveAt(di);
             brief.Notes.Add($"{drop.Name} left out: not enough room in the building");
             lay = Build(brief, footprint, seed, keepAxis);
         }

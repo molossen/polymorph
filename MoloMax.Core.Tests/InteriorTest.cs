@@ -280,6 +280,14 @@ static class InteriorTest
                 Check("doors: no shower screen or gate chosen as a door", gcat.Doors.Where(InteriorFurnisher.ProperDoor).All(d => !d.Name.Contains("shower")));
             }
         }
+        // ---- a shop read from its prompt; in a small building the rooms asked for stay, the usual ones go first
+        {
+            var b = PromptParser.Parse("clothing shop, white walls, wooden floor, fitting room, stock room");
+            Check("shop: the kind and its sales floor first", b.Kind == "shop" && b.Rooms[0].Type == RoomTypes.Shop, string.Join(",", b.Rooms.Select(r => r.Type)));
+            var lay = InteriorLayout.BuildFitted(b, new Vector2(8.4f, 6.6f), 2, true);
+            var types = lay.Rooms.Select(r => r.Type).ToList();
+            Check("shop: in a small building the fitting room and the stock room asked for stay", types.Contains(RoomTypes.Fitting) && types.Contains(RoomTypes.Storage) && types.Contains(RoomTypes.Shop), string.Join(",", types) + " | " + string.Join("; ", b.Notes));
+        }
         // ---- occluders over an interior taken out: a box over it and a model's triangles over it go, the rest stays
         {
             var cut = MoloMax.Core.Gta.Map.OccluderCut.Make(new Vector2(0, 0), new Vector2(10, 8), 0.3f, 30, 36);
