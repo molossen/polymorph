@@ -597,22 +597,26 @@ public sealed class RoomComposer
                 for (float a = sp.From + l / 2 + 0.05f; a + l / 2 < sp.To; a += l + 0.05f)
                     OnWall(shelf, sp.Wall, a, 0.02f);
         }
-        // rails in rows across the middle, aisles of 1.2 m
+        // rails standing free in the middle, in rows with aisles of 1.1 m between them: the free spots nearest the middle
         var rail = P("rail");
         if (rail != null)
         {
             float l = MathF.Max(rail.Size.X, rail.Size.Y), d = MathF.Min(rail.Size.X, rail.Size.Y);
             var size = mx - mn; bool rowsX = size.X >= size.Y;
-            float m0 = 1.3f; // clear of the shelves on the walls
-            var from = mn + new Vector2(m0); var to = mx - new Vector2(m0);
-            int placed = 0;
-            for (float r = (rowsX ? from.Y : from.X) + d / 2; r < (rowsX ? to.Y : to.X) - d / 2; r += d + 1.2f)
-                for (float a = (rowsX ? from.X : from.Y) + l / 2; a < (rowsX ? to.X : to.Y) - l / 2; a += l + 1.0f)
-                {
-                    var c = rowsX ? new Vector2(a, r) : new Vector2(r, a);
-                    if (door.Width > 0 && Vector2.Distance(c, door.At) < 2.2f) continue; // the way in stays clear
-                    if (At(rail, c, rowsX ? Vector2.UnitY : Vector2.UnitX, longAcross: true) != null && ++placed >= 12) return;
-                }
+            var mid = (mn + mx) / 2;
+            var spots = new List<Vector2>();
+            for (float x = mn.X + 0.8f; x <= mx.X - 0.8f; x += 0.25f)
+                for (float y = mn.Y + 0.8f; y <= mx.Y - 0.8f; y += 0.25f) spots.Add(new Vector2(x, y));
+            var done = new List<Vector2>();
+            foreach (var c in spots.OrderBy(p => Vector2.Distance(p, mid)))
+            {
+                if (door.Width > 0 && Vector2.Distance(c, door.At) < 2.0f) continue; // the way in stays clear
+                // keep the rows apart: an aisle between two rails side by side, a gap between two in a row
+                if (done.Any(o => { var dd = c - o; float along = MathF.Abs(rowsX ? dd.X : dd.Y), across = MathF.Abs(rowsX ? dd.Y : dd.X); return across < d + 1.1f && along < l + 0.6f; })) continue;
+                if (At(rail, c, rowsX ? Vector2.UnitY : Vector2.UnitX, longAcross: true) == null) continue;
+                done.Add(c);
+                if (done.Count >= 10) break;
+            }
         }
     }
 
