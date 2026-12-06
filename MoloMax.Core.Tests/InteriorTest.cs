@@ -552,7 +552,7 @@ static class InteriorTest
                 var kb = new List<(Vector2 Min, Vector2 Max)>();
                 foreach (var (at, inward, w) in kr.Doors) { var along = new Vector2(-inward.Y, inward.X); var qa = at - along * (w / 2 + 0.25f); var qb = at + along * (w / 2 + 0.25f) + inward * 1.15f; kb.Add((Vector2.Min(qa, qb), Vector2.Max(qa, qb))); }
                 var kp = FurnitureSets.Place(ks, kr, kmn, kmx, kb);
-                Check("game kitchen: placed on the wall away from the door", kp != null && kp[0].Position.X > 2, kp == null ? "null" : string.Join(" ", kp.Select(q => q.Position)));
+                Check("game kitchen: placed against a wall, its pieces out of the door's way", kp != null && !(kp[0].Position.X > 0.07f - 0.5f && kp[0].Position.X < 1.53f + 0.5f && kp[0].Position.Y > 3.05f - 0.5f), kp == null ? "null" : string.Join(" ", kp.Select(q => q.Position)));
             }
             // a window of the facade with a reveal is lined out to it
             var plan2 = new RoomPlanData { Rooms = { new PlanRoom { Name = "r", X0 = 0, Y0 = 0, X1 = 4, Y1 = 4, Height = 3 } }, Openings = { new PlanOpening { X = 2, Y = 0, Width = 1.2f, Height = 1.3f, Sill = 0.9f, Reveal = 0.5f } } };

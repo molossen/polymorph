@@ -113,14 +113,27 @@ public static class FurnitureSets
     {
         var inward = RoomTemplate.Inward;
         (int Wall, float Along, float Score)? best = null;
+        // what stands on the floor, each piece's footprint in the set's frame
+        var standing = s.Items.Where(it => it.Position.Z + it.BoxMin.Z < 0.3f && MathF.Max(it.BoxMax.X - it.BoxMin.X, it.BoxMax.Y - it.BoxMin.Y) > 0.3f)
+            .Select(it => { var (fa, fb) = RoomTemplate.Foot(it.BoxMin, it.BoxMax, it.Yaw); var p = new Vector2(it.Position.X, it.Position.Y); return (p + fa, p + fb); }).ToList();
         for (int w = 0; w < 4; w++)
         {
             float len = w % 2 == 0 ? mx.X - mn.X : mx.Y - mn.Y, deep = w % 2 == 0 ? mx.Y - mn.Y : mx.X - mn.X;
             if (s.Width > len - 0.04f || s.Depth + walk > deep) continue;
             for (float a = 0.02f; a + s.Width <= len - 0.02f + 1e-3f; a += 0.1f)
             {
-                var (fmin, fmax) = Footprint(s, w, a, mn, mx);
-                if (busy.Any(b => fmin.X < b.Max.X && fmax.X > b.Min.X && fmin.Y < b.Max.Y && fmax.Y > b.Min.Y)) continue;
+                // the doors' ways against what stands on the floor (an L-shaped kitchen leaves its corner free)
+                float ang0 = MathF.Atan2(inward[w].Y, inward[w].X) - MathF.PI / 2;
+                var rot0 = Matrix3x2.CreateRotation(ang0); var org0 = WallStart(w, mn, mx) + Along(w) * a;
+                bool blocked = false;
+                foreach (var (rmin, rmax) in standing)
+                {
+                    var c0 = org0 + Vector2.Transform(rmin, rot0); var c1 = org0 + Vector2.Transform(rmax, rot0);
+                    var c2 = org0 + Vector2.Transform(new Vector2(rmin.X, rmax.Y), rot0); var c3 = org0 + Vector2.Transform(new Vector2(rmax.X, rmin.Y), rot0);
+                    var fmin = Vector2.Min(Vector2.Min(c0, c1), Vector2.Min(c2, c3)); var fmax = Vector2.Max(Vector2.Max(c0, c1), Vector2.Max(c2, c3));
+                    if (busy.Any(b => fmin.X < b.Max.X && fmax.X > b.Min.X && fmin.Y < b.Max.Y && fmax.Y > b.Min.Y)) { blocked = true; break; }
+                }
+                if (blocked) continue;
                 // windows behind its tall pieces (shelves, hoods) are covered: kept for the last
                 float win = 0;
                 foreach (var wi in room.Windows)
