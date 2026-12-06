@@ -10,14 +10,14 @@ public static class RoomTypes
 {
     public const string Living = "living", Bedroom = "bedroom", Bathroom = "bathroom", Kitchen = "kitchen", Dining = "dining",
         Office = "office", Hall = "hall", Closet = "closet", Bar = "bar", Club = "club", Vip = "vip", Storage = "storage",
-        Laundry = "laundry", Garage = "garage", Gym = "gym", Reception = "reception", Toilet = "toilet", Lounge = "lounge", Generic = "room";
+        Laundry = "laundry", Garage = "garage", Gym = "gym", Reception = "reception", Toilet = "toilet", Lounge = "lounge", Shop = "shop", Fitting = "fitting", Generic = "room";
 
-    public static readonly string[] All = { Living, Bedroom, Bathroom, Kitchen, Dining, Office, Hall, Closet, Bar, Club, Vip, Storage, Laundry, Garage, Gym, Reception, Toilet, Lounge, Generic };
+    public static readonly string[] All = { Living, Bedroom, Bathroom, Kitchen, Dining, Office, Hall, Closet, Bar, Club, Vip, Storage, Laundry, Garage, Gym, Reception, Toilet, Lounge, Shop, Fitting, Generic };
 
     /// <summary>Usual floor area in square metres (GTA scale, roomy enough for a ped and the camera).</summary>
     public static float DefaultArea(string type) => type switch
     {
-        Living => 32, Bedroom => 18, Bathroom => 8, Toilet => 4, Kitchen => 14, Dining => 36, Office => 14, Hall => 10,
+        Living => 32, Shop => 40, Fitting => 4, Bedroom => 18, Bathroom => 8, Toilet => 4, Kitchen => 14, Dining => 36, Office => 14, Hall => 10,
         Closet => 6, Bar => 30, Club => 80, Vip => 20, Storage => 8, Laundry => 6, Garage => 36, Gym => 30, Reception => 20, Lounge => 30,
         _ => 14,
     };
@@ -126,6 +126,8 @@ public static class PromptParser
         (RoomTypes.Dining, new[] { "dining room", "dining", "salle à manger", "salle a manger" }),
         (RoomTypes.Living, new[] { "living room", "living", "lounge area", "salon", "séjour", "sejour" }),
         (RoomTypes.Office, new[] { "office", "offices", "study", "bureau", "bureaux" }),
+        (RoomTypes.Fitting, new[] { "fitting room", "fitting rooms", "changing room", "changing rooms", "cabine d'essayage", "cabines d'essayage", "cabine", "cabines" }),
+        (RoomTypes.Shop, new[] { "sales floor", "shop floor", "showroom", "surface de vente" }),
         (RoomTypes.Closet, new[] { "walk-in closet", "walk in closet", "closet", "dressing", "wardrobe" }),
         (RoomTypes.Bar, new[] { "bar counter", "home bar", "bar" }),
         (RoomTypes.Club, new[] { "dance floor", "dancefloor", "piste de danse" }),
@@ -147,6 +149,7 @@ public static class PromptParser
         ("office", new[] { "office building", "offices", "agency", "agence", "company", "entreprise" }, new[] { RoomTypes.Reception, RoomTypes.Office, RoomTypes.Office, RoomTypes.Office, RoomTypes.Toilet, RoomTypes.Storage }),
         ("house", new[] { "house", "maison", "villa", "mansion", "manoir" }, new[] { RoomTypes.Living, RoomTypes.Kitchen, RoomTypes.Dining, RoomTypes.Bedroom, RoomTypes.Bedroom, RoomTypes.Bathroom, RoomTypes.Toilet }),
         ("apartment", new[] { "apartment", "apartement", "appartement", "flat", "studio", "loft", "condo" }, new[] { RoomTypes.Living, RoomTypes.Kitchen, RoomTypes.Bedroom, RoomTypes.Bathroom }),
+        ("shop", new[] { "clothing store", "clothes store", "clothing shop", "clothes shop", "boutique", "shop", "store", "magasin", "supermarket", "superette", "convenience", "épicerie", "epicerie", "liquor", "pharmacy", "pharmacie" }, new[] { RoomTypes.Shop, RoomTypes.Storage, RoomTypes.Office, RoomTypes.Toilet }),
         ("gym", new[] { "gym", "salle de sport", "fitness club" }, new[] { RoomTypes.Gym, RoomTypes.Reception, RoomTypes.Toilet, RoomTypes.Toilet, RoomTypes.Storage }),
         ("garage", new[] { "workshop", "garage", "atelier", "mechanic" }, new[] { RoomTypes.Garage, RoomTypes.Office, RoomTypes.Toilet, RoomTypes.Storage }),
     };
@@ -213,7 +216,7 @@ public static class PromptParser
             foreach (var type in g) b.Rooms.Add(new RoomRequest { Type = type, Name = n > 1 ? $"{type}_{++i}" : type });
         }
         // the main room first (it gets the entrance)
-        string main = b.Kind switch { "nightclub" => RoomTypes.Club, "restaurant" => RoomTypes.Dining, "office" => RoomTypes.Reception, "gym" => RoomTypes.Gym, "garage" => RoomTypes.Garage, _ => RoomTypes.Living };
+        string main = b.Kind switch { "shop" => RoomTypes.Shop, "nightclub" => RoomTypes.Club, "restaurant" => RoomTypes.Dining, "office" => RoomTypes.Reception, "gym" => RoomTypes.Gym, "garage" => RoomTypes.Garage, _ => RoomTypes.Living };
         b.Rooms = b.Rooms.OrderBy(r => r.Type == main ? 0 : 1)
             .ThenBy(r => r.Type is RoomTypes.Toilet or RoomTypes.Bathroom or RoomTypes.Storage or RoomTypes.Closet or RoomTypes.Laundry ? 1 : 0)
             .ThenByDescending(r => r.EffectiveArea).ToList();

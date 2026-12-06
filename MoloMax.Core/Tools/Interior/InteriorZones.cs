@@ -59,6 +59,10 @@ public sealed class RoleBook
         new("curtain", X(@"curtain|drape"), s => W(s) < 0.35f && L(s) is > 0.3f and < 2.6f && s.Z is > 1.4f and < 3.3f),
         new("sidetable", X(@"side_?table|sidetable|tab_?side|end_?table|tablesml|table_?sml|small_?table"), s => s.Z is > 0.35f and < 0.75f && L(s) is > 0.3f and < 0.9f),
         new("washer", X(@"washing|washer|dryer|mlaundry"), s => s.Z is > 0.7f and < 1.1f && L(s) < 0.9f),
+        new("rail", X(@"clothes_?rail|clothesrail|clothes_?rack|garment_?rail"), s => L(s) is > 0.7f and < 2.6f && s.Z is > 1.0f and < 2.3f),
+        new("till", X(@"^(?!.*(dam|still|truck)).*(till_0|_till$|shop_till|cashreg|cash_?reg)"), s => L(s) < 0.7f && s.Z < 0.6f),
+        new("shopcounter", X(@"pay_counter|shop_?counter|new_j_counter|counter_0\d_glass|ff_counter|_counter_0"), s => s.Z is > 0.8f and < 1.3f && L(s) is > 0.9f and < 3.6f),
+        new("shopshelf", X(@"^(?!.*(proxy|shadow|door|frame|glass|dining)).*(shelfrk|shelffloor|shelf_?unit|shelving|shelves|metalshelf)"), s => s.Z > 1.3f && L(s) is > 0.8f and < 3f && W(s) < 0.9f),
     };
 
     public static readonly string[] RoleNames = Roles.Select(r => r.Name).ToArray();
@@ -560,6 +564,58 @@ public sealed class RoomComposer
         Corners("plant", 1);
     }
 
+    /// <summary>
+    /// A shop: the counter with its till facing the entrance (staff side against the wall), shelves along the free walls,
+    /// clothes rails standing in rows in the middle with aisles a person and a trolley go through (1.2 m).
+    /// </summary>
+    public void Shop()
+    {
+        var door = Room.Doors.Count > 0 ? Room.Doors[0] : default;
+        // the counter: on the wall the door looks at (else the longest free one), 0.9 m off it for the staff
+        var counter = P("shopcounter") ?? P("barcounter") ?? P("counter");
+        if (counter != null)
+        {
+            float l = MathF.Max(counter.Size.X, counter.Size.Y);
+            var spans = FreeSpans(l + 0.4f);
+            int facing = door.Width > 0 ? Array.FindIndex(Inward, v => Vector2.Dot(v, door.Inward) < -0.9f) : -1;
+            foreach (var sp in spans.OrderBy(sp => sp.Wall == facing ? 0 : 1))
+            {
+                var c = OnWall(counter, sp.Wall, (sp.From + sp.To) / 2, 0.9f, surface: true);
+                if (c == null) continue;
+                Families.Remove(counter.Family);
+                var till = P("till");
+                if (till != null) OnSurface(till, counter, c);
+                break;
+            }
+        }
+        // shelves along the walls
+        var shelf = P("shopshelf") ?? P("bookshelf");
+        if (shelf != null)
+        {
+            float l = MathF.Max(shelf.Size.X, shelf.Size.Y);
+            foreach (var sp in FreeSpans(l + 0.1f).Take(3))
+                for (float a = sp.From + l / 2 + 0.05f; a + l / 2 < sp.To; a += l + 0.05f)
+                    OnWall(shelf, sp.Wall, a, 0.02f);
+        }
+        // rails in rows across the middle, aisles of 1.2 m
+        var rail = P("rail");
+        if (rail != null)
+        {
+            float l = MathF.Max(rail.Size.X, rail.Size.Y), d = MathF.Min(rail.Size.X, rail.Size.Y);
+            var size = mx - mn; bool rowsX = size.X >= size.Y;
+            float m0 = 1.3f; // clear of the shelves on the walls
+            var from = mn + new Vector2(m0); var to = mx - new Vector2(m0);
+            int placed = 0;
+            for (float r = (rowsX ? from.Y : from.X) + d / 2; r < (rowsX ? to.Y : to.X) - d / 2; r += d + 1.2f)
+                for (float a = (rowsX ? from.X : from.Y) + l / 2; a < (rowsX ? to.X : to.Y) - l / 2; a += l + 1.0f)
+                {
+                    var c = rowsX ? new Vector2(a, r) : new Vector2(r, a);
+                    if (door.Width > 0 && Vector2.Distance(c, door.At) < 2.2f) continue; // the way in stays clear
+                    if (At(rail, c, rowsX ? Vector2.UnitY : Vector2.UnitX, longAcross: true) != null && ++placed >= 12) return;
+                }
+        }
+    }
+
     /// <summary>Bar counter along a wall with stools in front, booths or sofas with tables along the others, speakers in corners.</summary>
     public void Bar(bool club)
     {
@@ -745,6 +801,7 @@ public sealed class RoomComposer
             case RoomTypes.Office or RoomTypes.Reception: Office(); Walls(2); Curtains(); break;
             case RoomTypes.Bar: Bar(false); Walls(2); break;
             case RoomTypes.Club or RoomTypes.Vip: Bar(type == RoomTypes.Club); break;
+            case RoomTypes.Shop: Shop(); Corners("plant", 1); break;
             default: return false;
         }
         SealClearances();

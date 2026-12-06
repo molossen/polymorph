@@ -302,6 +302,14 @@ public sealed partial class EditorApp
                 room.Windows.Add((at, inward, 1.2f, sill, top));
             }
         }
+        // one door for the interior, its doorways cut to its leaf so it sits in its frame
+        iaDoor = null;
+        if (iaDoors)
+        {
+            EnsureCatalogue();
+            iaDoor = InteriorFurnisher.ChooseDoor(iaCatalogue, seed);
+            if (iaDoor != null) InteriorFurnisher.FitOpenings(lay, iaDoor);
+        }
         lay.Plan.Heading = headingDeg;
         lay.Plan.OriginX = origin.X; lay.Plan.OriginY = origin.Y; lay.Plan.OriginZ = origin.Z;
         iaLayout = lay; iaOrigin = origin; iaHeading = headingDeg * MathF.PI / 180f;
@@ -349,6 +357,9 @@ public sealed partial class EditorApp
         return iaStatus;
     }
     int iaPendingSeed;
+    PropStat iaDoor;
+    /// <summary>The last check of the doors in their frames (empty: all fit).</summary>
+    public List<string> InteriorAiDoorProblems { get; private set; } = new();
 
     static string Short(string s) => s.Length > 40 ? s[..40] + "…" : s;
 
@@ -607,7 +618,14 @@ public sealed partial class EditorApp
             }
             var notes = new List<string>();
             var wanted = WantedProps(iaBrief, iaCatalogue, game, notes);
-            var place = InteriorFurnisher.Furnish(iaLayout, iaCatalogue, new InteriorFurnisher.Options { Seed = iaPendingSeed, Luxury = iaBrief?.Style.Luxury ?? 0.5f, Doors = iaDoors, Wanted = wanted, Book = iaBook, Profiles = iaProfiles }, notes);
+            var place = InteriorFurnisher.Furnish(iaLayout, iaCatalogue, new InteriorFurnisher.Options { Seed = iaPendingSeed, Luxury = iaBrief?.Style.Luxury ?? 0.5f, Doors = iaDoors, Wanted = wanted, Book = iaBook, Profiles = iaProfiles, Door = iaDoor }, notes);
+            // every door measured in its frame
+            if (iaDoors)
+            {
+                var cat = iaCatalogue;
+                InteriorAiDoorProblems = InteriorFurnisher.CheckDoors(iaLayout, place, n => cat.Doors.FirstOrDefault(d => d.Name == n));
+                notes.Add(InteriorAiDoorProblems.Count == 0 ? $"doors: {place.Count(p => p.Door)} in their frames" : "doors: " + string.Join("; ", InteriorAiDoorProblems.Take(4)));
+            }
             if (notes.Count > 0) InteriorAiReport += " (" + string.Join("; ", notes.Take(12)) + ")";
             if (!iaProps) place = place.Where(p => p.Door).ToList();
             iaPending = place;

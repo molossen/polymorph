@@ -245,6 +245,36 @@ static class InteriorTest
                 Check("building: rectangle starts at the chosen door", dl.X > an.RectMin.X && dl.X < an.RectMax.X && dl.Y > an.RectMin.Y && dl.Y < an.RectMax.Y && an.RectMin.Y - inner.Y < 0.8f && an.RectMin.Y - inner.Y > 0.2f, $"rect {an.RectMin} .. {an.RectMax}");
             }
         }
+        // ---- doors in their frames: the doorways cut to the interior's door, every door measured (game catalogue when there is one)
+        {
+            var path = "/mnt/user-data/uploads/MoloMax/ia_shots/interior_props.json";
+            if (File.Exists(path))
+            {
+                var gcat = PropCatalogue.FromJson(File.ReadAllText(path));
+                int doors = 0; var problems = new List<string>();
+                foreach (var pr in InteriorExamples.Prompts.Take(8))
+                    for (int sd = 1; sd <= 3; sd++)
+                    {
+                        var lay = InteriorLayout.Build(PromptParser.Parse(pr), null, sd);
+                        var door = InteriorFurnisher.ChooseDoor(gcat, sd);
+                        if (door == null) { problems.Add("no plain door in the catalogue"); break; }
+                        InteriorFurnisher.FitOpenings(lay, door);
+                        var placed = InteriorFurnisher.Furnish(lay, gcat, new InteriorFurnisher.Options { Seed = sd, Door = door }, new List<string>());
+                        doors += placed.Count(x => x.Door);
+                        problems.AddRange(InteriorFurnisher.CheckDoors(lay, placed, n => gcat.Doors.FirstOrDefault(d => d.Name == n)).Select(x => $"[{pr[..Math.Min(20, pr.Length)]} {sd}] {x}"));
+                    }
+                Check("doors: every door sits in its frame (jambs 0-3 cm, on the floor, under the head)", problems.Count == 0 && doors > 20, $"{doors} doors; " + string.Join(" | ", problems.Take(6)));
+                // the check sees a door that does not fit: a doorway left at its old width with a 1.3 m door forced in
+                var layBad = InteriorLayout.Build(PromptParser.Parse(InteriorExamples.Prompts[0]), null, 1);
+                var big = gcat.Doors.Where(InteriorFurnisher.ProperDoor).OrderByDescending(d => InteriorFurnisher.LeafSize(d).W).First();
+                var opB = layBad.Plan.Openings.First(o => !o.Window);
+                opB.Width = InteriorFurnisher.LeafSize(big).W + 0.10f;
+                var placedBad = InteriorFurnisher.Furnish(layBad, gcat, new InteriorFurnisher.Options { Seed = 1, Door = big }, new List<string>());
+                var probBad = InteriorFurnisher.CheckDoors(layBad, placedBad, n => gcat.Doors.FirstOrDefault(d => d.Name == n));
+                Check("doors: the check sees a door with gaps at its jambs", probBad.Any(x => x.Contains("gap at the jamb")), string.Join(" | ", probBad.Take(3)));
+                Check("doors: no shower screen or gate chosen as a door", gcat.Doors.Where(InteriorFurnisher.ProperDoor).All(d => !d.Name.Contains("shower")));
+            }
+        }
         // ---- occluders over an interior taken out: a box over it and a model's triangles over it go, the rest stays
         {
             var cut = MoloMax.Core.Gta.Map.OccluderCut.Make(new Vector2(0, 0), new Vector2(10, 8), 0.3f, 30, 36);
