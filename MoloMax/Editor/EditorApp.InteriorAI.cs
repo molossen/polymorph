@@ -619,7 +619,7 @@ public sealed partial class EditorApp
             }
             var notes = new List<string>();
             var wanted = WantedProps(iaBrief, iaCatalogue, game, notes);
-            var place = InteriorFurnisher.Furnish(iaLayout, iaCatalogue, new InteriorFurnisher.Options { Seed = iaPendingSeed, Luxury = iaBrief?.Style.Luxury ?? 0.5f, Doors = iaDoors, Wanted = wanted, Book = iaBook, Profiles = iaProfiles, Door = iaDoor, DoorFor = iaDoorFor }, notes);
+            var place = InteriorFurnisher.Furnish(iaLayout, iaCatalogue, new InteriorFurnisher.Options { Seed = iaPendingSeed, Luxury = iaBrief?.Style.Luxury ?? 0.5f, Doors = iaDoors, Wanted = wanted, Book = iaBook, Profiles = iaProfiles, Door = iaDoor, DoorFor = iaDoorFor, Look = iaBrief?.Style.Look ?? "" }, notes);
             // every door measured in its frame
             if (iaDoors)
             {

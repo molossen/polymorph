@@ -365,7 +365,7 @@ static class InteriorTest
         var book = RoleBook.Build(cat);
         var prof = new PropProfiles(); prof.Update(cat, book);
         Console.WriteLine("roles: " + string.Join(", ", book.ByRole.Select(k => k.Key + ":" + k.Value.Count)));
-        var pl = InteriorFurnisher.Furnish(lay, cat, new InteriorFurnisher.Options { Seed = seed, Luxury = b.Style.Luxury, Book = book, Profiles = prof }, notes);
+        var pl = InteriorFurnisher.Furnish(lay, cat, new InteriorFurnisher.Options { Seed = seed, Luxury = b.Style.Luxury, Book = book, Profiles = prof, Look = b.Style.Look }, notes);
         foreach (var r in lay.Rooms)
             Console.WriteLine($"{r.Plan.Name} ({r.Type}, {r.Max.X - r.Min.X:0.0}x{r.Max.Y - r.Min.Y:0.0}): " + string.Join(", ", pl.Where(p => p.Room == r.Plan.Name).Select(p => p.Archetype)));
         Console.WriteLine("notes: " + string.Join(" | ", notes));

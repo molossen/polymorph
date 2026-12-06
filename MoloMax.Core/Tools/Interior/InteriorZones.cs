@@ -62,6 +62,8 @@ public sealed class RoleBook
         new("recdesk", X(@"^(?!.*(decal|detail|sign|proxy|elevator|light|lamp|chair|plant|shad|edge|mirr|screen|dam)).*(reception_?desk|receptiondesk|frontdesk|front_?desk|pay_counter|bank_?counter|bankcounter|desk_?rec|info_?desk|lobby_?desk)"), s => s.Z is > 0.8f and < 1.35f && L(s) is > 1.2f and < 6.2f),
         new("bench", X(@"^(?!.*(work|press|weight|gym|tool|muscle|park|lights)).*(bench|waiting|seat_?row|row_?seat|airport_?seat|chairs_?row)"), s => L(s) is > 1.2f and < 3.4f && s.Z is > 0.4f and < 1.2f),
         new("rail", X(@"clothes_?rail|clothesrail|clothes_?rack|garment_?rail"), s => L(s) is > 0.7f and < 2.6f && s.Z is > 1.0f and < 2.3f),
+        new("gondola", X(@"^(?!.*(proxy|shadow|door|frame|lod)).*(247_?shelves|247_?shelf|gondola|liq_?shelf|ml_shelfrk|ret_ml_table|snack_?rack|grocery_?shelf|shelves_?ret)"), s => L(s) is > 0.9f and < 3.4f && s.Z is > 0.9f and < 2.4f),
+        new("showcase", X(@"^(?!.*(proxy|shadow|door|frame|lod|dam|broken|smash)).*(jewel_?cab|jewel_?case|jewel_?counter|display_?case|displayc|showcase|vitrine|glass_?case|watch_?case)"), s => L(s) is > 0.6f and < 3f && s.Z is > 0.8f and < 2.4f),
         new("till", X(@"^(?!.*(dam|still|truck)).*(till_0|_till$|shop_till|cashreg|cash_?reg)"), s => L(s) < 0.7f && s.Z < 0.6f),
         new("shopcounter", X(@"pay_counter|shop_?counter|new_j_counter|counter_0\d_glass|ff_counter|_counter_0"), s => s.Z is > 0.8f and < 1.3f && L(s) is > 0.9f and < 3.6f),
         new("shopshelf", X(@"^(?!.*(proxy|shadow|door|frame|glass|dining)).*(shelfrk|shelffloor|shelf_?unit|shelving|shelves|metalshelf)"), s => s.Z > 1.3f && L(s) is > 0.8f and < 3f && W(s) < 0.9f),
@@ -187,6 +189,8 @@ public sealed class RoomComposer
     /// </summary>
     /// <summary>Profiles with the models' real fronts (when known they decide the heading).</summary>
     public PropProfiles Profiles;
+    /// <summary>The kind of place ("convenience store", "jewelry store", "clothing store"...), from the prompt.</summary>
+    public string Look = "";
 
     float YawFacing(PropStat s, Vector2 dir, bool? longAcross = null)
     {
@@ -609,7 +613,14 @@ public sealed class RoomComposer
     public void Shop()
     {
         var door = Room.Doors.Count > 0 ? Room.Doors[0] : default;
-        CounterFacingDoor(P("shopcounter") ?? P("barcounter") ?? P("counter"), "till");
+        // the counter with its till facing the way in; without a shop counter a desk or a low sideboard serves
+        var counter = P("shopcounter") ?? P("barcounter") ?? P("counter") ?? P("recdesk", q => MathF.Max(q.Size.X, q.Size.Y) < 3.6f) ?? P("desk") ?? P("sideboard", q => q.Size.Z is > 0.75f and < 1.1f);
+        if (CounterFacingDoor(counter, "till") == null && counter != null)
+        {
+            Families.Remove(counter.Family);
+            var c2 = P("desk") ?? P("sideboard", q => q.Size.Z is > 0.75f and < 1.1f && q.Name != counter.Name);
+            if (c2 != null) CounterFacingDoor(c2, "till");
+        }
         // shelves along the walls
         var shelf = P("shopshelf") ?? P("bookshelf");
         if (shelf != null)
@@ -619,26 +630,32 @@ public sealed class RoomComposer
                 for (float a = sp.From + l / 2 + 0.05f; a + l / 2 < sp.To; a += l + 0.05f)
                     OnWall(shelf, sp.Wall, a, 0.02f);
         }
-        // rails standing free in the middle, in rows with aisles of 1.1 m between them: the free spots nearest the middle
-        var rail = P("rail");
-        if (rail != null)
+        // what stands free in the middle, in rows with aisles between: rails of clothes, the shelves of a grocery, a
+        // jeweller's glass cases
+        bool grocery = Look is "convenience store", jeweller = Look is "jewelry store";
+        var mid = (grocery ? P("gondola") ?? P("shopshelf") : null) ?? (jeweller ? P("showcase") : null) ?? (grocery || jeweller ? null : P("rail")) ?? P("rail");
+        if (mid != null) MiddleRows(mid, door, grocery ? 1.2f : 1.1f, jeweller ? 6 : 10);
+        if (jeweller) { var sc = P("showcase"); if (sc != null) { float l = MathF.Max(sc.Size.X, sc.Size.Y); foreach (var sp in FreeSpans(l + 0.2f).Take(2)) for (float a = sp.From + l / 2 + 0.1f; a + l / 2 < sp.To; a += l + 0.3f) OnWall(sc, sp.Wall, a, 0.05f); } }
+    }
+
+    /// <summary>Pieces standing free in rows, the free spots nearest the middle first, an aisle of <paramref name="aisle"/> between rows.</summary>
+    void MiddleRows(PropStat item, (Vector2 At, Vector2 Inward, float Width) door, float aisle, int max)
+    {
+        float l = MathF.Max(item.Size.X, item.Size.Y), d = MathF.Min(item.Size.X, item.Size.Y);
+        var size = mx - mn; bool rowsX = size.X >= size.Y;
+        var mid = (mn + mx) / 2;
+        var spots = new List<Vector2>();
+        for (float x = mn.X + 0.8f; x <= mx.X - 0.8f; x += 0.25f)
+            for (float y = mn.Y + 0.8f; y <= mx.Y - 0.8f; y += 0.25f) spots.Add(new Vector2(x, y));
+        var done = new List<Vector2>();
+        foreach (var c in spots.OrderBy(p => Vector2.Distance(p, mid)))
         {
-            float l = MathF.Max(rail.Size.X, rail.Size.Y), d = MathF.Min(rail.Size.X, rail.Size.Y);
-            var size = mx - mn; bool rowsX = size.X >= size.Y;
-            var mid = (mn + mx) / 2;
-            var spots = new List<Vector2>();
-            for (float x = mn.X + 0.8f; x <= mx.X - 0.8f; x += 0.25f)
-                for (float y = mn.Y + 0.8f; y <= mx.Y - 0.8f; y += 0.25f) spots.Add(new Vector2(x, y));
-            var done = new List<Vector2>();
-            foreach (var c in spots.OrderBy(p => Vector2.Distance(p, mid)))
-            {
-                if (door.Width > 0 && Vector2.Distance(c, door.At) < 2.0f) continue; // the way in stays clear
-                // keep the rows apart: an aisle between two rails side by side, a gap between two in a row
-                if (done.Any(o => { var dd = c - o; float along = MathF.Abs(rowsX ? dd.X : dd.Y), across = MathF.Abs(rowsX ? dd.Y : dd.X); return across < d + 1.1f && along < l + 0.6f; })) continue;
-                if (At(rail, c, rowsX ? Vector2.UnitY : Vector2.UnitX, longAcross: true) == null) continue;
-                done.Add(c);
-                if (done.Count >= 10) break;
-            }
+            if (door.Width > 0 && Vector2.Distance(c, door.At) < 2.0f) continue; // the way in stays clear
+            // keep the rows apart: an aisle between two side by side, a gap between two in a row
+            if (done.Any(o => { var dd = c - o; float along = MathF.Abs(rowsX ? dd.X : dd.Y), across = MathF.Abs(rowsX ? dd.Y : dd.X); return across < d + aisle && along < l + 0.6f; })) continue;
+            if (At(item, c, rowsX ? Vector2.UnitY : Vector2.UnitX, longAcross: true) == null) continue;
+            done.Add(c);
+            if (done.Count >= max) break;
         }
     }
 

@@ -33,6 +33,8 @@ public static class InteriorFurnisher
         public PropStat Door;
         /// <summary>The door each doorway was cut for (null: none, the doorway stays open).</summary>
         public Dictionary<PlanOpening, PropStat> DoorFor;
+        /// <summary>The kind of place read from the prompt ("convenience store", "jewelry store"...): how a shop floor is laid out.</summary>
+        public string Look = "";
     }
 
     // ---- doors in their frames. The room builder lines an inner doorway with boards 18 mm thick (the casing sits on them);
@@ -249,7 +251,7 @@ public static class InteriorFurnisher
                 var a = at - along * (w / 2 + 0.25f); var b = at + along * (w / 2 + 0.25f) + inward * 1.15f;
                 busy.Add((Vector2.Min(a, b), Vector2.Max(a, b)));
             }
-            RoomComposer composer = opt.Book != null ? new RoomComposer(room, mn, mx, opt.Book, rng, opt.Luxury, busy) { Profiles = opt.Profiles } : null;
+            RoomComposer composer = opt.Book != null ? new RoomComposer(room, mn, mx, opt.Book, rng, opt.Luxury, busy) { Profiles = opt.Profiles, Look = opt.Look ?? "" } : null;
             if (type == RoomTypes.Hall)
             {
                 FurnishFew(room, cat, rng, mn, mx, busy, res, 1);
@@ -267,7 +269,7 @@ public static class InteriorFurnisher
                 for (int attempt = 0; attempt < Math.Max(1, opt.Attempts); attempt++)
                 {
                     var b = doorBusy.ToList();
-                    var c = new RoomComposer(room, mn, mx, opt.Book, attempt == 0 ? rng : new Random(opt.Seed * 7919 + attempt * 104729 + room.Plan.Name.GetHashCode()), opt.Luxury, b) { Profiles = opt.Profiles };
+                    var c = new RoomComposer(room, mn, mx, opt.Book, attempt == 0 ? rng : new Random(opt.Seed * 7919 + attempt * 104729 + room.Plan.Name.GetHashCode()), opt.Luxury, b) { Profiles = opt.Profiles, Look = opt.Look ?? "" };
                     bool ok = c.Compose(room == layout.Rooms[0] ? opt.Wanted : new List<PropStat>());
                     if (!ok) { composed = false; best = c; bestBusy = b; break; }
                     composed = true;
@@ -413,7 +415,7 @@ public static class InteriorFurnisher
 
     static readonly System.Text.RegularExpressions.Regex Junk = R(@"telescope|wellie|meat|carcass|coo_quarter|_quarter|paproll|swag|counterfeit|weapon|gun|drug|coke|meth|weed|cash|_fig|statue|rub_|rubbish|trash|litter|skid|sleepbag|matress|mattress|cardboard|boxpile|box_pile|crate|pallet|cherenkov|oilbot|oil_|spray|bin_bag|binbag|debris|junk|broken|dirty|old_|tyre|tire|bucket|mop|paint_can|jerry|gascan");
     static readonly System.Text.RegularExpressions.Regex Gaming = R(@"casino|chips_|casino_slot|slot_0|slotmachine|roulette|blackjack|poker|_arcade|arcade_|pole_dance|stripper|_dj_|dj_deck|vw_prop_vw_(?!.*(bin|chair))");
-    static readonly System.Text.RegularExpressions.Regex NotFurniture = R(@"door|gate|window|frame|_col$|lod|proxy|balastrude|balustrade|railing");
+    static readonly System.Text.RegularExpressions.Regex NotFurniture = R(@"door|gate|window|frame|_col$|lod|proxy|balastrude|balustrade|railing|telescope");
 
     /// <summary>Rubbish and boxes in a squat, never in a clean place; doors are not furniture.</summary>
     static bool Suits(PropStat s, Options opt)
