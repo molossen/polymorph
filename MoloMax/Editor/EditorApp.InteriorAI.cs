@@ -370,7 +370,7 @@ public sealed partial class EditorApp
         var res = new[] { -1, -1, -1 };
         bool wet = r.Type is RoomTypes.Bathroom or RoomTypes.Toilet or RoomTypes.Kitchen or RoomTypes.Laundry;
         bool rough = r.Type is RoomTypes.Garage or RoomTypes.Storage;
-        var phrases = new[] { b.Style.Floor, b.Style.Walls, b.Style.Ceiling };
+        var phrases = new[] { b.Style.For(r.Type, 0), b.Style.For(r.Type, 1), b.Style.For(r.Type, 2) };
         var used = new HashSet<string>();
         for (int slot = 0; slot < 3; slot++)
         {

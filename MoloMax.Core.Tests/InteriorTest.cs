@@ -283,10 +283,33 @@ static class InteriorTest
         // ---- a shop read from its prompt; in a small building the rooms asked for stay, the usual ones go first
         {
             var b = PromptParser.Parse("clothing shop, white walls, wooden floor, fitting room, stock room");
-            Check("shop: the kind and its sales floor first", b.Kind == "shop" && b.Rooms[0].Type == RoomTypes.Shop, string.Join(",", b.Rooms.Select(r => r.Type)));
+            Check("shop: the kind and its sales floor first", b.Kind == "clothing store" && b.Rooms[0].Type == RoomTypes.Shop, string.Join(",", b.Rooms.Select(r => r.Type)));
             var lay = InteriorLayout.BuildFitted(b, new Vector2(8.4f, 6.6f), 2, true);
             var types = lay.Rooms.Select(r => r.Type).ToList();
             Check("shop: in a small building the fitting room and the stock room asked for stay", types.Contains(RoomTypes.Fitting) && types.Contains(RoomTypes.Storage) && types.Contains(RoomTypes.Shop), string.Join(",", types) + " | " + string.Join("; ", b.Notes));
+        }
+        // ---- the look of each kind of place: its main room, its finishes, its ceiling
+        {
+            (string Prompt, string Look, string Main, string Floor)[] looks =
+            {
+                ("city hall lobby with offices", "city hall", RoomTypes.Reception, "marble"),
+                ("a bank", "bank", RoomTypes.Reception, "marble"),
+                ("police station", "police station", RoomTypes.Reception, "tile"),
+                ("open space office", "office", RoomTypes.Reception, "wood"),
+                ("convenience store", "convenience store", RoomTypes.Shop, "tile"),
+                ("jewelry store", "jewelry store", RoomTypes.Shop, "marble"),
+                ("hotel lobby", "hotel", RoomTypes.Reception, "marble"),
+            };
+            foreach (var (pr, lk, main, floor) in looks)
+            {
+                var b = PromptParser.Parse(pr);
+                var lfin = InteriorMaterials.Read(b.Style.For(b.Rooms[0].Type, 0)).Finish;
+                Check($"look: \"{pr}\" -> {lk}, {main} first, {floor} floor", b.Style.Look == lk && b.Rooms[0].Type == main && lfin == floor, $"{b.Style.Look}, {b.Rooms[0].Type} {b.Rooms[0].Area:0} m², floor {lfin}, ceiling {b.Style.CeilingHeight}, rooms {string.Join(",", b.Rooms.Select(r => r.Type))}");
+            }
+            var said = PromptParser.Parse("city hall with dark green walls");
+            Check("look: what the prompt says wins over the place's look", said.Style.For(RoomTypes.Reception, 1).Contains("green"));
+            var hall = InteriorLayout.Build(PromptParser.Parse("city hall"), null, 1);
+            Check("look: a city hall's lobby is a big high hall", hall.Rooms[0].Type == RoomTypes.Reception && (hall.Rooms[0].Max - hall.Rooms[0].Min) is var sz && sz.X * sz.Y > 60 && hall.Rooms[0].Plan.Height >= 4f, $"{(hall.Rooms[0].Max - hall.Rooms[0].Min)} h {hall.Rooms[0].Plan.Height}");
         }
         // ---- occluders over an interior taken out: a box over it and a model's triangles over it go, the rest stays
         {

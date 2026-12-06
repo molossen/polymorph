@@ -21,6 +21,24 @@ public sealed partial class EditorApp
     public static string ApiInfoFile => Path.Combine(AppSettings.DataDir, "api.json");
     string apiShotPath;
 
+    // ---- a sequence of views captured one per frame (camera moves, two frames to settle, then the PNG): turntables, videos
+    readonly Queue<(Vector3 Target, float Distance, float Yaw, float Pitch, string Path)> shotQueue = new();
+    int shotWait;
+    /// <summary>Views to capture in order (the active view's camera is moved for each); the PNGs are written frame after frame.</summary>
+    public void QueueShots(IEnumerable<(Vector3 Target, float Distance, float Yaw, float Pitch, string Path)> shots) { foreach (var s in shots) shotQueue.Enqueue(s); }
+    public int ShotsLeft => shotQueue.Count + (shotWait > 0 ? 1 : 0);
+    void PumpShotQueue()
+    {
+        if (apiShotPath != null || shotQueue.Count == 0) return;
+        if (shotWait == 0)
+        {
+            var s = shotQueue.Peek(); var c = Viewports[ActiveViewport].Camera;
+            c.Target = s.Target; c.Distance = s.Distance; c.Yaw = s.Yaw; c.Pitch = s.Pitch;
+            shotWait = 3;
+        }
+        else if (--shotWait == 0) apiShotPath = shotQueue.Dequeue().Path;
+    }
+
     void StartApi()
     {
         RegisterApi();

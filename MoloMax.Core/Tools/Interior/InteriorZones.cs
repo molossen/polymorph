@@ -59,6 +59,8 @@ public sealed class RoleBook
         new("curtain", X(@"curtain|drape"), s => W(s) < 0.35f && L(s) is > 0.3f and < 2.6f && s.Z is > 1.4f and < 3.3f),
         new("sidetable", X(@"side_?table|sidetable|tab_?side|end_?table|tablesml|table_?sml|small_?table"), s => s.Z is > 0.35f and < 0.75f && L(s) is > 0.3f and < 0.9f),
         new("washer", X(@"washing|washer|dryer|mlaundry"), s => s.Z is > 0.7f and < 1.1f && L(s) < 0.9f),
+        new("recdesk", X(@"reception|recep_?desk|front_?desk|pay_counter|bank_?counter|desk_?rec|info_?desk"), s => s.Z is > 0.8f and < 1.35f && L(s) is > 1.2f and < 5f),
+        new("bench", X(@"^(?!.*(work|press|weight|gym|tool)).*(bench|waiting|seat_?row|row_?seat|airport_?seat|chairs_?row)"), s => L(s) is > 1.2f and < 3.4f && s.Z is > 0.4f and < 1.2f),
         new("rail", X(@"clothes_?rail|clothesrail|clothes_?rack|garment_?rail"), s => L(s) is > 0.7f and < 2.6f && s.Z is > 1.0f and < 2.3f),
         new("till", X(@"^(?!.*(dam|still|truck)).*(till_0|_till$|shop_till|cashreg|cash_?reg)"), s => L(s) < 0.7f && s.Z < 0.6f),
         new("shopcounter", X(@"pay_counter|shop_?counter|new_j_counter|counter_0\d_glass|ff_counter|_counter_0"), s => s.Z is > 0.8f and < 1.3f && L(s) is > 0.9f and < 3.6f),
@@ -571,23 +573,7 @@ public sealed class RoomComposer
     public void Shop()
     {
         var door = Room.Doors.Count > 0 ? Room.Doors[0] : default;
-        // the counter: on the wall the door looks at (else the longest free one), 0.9 m off it for the staff
-        var counter = P("shopcounter") ?? P("barcounter") ?? P("counter");
-        if (counter != null)
-        {
-            float l = MathF.Max(counter.Size.X, counter.Size.Y);
-            var spans = FreeSpans(l + 0.4f);
-            int facing = door.Width > 0 ? Array.FindIndex(Inward, v => Vector2.Dot(v, door.Inward) < -0.9f) : -1;
-            foreach (var sp in spans.OrderBy(sp => sp.Wall == facing ? 0 : 1))
-            {
-                var c = OnWall(counter, sp.Wall, (sp.From + sp.To) / 2, 0.9f, surface: true);
-                if (c == null) continue;
-                Families.Remove(counter.Family);
-                var till = P("till");
-                if (till != null) OnSurface(till, counter, c);
-                break;
-            }
-        }
+        CounterFacingDoor(P("shopcounter") ?? P("barcounter") ?? P("counter"), "till");
         // shelves along the walls
         var shelf = P("shopshelf") ?? P("bookshelf");
         if (shelf != null)
@@ -618,6 +604,45 @@ public sealed class RoomComposer
                 if (done.Count >= 10) break;
             }
         }
+    }
+
+    /// <summary>A counter on the wall the entrance looks at (else the longest free one), 0.9 m off it for the staff, its till on it.</summary>
+    PropPlacement CounterFacingDoor(PropStat counter, string onTop)
+    {
+        if (counter == null) return null;
+        var door = Room.Doors.Count > 0 ? Room.Doors[0] : default;
+        float l = MathF.Max(counter.Size.X, counter.Size.Y);
+        int facing = door.Width > 0 ? Array.FindIndex(Inward, v => Vector2.Dot(v, door.Inward) < -0.9f) : -1;
+        foreach (var sp in FreeSpans(l + 0.4f).OrderBy(sp => sp.Wall == facing ? 0 : 1))
+        {
+            var c = OnWall(counter, sp.Wall, (sp.From + sp.To) / 2, 0.9f, surface: true);
+            if (c == null) continue;
+            Families.Remove(counter.Family);
+            var top = onTop != null ? P(onTop) : null;
+            if (top != null) OnSurface(top, counter, c);
+            return c;
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// A public lobby (city hall, bank, hotel, police station): the reception desk facing the entrance, waiting benches or
+    /// sofas along the side walls with low tables, plants in the corners, pictures on the walls, the middle kept free.
+    /// </summary>
+    public void Lobby()
+    {
+        CounterFacingDoor(P("recdesk") ?? P("shopcounter") ?? P("barcounter") ?? P("desk"), null);
+        var seat = P("bench") ?? P("sofa");
+        if (seat != null)
+        {
+            float l = MathF.Max(seat.Size.X, seat.Size.Y);
+            int n = 0;
+            foreach (var sp in FreeSpans(l + 0.6f).Take(3))
+                for (float a = sp.From + l / 2 + 0.3f; a + l / 2 < sp.To - 0.3f && n < 6; a += l + 0.6f)
+                    if (OnWall(seat, sp.Wall, a, 0.05f) != null) n++;
+        }
+        Corners("plant", 4);
+        Walls(3);
     }
 
     /// <summary>Bar counter along a wall with stools in front, booths or sofas with tables along the others, speakers in corners.</summary>
@@ -802,7 +827,9 @@ public sealed class RoomComposer
             case RoomTypes.Kitchen: Kitchen(); break;
             case RoomTypes.Bathroom: Bathroom(true); break;
             case RoomTypes.Toilet: Bathroom(false); break;
+            case RoomTypes.Reception when (mx - mn).X * (mx - mn).Y > 28: Lobby(); break;
             case RoomTypes.Office or RoomTypes.Reception: Office(); Walls(2); Curtains(); break;
+            case RoomTypes.Meeting: Dining(mn + new Vector2(0.5f), mx - new Vector2(0.5f)); Walls(2); Corners("plant", 1); Curtains(); break;
             case RoomTypes.Bar: Bar(false); Walls(2); break;
             case RoomTypes.Club or RoomTypes.Vip: Bar(type == RoomTypes.Club); break;
             case RoomTypes.Shop: Shop(); Corners("plant", 1); break;

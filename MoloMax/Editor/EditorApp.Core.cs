@@ -248,6 +248,7 @@ public sealed partial class EditorApp : IDisposable
         imgui.Render();
         Prof("imgui");
         SelfTestAfterRender();
+        PumpShotQueue();
         if (apiShotPath != null) { try { Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(apiShotPath))); gpu.Capture(apiShotPath); } catch (Exception e) { SetStatus("Screenshot failed: " + e.Message); } apiShotPath = null; }
         bool visible = gpu.Present(true);
         Prof("present");
