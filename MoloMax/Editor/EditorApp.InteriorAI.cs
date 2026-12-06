@@ -347,8 +347,9 @@ public sealed partial class EditorApp
                 var d = Copy(down); var u = Copy(up);
                 string tag = $"{(atStart ? "start" : "end")} row {row}{(mir ? " mirrored" : "")}";
                 // the floor above: from the entrance wall as far as it stands over the rooms
-                float X = footprint.Value.X;
-                while (X > 4 && PlanCover(1, Vector2.Zero, new Vector2(X, footprint.Value.Y), mir) < 0.93f) X -= 0.2f;
+                float X = 0;
+                while (X + 0.2f <= footprint.Value.X + 0.01f && PlanCover(1, new Vector2(X, 0), new Vector2(X + 0.2f, footprint.Value.Y), mir) >= 0.9f) X += 0.2f;
+                if (X > footprint.Value.X - 0.2f) X = footprint.Value.X;
                 if (!atStart && X < footprint.Value.X - 0.01f) { stairWhy += $" [{tag}: the floor above stops at {X:0.0} m]"; continue; }
                 var gs = new FloorSpec { Rise = storey, StairHeight = storey + h, StairAtStart = atStart, StairRow = row, MaxMainW = atStart ? X - FloorSpec.StairWidth : null };
                 var g = InteriorLayout.BuildFitted(d, footprint, seed, true, gs);
