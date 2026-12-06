@@ -24,6 +24,7 @@ static class ModularTest
         Check("reusable: v_57_ mesh without collision is not", !PropCategories.Reusable("v_57_franklin_kitch_mesh", new Vector3(2, 1, 1), false));
         Check("reusable: v_54_ piece with its own collision is", PropCategories.Reusable("v_54_lng_sofa", new Vector3(2, 1, 1), true));
         Check("reusable: a 6 x 6 m decor mesh is not", !PropCategories.Reusable("v_res_bigdecor", new Vector3(6, 6, 1), true));
+        Check("reusable: pieces of the building (stairs, partitions, glazing, ivy) are not", new[] { "apa_mp_h_01_liv_stairs_struct", "apa_mp_h_01_living_stairs_ramp", "apa_mp_h_01_living_glass2", "apa_mp_h_01_ivy_01", "v_ilev_partition_01" }.All(n => !PropCategories.Reusable(n, new Vector3(2, 1, 2), true)) && PropCategories.Reusable("apa_mp_h_stn_sofacorn_07", new Vector3(2, 2, 1), true));
         Check("reusable: decal and shadow meshes are not", !PropCategories.Reusable("v_res_floor_decal", new Vector3(1, 1, 0), false) && !PropCategories.Reusable("prop_sofa_shadow", new Vector3(2, 1, 0), false));
 
         // ---- placement checks: a 4 x 4 room, a door on its +X wall

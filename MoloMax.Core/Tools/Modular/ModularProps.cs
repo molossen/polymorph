@@ -73,6 +73,8 @@ public static class PropCategories
         var n = name ?? "";
         if (size.X > 5f && size.Y > 5f) return false;
         if (Regex.IsMatch(n, @"_(decal|shadow|reflect|proxy|lod)", RegexOptions.IgnoreCase)) return false;
+        // pieces of the building itself: stairs, ramps, partitions, beams, columns, railings, glazing, ivy on its walls
+        if (Regex.IsMatch(n, @"stair|_struct|ramp|partition|_beam|column|pillar|railing|balust|_ivy|ivy_|_glass\d|glazing|_window|_ceiling|_floor\b|skylight", RegexOptions.IgnoreCase)) return false;
         if (Melted.IsMatch(n)) return collision == true && !Regex.IsMatch(n, @"_(shell|wall|floor|ceil|skirt|trim)", RegexOptions.IgnoreCase);
         return true;
     }

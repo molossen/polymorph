@@ -52,7 +52,6 @@ public sealed partial class EditorApp
     // ---- sets, collision, templates, checks
     string modSetNew = "";
     readonly Dictionary<uint, bool?> modOwnCol = new();
-    bool modColInSets;
     string modTplName = "kitchen";
     int modTplPick;
     List<string> modTplNotes = new();
@@ -692,30 +691,54 @@ public sealed partial class EditorApp
 
     void ModCollision()
     {
-        Ui.TextWrapped("The MLO keeps one collision (.ybn). Game props without a collision of their own get a fitted box in it, with the RoomID of the room holding them.");
+        Ui.TextWrapped("Game props without a collision of their own get a fitted box. Props always there: the box goes in the MLO's one .ybn with the RoomID of their room. Props in an entity set: their boxes go in a small collision model placed in the same set, so they come and go with it.");
         var props = Scene.Objects.Where(o => o.Gta.GameArchetype != null && o.Gta.Role == GtaRole.Prop).ToList();
         var none = props.Where(o => OwnCollision(o) == false && !HasBoxCollision(o)).ToList();
         int inSets = none.Count(o => !string.IsNullOrWhiteSpace(o.Gta.EntitySet));
         Ui.Text($"{props.Count} props, {none.Count} without a collision of their own" + (inSets > 0 ? $" ({inSets} in an entity set)" : ""));
-        ImGui.Checkbox("Also the props in entity sets", ref modColInSets);
-        Theme.Tip("A box in the .ybn stays when its set is switched off (the game cannot switch collision with the set): left out by default.");
-        var todo = none.Where(o => modColInSets || string.IsNullOrWhiteSpace(o.Gta.EntitySet)).ToList();
-        if (todo.Count == 0) ImGui.BeginDisabled();
-        if (ImGui.Button($"Add {todo.Count} box collision(s)")) AddBoxCollisions(todo);
-        if (todo.Count == 0) ImGui.EndDisabled();
+        if (none.Count == 0) ImGui.BeginDisabled();
+        if (ImGui.Button($"Add {none.Count} box collision(s)")) AddBoxCollisions(none);
+        if (none.Count == 0) ImGui.EndDisabled();
         ImGui.BeginChild("##colist", new Vector2(0, 0), ImGuiChildFlags.Borders);
         foreach (var o in none.Take(400))
             Ui.TextDisabled($"{o.Name}{(string.IsNullOrWhiteSpace(o.Gta.EntitySet) ? "" : "  · set " + o.Gta.EntitySet)}");
         ImGui.EndChild();
     }
 
+    /// <summary>
+    /// A fitted box per prop. Always-there props: a Collision object of the scene (it joins the MLO's .ybn). Props of an
+    /// entity set: the box is a child of that set's collision model (a 1 cm marker on the floor carrying the boxes as its
+    /// embedded bound), placed in the set, so the game loads and unloads the collision with the set.
+    /// </summary>
     void AddBoxCollisions(List<SceneObject> list)
     {
-        int n = 0;
+        int n = 0, inSet = 0;
         Do("Box collisions", () =>
         {
             const string folder = ModularFolder + "/collisions";
             if (!Scene.Folders.Contains(folder)) Scene.Folders.Add(folder);
+            var carriers = new Dictionary<string, SceneObject>(StringComparer.OrdinalIgnoreCase);
+            SceneObject Carrier(string set, Vector3 at)
+            {
+                set = set.Trim();
+                if (carriers.TryGetValue(set, out var c0)) return c0;
+                var name = "setcol_" + set;
+                var ex = Scene.Objects.FirstOrDefault(x => x.Name == name && x.GtaType == GtaObjectType.Drawable);
+                if (ex == null)
+                {
+                    // the visible part: one 1 cm square just under the floor line, never seen
+                    var m = new PolyMesh();
+                    int a0 = m.AddVertex(new Vector3(-0.005f, -0.005f, 0)), a1 = m.AddVertex(new Vector3(0.005f, -0.005f, 0)), a2 = m.AddVertex(new Vector3(0.005f, 0.005f, 0)), a3 = m.AddVertex(new Vector3(-0.005f, 0.005f, 0));
+                    m.AddFace(new[] { a0, a1, a2, a3 });
+                    var mat = ToolMaterial("molo_setcol", "default", new Vector3(0.3f));
+                    m.SetAllMaterial(mat.Id);
+                    ex = Scene.Add(name, m, at - new Vector3(0, 0, 0.002f));
+                    ex.Name = name; ex.Folder = folder;
+                    ex.Gta.Role = GtaRole.Prop; ex.Gta.EntitySet = set; ex.Gta.NoAutoCollision = true; ex.Gta.PropCollision = GtaPropCollision.None; // its model is named after the resource (FiveM model names are global)
+                }
+                carriers[set] = ex;
+                return ex;
+            }
             foreach (var o in list)
             {
                 if (o.Mesh == null || o.Mesh.Verts.Count == 0) continue;
@@ -725,12 +748,14 @@ public sealed partial class EditorApp
                 var mesh = Primitives.Box(s.X, s.Y, s.Z);
                 var basePt = Vector3.Transform(new Vector3((a.X + b.X) / 2, (a.Y + b.Y) / 2, a.Z), o.World);
                 var c = Scene.Add(o.Name + "_col", mesh, basePt, GtaObjectType.Collision);
-                c.Name = o.Name + "_col"; c.Rotation = o.Rotation; c.Folder = folder; c.Touch();
+                c.Name = o.Name + "_col"; c.Rotation = o.Rotation; c.Folder = folder;
+                if (!string.IsNullOrWhiteSpace(o.Gta.EntitySet)) { c.ParentId = Carrier(o.Gta.EntitySet, basePt).Id; inSet++; }
+                c.Touch();
                 n++;
             }
         });
         renderer.Collect(Scene);
-        modStatus = $"{n} box collision(s) added: they go in the MLO's one .ybn with the RoomID of their room.";
+        modStatus = $"{n} box collision(s) added: {n - inSet} in the MLO's .ybn, {inSet} in the collision models of their entity sets (they come and go with the set).";
     }
 
     // ================================================================ 6. room templates
