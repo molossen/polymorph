@@ -311,10 +311,12 @@ public sealed partial class EditorApp
         InteriorBrief down = brief, up = null;
         if (an0 != null && iaUseFloors && an0.Levels.Count > 1) { (down, up) = SplitFloors(brief); if (up == null) down = brief; }
         // the plan (entrance wall at x = 0) → the building's frame: how much of a plan rectangle a floor stands over
-        Vector2 Tp(Vector2 p) => side switch { 1 => new(bsize.X - p.X, p.Y), 2 => new(p.Y, p.X), 3 => new(p.Y, bsize.Y - p.X), _ => p };
-        float PlanCover(int level, Vector2 a, Vector2 b)
+        // (mirrored across the plan's depth when the corridor is better on the other long wall)
+        bool mirrorY = false;
+        Vector2 Tp(Vector2 p, bool mir) { if (mir) p = new Vector2(p.X, (footprint?.Y ?? 0) - p.Y); return side switch { 1 => new(bsize.X - p.X, p.Y), 2 => new(p.Y, p.X), 3 => new(p.Y, bsize.Y - p.X), _ => p }; }
+        float PlanCover(int level, Vector2 a, Vector2 b, bool mir)
         {
-            var p0 = Tp(a) + an0.RectMin; var p1 = Tp(b) + an0.RectMin;
+            var p0 = Tp(a, mir) + an0.RectMin; var p1 = Tp(b, mir) + an0.RectMin;
             return an0.CoverOf(level, Vector2.Min(p0, p1), Vector2.Max(p0, p1));
         }
         // the wings beside the rooms (an L-shaped house): one room each on the floors that stand over them
@@ -338,29 +340,31 @@ public sealed partial class EditorApp
             if (an0.HasAnnex && an0.CoverOf(1, an0.AnnexMin, an0.AnnexMax) >= 0.9f) annexReqs[1] = TakeAnnexRoom(up, true);
             // where the stair goes: the end or the start of a row, the first place the floor above stands over, with the
             // floor above reaching as far as it stands over the rooms
+            string stairWhy = "";
             static InteriorBrief Copy(InteriorBrief b) => new() { Prompt = b.Prompt, Kind = b.Kind, Style = b.Style, Notes = new(b.Notes), Wanted = b.Wanted, Rooms = b.Rooms.ToList() };
-            foreach (var (atStart, row) in new[] { (false, 1), (false, 0), (true, 1), (true, 0) })
+            foreach (var (atStart, row, mir) in new[] { (false, 1, false), (false, 0, false), (false, 1, true), (true, 1, false), (true, 0, false), (true, 1, true) })
             {
                 var d = Copy(down); var u = Copy(up);
                 var g = InteriorLayout.BuildFitted(d, footprint, seed, true, new FloorSpec { Rise = storey, StairHeight = storey + h, StairAtStart = atStart, StairRow = row });
-                if (g.Stair == null) continue;
+                if (g.Stair == null) { stairWhy += $" [{(atStart ? "start" : "end")} row {row}{(mir ? " mirrored" : "")}: no slot]"; continue; }
                 var sr = g.Rooms.First(r => r.Type == RoomTypes.Stairs);
-                if (PlanCover(1, sr.Min, sr.Max) < 0.95f) continue;
+                float scov = PlanCover(1, sr.Min, sr.Max, mir);
+                if (scov < 0.95f) { stairWhy += $" [{(atStart ? "start" : "end")} row {row}{(mir ? " mirrored" : "")}: floor above over {scov * 100:0} % of the stair]"; continue; }
                 // the floor above: from the entrance wall as far as it stands over the rooms
                 float X = footprint.Value.X;
-                while (X > 4 && PlanCover(1, Vector2.Zero, new Vector2(X, footprint.Value.Y)) < 0.93f) X -= 0.2f;
-                if (X < sr.Max.X - 0.01f) continue;
+                while (X > 4 && PlanCover(1, Vector2.Zero, new Vector2(X, footprint.Value.Y), mir) < 0.93f) X -= 0.2f;
+                if (X < sr.Max.X - 0.01f) { stairWhy += $" [{(atStart ? "start" : "end")} row {row}{(mir ? " mirrored" : "")}: floor above reaches {X:0.0} m, stair to {sr.Max.X:0.0}]"; continue; }
                 var ul = InteriorLayout.BuildFitted(u, new Vector2(X, footprint.Value.Y), seed + 1, true,
                     new FloorSpec { FloorZ = storey, Rise = storey, Street = false, MakeStairRoom = false, StairAtStart = atStart, StairRow = g.StairRow, Single = g.Single, MainW = atStart ? g.MainW : null });
-                if (MathF.Abs(ul.StairX - g.StairX) > 0.01f || !ul.Rooms.Any(r => r.Type == RoomTypes.Hall)) continue;
+                if (MathF.Abs(ul.StairX - g.StairX) > 0.01f || !ul.Rooms.Any(r => r.Type == RoomTypes.Hall)) { stairWhy += $" [{(atStart ? "start" : "end")} row {row}: upstairs does not meet the stair ({string.Join(" ", ul.Notes)})]"; continue; }
                 MergeFloor(g, ul);
-                lay = g; down = d; up = u;
+                lay = g; down = d; up = u; mirrorY = mir;
                 if (X < footprint.Value.X - 0.3f) brief.Notes.Add($"the floor above stands over {X:0.0} m of the {footprint.Value.X:0.0} m: its rooms stop there");
                 break;
             }
             if (lay == null)
             {
-                brief.Notes.Add("no place for a stair under the floor above: one floor only");
+                brief.Notes.Add("no place for a stair under the floor above: one floor only" + stairWhy);
                 annexReqs.Remove(1);
                 foreach (var r in up.Rooms) if (!down.Rooms.Contains(r)) down.Rooms.Add(r);
                 up = null;
@@ -377,8 +381,8 @@ public sealed partial class EditorApp
             var an = bld.An;
             Vector3 PL(Vector3 w) { var l = an.ToLocal(w); return new Vector3(l.X - an.RectMin.X, l.Y - an.RectMin.Y, l.Z); }
             // local plan (entrance wall at x = 0) → building plan
-            Vector2 T(Vector2 p) => side switch { 1 => new(bsize.X - p.X, p.Y), 2 => new(p.Y, p.X), 3 => new(p.Y, bsize.Y - p.X), _ => p };
-            Vector2 Tv(Vector2 v) => side switch { 1 => new(-v.X, v.Y), 2 or 3 => new(v.Y, side == 3 ? -v.X : v.X), _ => v };
+            Vector2 T(Vector2 p) => Tp(p, mirrorY);
+            Vector2 Tv(Vector2 v) { if (mirrorY) v = new Vector2(v.X, -v.Y); return side switch { 1 => new(-v.X, v.Y), 2 or 3 => new(v.Y, side == 3 ? -v.X : v.X), _ => v }; }
             foreach (var r in lay.Plan.Rooms) { var a = T(new(r.X0, r.Y0)); var e = T(new(r.X1, r.Y1)); (r.X0, r.Y0, r.X1, r.Y1) = (MathF.Min(a.X, e.X), MathF.Min(a.Y, e.Y), MathF.Max(a.X, e.X), MathF.Max(a.Y, e.Y)); }
             foreach (var op in lay.Plan.Openings) { var p = T(new(op.X, op.Y)); (op.X, op.Y) = (p.X, p.Y); }
             foreach (var r in lay.Rooms) for (int i = 0; i < r.Doors.Count; i++) { var dd = r.Doors[i]; r.Doors[i] = (T(dd.At), Tv(dd.Inward), dd.Width); }
