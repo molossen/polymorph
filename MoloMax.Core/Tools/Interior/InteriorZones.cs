@@ -879,6 +879,7 @@ public sealed class RoomComposer
         {
             int w = WallOf(win.At); float a = Along(w, win.At);
             float cl = MathF.Max(cur.Size.X, cur.Size.Y);
+            if (Len(w) < cl * 2 + 0.1f) continue; // a wall too short for two curtains
             foreach (var side in new[] { -1, 1 })
             {
                 float along = a + side * (win.Width / 2 + cl * 0.3f);
