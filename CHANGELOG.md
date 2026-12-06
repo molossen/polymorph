@@ -56,13 +56,6 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 
 ---
 
-## Varied trim: arches, skirting and casings
-- Doorways of the room plan can have a curved head: round arch, flat arch or pointed arch (Room builder: "Door head"). The rooms are cut to the outline and the passage between them follows it, so the casing runs round the curve.
-- Interior AI: the open doorways (no door leaf) get arches by the look of the place: many round arches in a mansion, some flat ones in an office. The street door, windows and doorways with a door stay straight.
-- Skirting boards have seven profiles (rounded, square, modern thin, chamfered, classic ogee, stepped, tall cove), or Varied: each room its own.
-- Interior AI picks the skirting and the casing from the look and the seed: classic and tall in a mansion, thin and square in an office, different from one house to the next.
-- Wall Opening tool: "Flat arch" shape (S).
-
 ## 2.2.1
 
 **Fixes for map work, and Molo One Click.**
@@ -77,6 +70,7 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 - **Meeting rooms** keep their chairs on both sides of the table and one at each end.
 - Never in an ordinary place: drug-lab tables, carcasses, casino pieces, telescopes, balustrades; rugs are never taken for a room's floor.
 - **Condition** of an Interior AI place: very classy, clean, slightly dirty or dirty (or read from the prompt: "lived-in", "spotless", "un peu sale"...). It sets the dirt along the floor and under the ceiling, worn corners, soft dark corners (fake ambient occlusion), a contact shadow under every piece of furniture, worn or clean materials, junk and the light. Houses and mansions ("manoir", "villa") get their own look.
+- **Varied trim**: doorways with a curved head (round, flat or pointed arch; Room builder "Door head", Wall Opening "Flat arch"), the rooms cut to the outline and the passage and casing following it. Interior AI arches the open doorways by the look of the place (many in a mansion, a few flat ones in an office); the street door, windows and doorways with a door stay straight. Skirting boards in seven profiles (rounded, square, modern thin, chamfered, classic ogee, stepped, tall cove) or Varied per room; Interior AI picks skirting and casing from the look and the seed.
 - **Modular interiors** (GTA menu): a library of the game's own props by interior, room and entity set (thumbnails, size, collision of their own or not, categories, pieces melted into their shell hidden); import a vanilla layout whole, or fit one of its rooms into a room of your shell (pieces against their walls and corners, what does not fit listed); placement with grid / floor / back-to-the-wall snaps, 90° and 15° turns, duplicate, align, spread; red boxes on props through a wall, out of the shell or in a door's way; entity sets with the same theme names in every house (empty, furnished, stash, lab, plus dirt, trash, tags, boarded windows, bullet holes), shown or hidden like in game, on at load, tint; box collisions in the MLO's one .ybn for props without one; room templates; a check before export. The export writes `<resource>_interior.json` (interior, sets, defaults, tints) for the script.
 - **Interface**: one accent colour, section titles in plain text, thin rules between toolbar groups, Search with its key, Model / Map in sentence case; the Molo look keeps its colours without glow or moving lines.
 - **Beta**: Interior AI works, with limits. Some rooms come out sparse, a few props can look out of place (empty clothes rails, a fast-food counter in a shop): look over the result before you ship it. [Video](docs/media/interior_ai_beta.mp4).
