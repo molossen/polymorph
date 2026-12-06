@@ -99,7 +99,9 @@ public sealed partial class EditorApp
         float h = ImGui.GetContentRegionAvail().Y - (string.IsNullOrEmpty(modStatus) ? 0 : 30);
         // ---- sources: favourite interiors, every interior, or a search in all the game's models
         ImGui.BeginChild("##msrc", new Vector2(250, h), ImGuiChildFlags.Borders | ImGuiChildFlags.ResizeX);
-        modInteriors ??= SafeInteriorNames();
+        if (modInteriors == null && modNamesTask == null) { var g = game; modNamesTask = System.Threading.Tasks.Task.Run(() => { try { return g.Interiors().Select(x => x.Name).Where(n => !string.IsNullOrEmpty(n)).Distinct().OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList(); } catch { return g.InteriorNames(); } }); }
+        if (modInteriors == null && modNamesTask is { IsCompleted: true }) { modInteriors = modNamesTask.Exception == null ? modNamesTask.Result : new List<string>(); modNamesTask = null; }
+        if (modInteriors == null) { Ui.TextDisabled("Reading the game's interiors…"); ImGui.EndChild(); ImGui.SameLine(); ImGui.BeginChild("##mgrid", new Vector2(0, h), ImGuiChildFlags.Borders); ImGui.EndChild(); return; }
         if (ImGui.Selectable("All the game's props (search)", modSource == "")) { modSource = ""; modItemsKey = null; }
         ImGui.Spacing(); Ui.Label("Interiors", Theme.TextDim);
         ImGui.SetNextItemWidth(-1); ImGui.InputTextWithHint("##mif", "find an interior", ref modInteriorFind, 60);
@@ -186,7 +188,7 @@ public sealed partial class EditorApp
         ImGui.EndChild();
     }
 
-    List<string> SafeInteriorNames() { try { return game.InteriorNames(); } catch { return new List<string>(); } }
+    System.Threading.Tasks.Task<List<string>> modNamesTask;
 
     bool ModFilter(LibraryProp p)
     {
@@ -537,6 +539,17 @@ public sealed partial class EditorApp
             var (a, b) = o.WorldBounds();
             var n = Vector3.TransformNormal(o.Mesh.FaceNormal(o.Mesh.Faces[0]), o.World);
             res.Add(new ShellDoor(new Vector3((a.X + b.X) / 2, (a.Y + b.Y) / 2, a.Z), n, MathF.Max(b.X - a.X, b.Y - a.Y), MathF.Max(0.5f, b.Z - a.Z)));
+        }
+        // a shell built from a floor plan: its doorways (the portals are made at export)
+        if (res.Count == 0 && Scene.Plan?.Openings != null)
+        {
+            var rooms = ShellRooms();
+            float z0 = rooms.Count > 0 ? rooms.Min(r => r.Min.Z) : 0;
+            foreach (var op in Scene.Plan.Openings.Where(o => !o.Window))
+            {
+                bool onX = rooms.Any(r => (MathF.Abs(r.Min.X - op.X) < 0.15f || MathF.Abs(r.Max.X - op.X) < 0.15f) && op.Y > r.Min.Y && op.Y < r.Max.Y);
+                res.Add(new ShellDoor(new Vector3(op.X, op.Y, z0), onX ? Vector3.UnitX : Vector3.UnitY, op.Width, op.Height));
+            }
         }
         return res;
     }

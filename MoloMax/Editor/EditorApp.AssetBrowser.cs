@@ -310,7 +310,7 @@ public sealed partial class EditorApp
     void PumpThumbs()
     {
         thumbFrame++;
-        if (!assetsOpen) return;
+        if (!assetsOpen && !modularOpen) return;
         // forget what scrolled away long ago: asked again when it comes back on screen
         if (thumbFrame % 30 == 0)
             foreach (var k in thumbWant.Where(kv => thumbFrame - kv.Value.Frame > 90).Select(kv => kv.Key).ToList()) thumbWant.Remove(k);
