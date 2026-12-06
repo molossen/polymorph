@@ -25,10 +25,6 @@
 **The 3D editor made for GTA V and FiveM.** Model a prop, build an MLO interior or edit the game's map, then export a
 FiveM resource ready to `ensure`, in one free program.
 
-[![What Polymorph does](docs/img/overview.jpg)](docs/media/polymorph_overview.mp4)
-*What you can do with Polymorph, 1 min 40 s: the map, characters, modelling, sculpt, paint, MLO, Interior AI,
-modular interiors, the forges, GTA lights ([video](docs/media/polymorph_overview.mp4))*
-
 | | |
 |---|---|
 | ![MAP mode](docs/img/map.jpg) **The whole map** drawn like the game, every model clickable and editable | ![MLO Room Builder](docs/img/mlo.jpg) **MLO interiors** from a floor plan: closed rooms, portals, doors |
@@ -68,8 +64,9 @@ fitted to their frames. Pick a building of the game first (in MAP the selected o
 is built inside it, the entrance cut, the occluders removed, the collision rebuilt, ready to stream.
 It is a beta: it works, with limits. Look over the result before you ship it.
 
-[![Interior AI](docs/img/interior_ai.jpg)](docs/media/interior_ai_beta.mp4)
-*Interior AI beta, 50 s ([video](docs/media/interior_ai_beta.mp4))*
+[![Interior AI](docs/img/interior_ai_features.jpg)](docs/media/interior_ai_features.mp4)
+*Interior AI: what it does, 70 s ([video](docs/media/interior_ai_features.mp4)): the prompt, places, a real game building,
+the condition, the furniture, arches, skirting and frames, modular interiors*
 
 Doorways, skirting and door frames vary with the place (many round arches in a mansion, a few flat ones in an office)
 or take exactly what you ask, in the prompt ("arched doorways", "arcs surbaissés", "tall skirting, black skirting",
