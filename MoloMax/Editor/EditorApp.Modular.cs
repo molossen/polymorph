@@ -99,7 +99,7 @@ public sealed partial class EditorApp
         float h = ImGui.GetContentRegionAvail().Y - (string.IsNullOrEmpty(modStatus) ? 0 : 30);
         // ---- sources: favourite interiors, every interior, or a search in all the game's models
         ImGui.BeginChild("##msrc", new Vector2(250, h), ImGuiChildFlags.Borders | ImGuiChildFlags.ResizeX);
-        if (modInteriors == null && modNamesTask == null) { var g = game; modNamesTask = System.Threading.Tasks.Task.Run(() => { try { return g.Interiors().Select(x => x.Name).Where(n => !string.IsNullOrEmpty(n)).Distinct().OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList(); } catch { return g.InteriorNames(); } }); }
+        if (modInteriors == null && modNamesTask == null) { var g = game; modNamesTask = System.Threading.Tasks.Task.Run(() => { try { return g.InteriorNames(); } catch { return new List<string>(); } }); }
         if (modInteriors == null && modNamesTask is { IsCompleted: true }) { modInteriors = modNamesTask.Exception == null ? modNamesTask.Result : new List<string>(); modNamesTask = null; }
         if (modInteriors == null) { Ui.TextDisabled("Reading the game's interiors…"); ImGui.EndChild(); ImGui.SameLine(); ImGui.BeginChild("##mgrid", new Vector2(0, h), ImGuiChildFlags.Borders); ImGui.EndChild(); return; }
         if (ImGui.Selectable("All the game's props (search)", modSource == "")) { modSource = ""; modItemsKey = null; }
