@@ -664,21 +664,38 @@ public sealed class RoomComposer
         var res = new List<(Vector2, Vector2)>();
         float l = MathF.Max(item.Size.X, item.Size.Y), d = MathF.Min(item.Size.X, item.Size.Y);
         var size = mx - mn; bool rowsX = size.X >= size.Y;
-        var mid = (mn + mx) / 2;
+        // rows run along the room's long side; as many as fit across it with an aisle between, centred
+        float across0 = rowsX ? mn.Y : mn.X, acrossLen = rowsX ? size.Y : size.X, along0 = rowsX ? mn.X : mn.Y, alongLen = rowsX ? size.X : size.Y;
+        float margin = 0.75f;
+        int rows = Math.Max(1, (int)((acrossLen - 2 * margin + aisle) / (d + aisle)));
+        float used = rows * d + (rows - 1) * aisle, first = across0 + (acrossLen - used) / 2 + d / 2;
+        var dir = rowsX ? Vector2.UnitY : Vector2.UnitX;
         var spots = new List<Vector2>();
-        for (float x = mn.X + 0.8f; x <= mx.X - 0.8f; x += 0.25f)
-            for (float y = mn.Y + 0.8f; y <= mx.Y - 0.8f; y += 0.25f) spots.Add(new Vector2(x, y));
-        var done = new List<Vector2>();
-        foreach (var c in spots.OrderBy(p => Vector2.Distance(p, mid)))
+        for (int r = 0; r < rows; r++)
         {
-            if (door.Width > 0 && Vector2.Distance(c, door.At) < 2.0f) continue; // the way in stays clear
-            // keep the rows apart: an aisle between two side by side, a gap between two in a row
-            if (done.Any(o => { var dd = c - o; float along = MathF.Abs(rowsX ? dd.X : dd.Y), across = MathF.Abs(rowsX ? dd.Y : dd.X); return across < d + aisle && along < l + 0.6f; })) continue;
-            var dir = rowsX ? Vector2.UnitY : Vector2.UnitX;
-            var pp = At(item, c, dir, longAcross: false);
-            if (pp == null) continue;
-            done.Add(c); res.Add((c, dir));
-            if (done.Count >= max) break;
+            float ac = first + r * (d + aisle);
+            int per = Math.Max(1, (int)((alongLen - 2 * margin + 0.6f) / (l + 0.6f)));
+            float u = per * l + (per - 1) * 0.6f, a0 = along0 + (alongLen - u) / 2 + l / 2;
+            for (int k = 0; k < per; k++) { float al = a0 + k * (l + 0.6f); spots.Add(rowsX ? new Vector2(al, ac) : new Vector2(ac, al)); }
+        }
+        var mid = (mn + mx) / 2;
+        foreach (var c0 in spots.OrderBy(p => Vector2.Distance(p, mid)))
+        {
+            var c = c0; // the way in stays clear
+            // slid along its row when a door's way or a piece is in the way
+            var alongV = rowsX ? Vector2.UnitX : Vector2.UnitY;
+            Vector2? got = null;
+            foreach (float o in new[] { 0f, 0.4f, -0.4f, 0.8f, -0.8f, 1.2f, -1.2f })
+            {
+                var cc = c + alongV * o;
+                if (res.Any(r => Vector2.Dot(r.Item1 - cc, alongV) is var du && MathF.Abs(du) < l + 0.5f && MathF.Abs(Vector2.Dot(r.Item1 - cc, dir)) < d + 0.1f)) continue;
+                if (door.Width > 0 && Vector2.Distance(cc, door.At) < 1.8f) continue;
+                if (At(item, cc, dir, longAcross: false) != null) { got = cc; break; }
+            }
+            if (got is not Vector2 g) continue;
+            c = g;
+            res.Add((c, dir));
+            if (res.Count >= max) break;
         }
         return res;
     }

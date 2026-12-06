@@ -349,6 +349,11 @@ static class InteriorTest
                     Check($"{pr}: a till on a counter", sh.Any(x => R2(x) == "till"), string.Join(",", sh.Select(x => x.Archetype)));
                 }
                 Check("jewelry store: glass cases", Run("jewelry store").Count(x => R2(x) == "showcase") >= 3);
+                if (!kcat.ByType.TryGetValue("shop", out var shl)) kcat.ByType["shop"] = shl = new();
+                shl.Add(new PropStat { Name = "prop_clothes_rail_02", Type = "shop", Count = 20, Min = new[] { -0.545f, -0.954f, 0f }, Max = new[] { 0.545f, 0.954f, 1.6f } });
+                bk = RoleBook.Build(kcat);
+                var cl = Run("clothing store");
+                Check("clothing store: rails in rows", cl.Count(x => x.Archetype == "prop_clothes_rail_02") >= 2, string.Join(",", cl.Select(x => $"{x.Archetype} {x.Position.X:0.0},{x.Position.Y:0.0}")));
                 Check("lobby: a reception desk facing the street door", Run("city hall").Any(x => R2(x) == "recdesk"));
             }
         }
