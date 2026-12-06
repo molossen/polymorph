@@ -328,6 +328,18 @@ public sealed partial class EditorApp
             var rooms = Scene.Objects.Where(o => o.Folder == PlanFolder && o.GtaType == GtaObjectType.MloRoom).ToList();
             finishLinks = Scene.Objects.Where(o => o.Folder == PlanFolder && o.Name.StartsWith("link_") && !o.Name.Contains("_lining")).ToList();
             try { finishMade = FinishRooms(rooms, PlanFolder, live); } finally { finishLinks = new(); }
+            // built square to the plan, then turned with it about its origin (an interior in a turned building)
+            if (MathF.Abs(plan.Heading) > 1e-3f)
+            {
+                var org = new Vector3(plan.OriginX, plan.OriginY, plan.OriginZ);
+                var q = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, plan.Heading * MathF.PI / 180f);
+                foreach (var o in Scene.Objects.Where(o => o.Folder == PlanFolder))
+                {
+                    o.Position = org + Vector3.Transform(o.Position - org, q);
+                    o.Rotation = Quaternion.Normalize(q * o.Rotation);
+                    o.Touch();
+                }
+            }
         }
         if (live)
         {

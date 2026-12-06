@@ -207,7 +207,12 @@ public sealed class GtaProjectSettings
     public int MaxVertsPerModel = 60000;
     public bool WriteXml = true;
 
-    public GtaProjectSettings Clone() => (GtaProjectSettings)MemberwiseClone();
+    /// <summary>
+    /// Interior in a game building: the occluders of the game standing over this area are taken out of their maps at export
+    /// (a copy of each map, same name). World corners x,y of the area (4) then its bottom and top: 10 numbers. Null: none.
+    /// </summary>
+    public float[] OccluderCut;
+    public GtaProjectSettings Clone() { var c = (GtaProjectSettings)MemberwiseClone(); c.OccluderCut = OccluderCut?.ToArray(); return c; }
 }
 
 /// <summary>How a splat capture is drawn (simple settings).</summary>

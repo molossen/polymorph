@@ -266,6 +266,9 @@ public sealed partial class EditorApp
         // ---- material pipette: the next click on a face takes its material
         if (EyedropperInput(hv, uiMouse)) return;
 
+        // ---- Interior AI: a click on the building puts a door or a window there
+        if (FacadePickInput(hv, uiMouse)) return;
+
         // ---- Molo Paint strokes and decal placement take the left button
         if (DecalPlaceInput(hv, uiMouse) || SculptInput(hv, uiMouse) || PaintInput(hv, uiMouse)) return;
 

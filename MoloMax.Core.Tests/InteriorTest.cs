@@ -193,6 +193,68 @@ static class InteriorTest
             var sofaChk = RoomCheck.Run(lr, mn4, mx4, new[] { new PropPlacement("test_sofa", new Vector3(c4, 0), 0, lr.Plan.Name) }, St);
             Check("a free sofa can be walked up to", sofaChk.Needing == 1 && sofaChk.Usable == 1, $"{sofaChk.Usable}/{sofaChk.Needing}");
         }
+        // ---- a building read from its model: an L-shaped shop turned 20°, on a hill (ground at 31 m), an open doorway,
+        // a glass door, two windows, a second floor above
+        {
+            float ang = 20 * MathF.PI / 180; var org = new Vector3(400, -300, 31);
+            var tris = new List<Vector3>(); var mats = new List<(string, string)>();
+            Vector3 W(float x, float y, float z) { var p = Vector2.Transform(new Vector2(x, y), Matrix3x2.CreateRotation(ang)); return org + new Vector3(p, z); }
+            void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, string m, string sh = "normal_spec") { tris.AddRange(new[] { a, b, c, a, c, d }); mats.Add((m, sh)); mats.Add((m, sh)); }
+            // a wall from (x0,y0) to (x1,y1), outward normal on its right, from z0 to z1
+            void Wall(float x0, float y0, float x1, float y1, float z0, float z1, string m = "bld_wall", string sh = "normal_spec") => Quad(W(x0, y0, z0), W(x1, y1, z0), W(x1, y1, z1), W(x0, y0, z1), m, sh);
+            // outline (counter-clockwise seen from above, outward normals): L of 20 x 12 with a 8 x 5 corner cut
+            var outline = new[] { new Vector2(0, 0), new Vector2(20, 0), new Vector2(20, 7), new Vector2(12, 7), new Vector2(12, 12), new Vector2(0, 12) };
+            for (int i = 0; i < outline.Length; i++)
+            {
+                var p = outline[i]; var q = outline[(i + 1) % outline.Length];
+                if (i == 0)
+                {
+                    // the front (y = 0): an open doorway 3..4.4, a glass door 9..10.2 (glass down to the ground), a window 14..16 (sill 1)
+                    Wall(q.X, q.Y, 16, 0, -1, 9); Wall(16, 0, 14, 0, 2.6f, 9); Wall(16, 0, 14, 0, -1, 1);
+                    Quad(W(16, 0.02f, 1), W(14, 0.02f, 1), W(14, 0.02f, 2.6f), W(16, 0.02f, 2.6f), "bld_window_glass", "glass_env");
+                    Wall(14, 0, 10.2f, 0, -1, 9); Wall(10.2f, 0, 9, 0, 2.5f, 9);
+                    Quad(W(10.2f, 0, 0), W(9, 0, 0), W(9, 0, 2.5f), W(10.2f, 0, 2.5f), "bld_shopdoor", "normal_spec");
+                    Wall(9, 0, 4.4f, 0, -1, 9); Wall(4.4f, 0, 3, 0, 2.5f, 9); Wall(3, 0, p.X, p.Y, -1, 9);
+                }
+                else Wall(q.X, q.Y, p.X, p.Y, -1, 9);
+            }
+            // first floor slab and the roof
+            Quad(W(0, 0, 3.5f), W(20, 0, 3.5f), W(20, 7, 3.5f), W(0, 7, 3.5f), "slab"); Quad(W(0, 7, 3.5f), W(12, 7, 3.5f), W(12, 12, 3.5f), W(0, 12, 3.5f), "slab");
+            Quad(W(0, 0, 9), W(20, 0, 9), W(20, 7, 9), W(0, 7, 9), "roof"); Quad(W(0, 7, 9), W(12, 7, 9), W(12, 12, 9), W(0, 12, 9), "roof");
+            // the street in front (the walls go 1 m into the ground, like the game's)
+            Quad(W(-10, -10, 0), W(30, -10, 0), W(30, 0, 0), W(-10, 0, 0), "road");
+            var an = BuildingAnalysis.Analyse(tris, i => mats[i], ground: null);
+            float deg = an.Angle * 180 / MathF.PI;
+            Check("building: walls' direction found (20°)", MathF.Abs(deg - 20) < 1.5f, $"{deg:0.0}°");
+            Check("building: ground floor found (the doors' sill)", MathF.Abs(an.GroundZ - org.Z) < 0.15f, $"{an.GroundZ:0.00} (expected {org.Z:0.0})");
+            Check("building: inside is the L, not the box", an.InsideArea > 180 && an.InsideArea < 215, $"{an.InsideArea:0} m² inside, box {an.BoxArea:0} m²");
+            var size = an.Size;
+            Check("building: largest rectangle inside the facade", size.X * size.Y > 120 && size.X <= 20 && size.Y <= 12, $"{size.X:0.0} x {size.Y:0.0}");
+            var doors = an.Openings.Where(o => o.Door).ToList(); var wins = an.Openings.Where(o => !o.Door).ToList();
+            Vector2 L(Vector3 w) { var l = Vector2.Transform(new Vector2(w.X - org.X, w.Y - org.Y), Matrix3x2.CreateRotation(-ang)); return l; }
+            Check("building: open doorway found", doors.Any(d => MathF.Abs(L(d.At).X - 3.7f) < 0.5f && MathF.Abs(L(d.At).Y) < 0.5f), string.Join(" | ", an.Openings.Select(o => $"{o.Source} {L(o.At).X:0.0},{L(o.At).Y:0.0} w{o.Width:0.0}")));
+            Check("building: shop door found", doors.Any(d => MathF.Abs(L(d.At).X - 9.6f) < 0.5f && d.Source == "door texture"));
+            Check("building: window found, not a door", wins.Any(w => MathF.Abs(L(w.At).X - 15f) < 0.6f && MathF.Abs(w.Sill - 1f) < 0.3f) && !doors.Any(d => MathF.Abs(L(d.At).X - 15f) < 1f));
+            Check("building: inward points into the building", an.Openings.All(o => Vector2.Dot(an.DirToLocal(o.Inward), Vector2.UnitY) > 0.9f));
+            // the rectangle holds the door chosen
+            var ent = doors.FirstOrDefault(d => d.Source == "door texture");
+            if (ent != null)
+            {
+                an.FitRect(ent);
+                var inner = an.ToLocal(ent.At); var dl = new Vector2(inner.X, inner.Y) + an.DirToLocal(ent.Inward) * 1.4f;
+                Check("building: rectangle starts at the chosen door", dl.X > an.RectMin.X && dl.X < an.RectMax.X && dl.Y > an.RectMin.Y && dl.Y < an.RectMax.Y && an.RectMin.Y - inner.Y < 0.8f && an.RectMin.Y - inner.Y > 0.2f, $"rect {an.RectMin} .. {an.RectMax}");
+            }
+        }
+        // ---- occluders over an interior taken out: a box over it and a model's triangles over it go, the rest stays
+        {
+            var cut = MoloMax.Core.Gta.Map.OccluderCut.Make(new Vector2(0, 0), new Vector2(10, 8), 0.3f, 30, 36);
+            var (poly, _, _) = MoloMax.Core.Gta.Map.OccluderCut.Area(cut);
+            var inside = new[] { new Vector2(4, 4), new Vector2(5, 4), new Vector2(5, 5), new Vector2(4, 5) }.Select(p => Vector2.Transform(p, Matrix3x2.CreateRotation(0.3f))).ToArray();
+            var far = new[] { new Vector2(40, 40), new Vector2(42, 40), new Vector2(42, 42) };
+            Check("occluder cut: overlap found, far one not", MoloMax.Core.Gta.Map.OccluderCut.Overlap(poly, inside) && !MoloMax.Core.Gta.Map.OccluderCut.Overlap(poly, far));
+            var flat = new[] { new Vector2(-5, 3), new Vector2(20, 3), new Vector2(20, 3) }; // a wall seen from above
+            Check("occluder cut: a wall's triangle seen flat counts", MoloMax.Core.Gta.Map.OccluderCut.Overlap(poly, flat.Select(p => Vector2.Transform(p, Matrix3x2.CreateRotation(0.3f))).ToArray()));
+        }
         Console.WriteLine(fails == 0 ? "ALL OK" : $"{fails} FAILED");
         return fails == 0 ? 0 : 1;
     }
@@ -243,5 +305,31 @@ static class InteriorTest
             };
         cat.Doors.Add(new PropStat { Name = "v_ilev_door_test", Type = "door", Count = 10, Min = new[] { 0f, -0.05f, 0f }, Max = new[] { 0.92f, 0.05f, 2.2f } });
         return cat;
+    }
+
+    /// <summary>A building dumped from the game (triangles in world space + material names): analysed, result written as JSON for a picture.</summary>
+    public static int Building(string file, string outJson)
+    {
+        using var br = new BinaryReader(File.OpenRead(file));
+        int nm = br.ReadInt32(); var mats = new List<(string, string)>();
+        for (int i = 0; i < nm; i++) mats.Add((br.ReadString(), br.ReadString()));
+        int nt = br.ReadInt32(); var tris = new List<Vector3>(nt * 3); var tm = new int[nt];
+        for (int t = 0; t < nt; t++) { tm[t] = br.ReadInt32(); for (int k = 0; k < 3; k++) tris.Add(new Vector3(br.ReadSingle(), br.ReadSingle(), br.ReadSingle())); }
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var an = BuildingAnalysis.Analyse(tris, i => tm[i] >= 0 && tm[i] < mats.Count ? mats[tm[i]] : ("", ""));
+        Console.WriteLine($"{Path.GetFileNameWithoutExtension(file)}: {sw.ElapsedMilliseconds} ms, angle {an.Angle * 180 / MathF.PI:0.0}°, ground {an.GroundZ:0.00}, inside {an.InsideArea:0} m² (box {an.BoxArea:0}), rect {an.Size.X:0.0} x {an.Size.Y:0.0}; {string.Join(" ", an.Notes)}");
+        foreach (var o in an.Openings) Console.WriteLine("   " + o + $" sill {o.Sill:0.0} top {o.Top:0.0} score {o.Score:0.0}");
+        if (outJson != null)
+        {
+            var segs = new List<float[]>();
+            int W = an.Inside?.GetLength(0) ?? 0, H = an.Inside?.GetLength(1) ?? 0;
+            var cells = new List<int[]>();
+            for (int x = 0; x < W; x++) for (int y = 0; y < H; y++) if (an.Inside[x, y]) cells.Add(new[] { x, y });
+            var o2 = new { an.Cell, gx = an.GridMin.X, gy = an.GridMin.Y, ang = an.Angle, rect = new[] { an.RectMin.X, an.RectMin.Y, an.RectMax.X, an.RectMax.Y }, cells,
+                tris = Enumerable.Range(0, nt).Where(t => { var z = tris[t * 3].Z; return true; }).Select(t => { var a = an.ToLocal(tris[t * 3]); var b = an.ToLocal(tris[t * 3 + 1]); var c = an.ToLocal(tris[t * 3 + 2]); return new[] { a.X, a.Y, a.Z, b.X, b.Y, b.Z, c.X, c.Y, c.Z }; }).ToList(),
+                opens = an.Openings.Select(o => { var l = an.ToLocal(o.At); var d = an.DirToLocal(o.Inward); return new { door = o.Door, x = l.X, y = l.Y, dx = d.X, dy = d.Y, w = o.Width, src = o.Source }; }).ToList() };
+            File.WriteAllText(outJson, System.Text.Json.JsonSerializer.Serialize(o2));
+        }
+        return 0;
     }
 }

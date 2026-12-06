@@ -24,7 +24,7 @@ public sealed partial class EditorApp
     bool interiorAiOpen;
     string iaPrompt = "luxury apartment, dark green walls, marble floors, living room with a pool table, three bedrooms, walk-in closet, warm gold lighting";
     int iaSeed = 1;
-    bool iaInBuilding = true, iaProps = true, iaDoors = true, iaLights = true;
+    bool iaProps = true, iaDoors = true, iaLights = true;
     string iaStatus = "";
     InteriorBrief iaBrief;
     InteriorLayoutResult iaLayout;
@@ -33,6 +33,9 @@ public sealed partial class EditorApp
     System.Threading.Tasks.Task<Dictionary<string, ArchLoad>> iaLoadTask;
     List<PropPlacement> iaPending;
     Vector3 iaOrigin;
+    float iaHeading;
+    /// <summary>A point of the plan in the scene: the plan's origin, turned with the building.</summary>
+    Vector3 IaW(Vector3 local) => iaOrigin + Vector3.Transform(local, Quaternion.CreateFromAxisAngle(Vector3.UnitZ, iaHeading));
     readonly Dictionary<string, Vector3?> iaMeanColour = new();
     readonly Dictionary<string, string> iaRoomMaterials = new();
 
@@ -87,6 +90,7 @@ public sealed partial class EditorApp
     {
         PumpInteriorAi();
         DrawInteriorAiDiagnostics();
+        DrawBuildingOverlay();
         if (!interiorAiOpen) return;
         ImGui.SetNextWindowSize(new Vector2(560, 470), ImGuiCond.FirstUseEver);
         ImGui.SetNextWindowPos(new Vector2(explorerW + 80, menuH + toolbarH + 40), ImGuiCond.FirstUseEver);
@@ -101,23 +105,8 @@ public sealed partial class EditorApp
         if (ImGui.SmallButton("New")) iaSeed = Environment.TickCount & 0xFFFF;
         Theme.Tip("Another number gives another layout, other props and other materials for the same prompt.");
         ImGui.Checkbox("Game props", ref iaProps); ImGui.SameLine(); ImGui.Checkbox("Doors", ref iaDoors); ImGui.SameLine(); ImGui.Checkbox("Lights", ref iaLights);
-        if (MapMode)
-        {
-            ImGui.Checkbox("Inside the selected building", ref iaInBuilding);
-            Theme.Tip("MAP mode: select a building of the map and put the 3D cursor on the wall where the entrance goes (right-click on it). The plan fills the building at its ground level, the street door where the cursor is. Without a building the interior is built at the 3D cursor.");
-            if (iaInBuilding)
-            {
-                Ui.TextDisabled("Facade: right-click on the building's wall to put the 3D cursor, then:");
-                if (ImGui.Button("Entrance here")) { iaFacadeDoor = Cursor3D; SetStatus("Entrance set on the facade."); }
-                ImGui.SameLine();
-                if (ImGui.Button("Window here")) { iaFacadeWindows.Add(Cursor3D); SetStatus($"{iaFacadeWindows.Count} window(s) on the facade."); }
-                ImGui.SameLine();
-                if (ImGui.Button("Clear")) { iaFacadeDoor = null; iaFacadeWindows.Clear(); }
-                Ui.TextDisabled($"Entrance: {(iaFacadeDoor != null ? "set" : "where the 3D cursor is")}, windows: {iaFacadeWindows.Count}");
-                Theme.Tip("The interior's street door goes on the entrance, a window of the room behind on each window you pick (like the building's own windows).");
-            }
-        }
-        else Ui.TextDisabled("Built at the scene origin (the export puts it at the GTA origin of the scene).");
+        DrawBuildingSection();
+        if (iaBld?.An == null) Ui.TextDisabled(MapMode ? "Without a building the interior is built at the 3D cursor." : "Built at the scene origin (the export puts it at the GTA origin of the scene).");
         if (ImGui.Button("Show 4 layouts")) { iaVariants = Enumerable.Range(0, 4).Select(i => (iaSeed + i, InteriorLayout.Build(PromptParser.Parse(iaPrompt), null, iaSeed + i))).ToList(); }
         Theme.Tip("Four floor plans for this prompt side by side: click the one you want, it is built with its furniture.");
         if (iaVariants != null) DrawInteriorVariants();
@@ -233,25 +222,35 @@ public sealed partial class EditorApp
         var brief = PromptParser.Parse(prompt);
         iaBrief = brief;
         var rng = new Random(seed);
-        // where: a selected building of the map (its footprint, entrance on the wall nearest the 3D cursor) or the cursor / origin
-        Vector2? footprint = null; var origin = MapMode ? Cursor3D : Vector3.Zero;
-        Vector2 bsize = default; int side = 0; float along = -1;
-        if (MapMode && iaInBuilding && SelObjects().FirstOrDefault(o => o.Mesh?.Faces.Count > 0) is { } b)
+        // where: in the building read (square to its walls, from its entrance), else at the 3D cursor (MAP) / the origin
+        var origin = MapMode ? Cursor3D : Vector3.Zero; float headingDeg = 0;
+        Vector2? footprint = null; Vector2 bsize = default; int side = 0; float along = -1;
+        var winLocal = new List<Vector3>();
+        var bld = iaBld?.An != null && iaBld.An.Size.X > 2.5f && iaBld.An.Size.Y > 2.5f ? iaBld : null;
+        if (bld != null)
         {
-            var (mn, mx) = b.WorldBounds();
-            bsize = new Vector2(mx.X - mn.X - 0.8f, mx.Y - mn.Y - 0.8f);
-            origin = new Vector3(mn.X + 0.4f, mn.Y + 0.4f, mn.Z + 0.05f);
-            // entrance: the wall of the building nearest the 3D cursor (0 -X, 1 +X, 2 -Y, 3 +Y), at the cursor along it
-            var ent = iaFacadeDoor ?? Cursor3D;
-            var c = new Vector2(ent.X - origin.X, ent.Y - origin.Y);
-            var d = new[] { MathF.Abs(c.X), MathF.Abs(bsize.X - c.X), MathF.Abs(c.Y), MathF.Abs(bsize.Y - c.Y) };
-            side = Array.IndexOf(d, d.Min());
-            bool inside = c.X > -3 && c.Y > -3 && c.X < bsize.X + 3 && c.Y < bsize.Y + 3;
-            if (!inside) side = bsize.X >= bsize.Y ? 0 : 2; // cursor elsewhere: entrance on a short side
-            along = inside ? (side < 2 ? c.Y : c.X) : -1;
+            var an = bld.An;
+            bsize = an.Size;
+            Vector3 PL(Vector3 w) { var l = an.ToLocal(w); return new Vector3(l.X - an.RectMin.X, l.Y - an.RectMin.Y, l.Z); }
+            // the street door: on the side of the rooms nearest the entrance, where it is along that side
+            if (bld.Entrance >= 0 && bld.Entrance < an.Openings.Count)
+            {
+                var c = PL(an.Openings[bld.Entrance].At);
+                var d = new[] { MathF.Abs(c.X), MathF.Abs(bsize.X - c.X), MathF.Abs(c.Y), MathF.Abs(bsize.Y - c.Y) };
+                side = Array.IndexOf(d, d.Min());
+                along = side < 2 ? c.Y : c.X;
+            }
+            else side = bsize.X >= bsize.Y ? 2 : 0;
             footprint = side < 2 ? bsize : new Vector2(bsize.Y, bsize.X);
+            foreach (var o in an.Openings.Where(o => !o.Door && o.Use)) { var l = PL(o.At); winLocal.Add(new Vector3(l.X, l.Y, o.Sill)); }
+            origin = MapMode ? an.Corner : Vector3.Zero;
+            headingDeg = MapMode ? an.Angle * 180 / MathF.PI : 0;
+            if (!MapMode) ApplyBuildingFrame();
+            // the game's occluders over the rooms go at export
+            Scene.Gta ??= new GtaProjectSettings();
+            Scene.Gta.OccluderCut = iaCutOccluders ? OccluderCut.Make(an.RectMin, an.RectMax, an.Angle, an.GroundZ - 1f, an.GroundZ + brief.Style.CeilingHeight + 1.5f) : null;
         }
-        // inside a GTA building its own facade has the windows: none cut in our walls
+        // inside a GTA building its own facade has the windows: none cut in our walls but those picked on it
         if (footprint != null) brief.Style.Windows = 0;
         var lay = InteriorLayout.Build(brief, footprint, seed, keepAxis: footprint != null);
         if (footprint != null)
@@ -263,7 +262,7 @@ public sealed partial class EditorApp
             foreach (var op in lay.Plan.Openings) { var p = T(new(op.X, op.Y)); (op.X, op.Y) = (p.X, p.Y); }
             foreach (var r in lay.Rooms) for (int i = 0; i < r.Doors.Count; i++) { var dd = r.Doors[i]; r.Doors[i] = (T(dd.At), Tv(dd.Inward), dd.Width); }
             foreach (var r in lay.Rooms) for (int i = 0; i < r.Windows.Count; i++) { var ww = r.Windows[i]; r.Windows[i] = (T(ww.At), Tv(ww.Inward), ww.Width, ww.Sill, ww.Top); }
-            // the street door slides along the main room's wall to where the cursor is
+            // the street door slides along the main room's wall to the entrance
             var main0 = lay.Rooms[0];
             if (along >= 0 && lay.Plan.Openings.Count > 0 && main0.Doors.Count > 0)
             {
@@ -277,12 +276,10 @@ public sealed partial class EditorApp
                     main0.Doors[0] = (new Vector2(op.X, op.Y), dd.Inward, dd.Width);
                 }
             }
-        }
-        // windows picked on the building's facade: a window in the room behind each one
-        if (footprint != null)
-            foreach (var wp in iaFacadeWindows)
+            // windows picked on the facade: a window in the room behind each one
+            foreach (var wp in winLocal)
             {
-                var q = new Vector2(wp.X - origin.X, wp.Y - origin.Y);
+                var q = new Vector2(wp.X, wp.Y);
                 var dw = new[] { MathF.Abs(q.Y), MathF.Abs(bsize.X - q.X), MathF.Abs(bsize.Y - q.Y), MathF.Abs(q.X) };
                 int wall = Array.IndexOf(dw, dw.Min());
                 if (dw[wall] > 3f) continue;
@@ -291,12 +288,14 @@ public sealed partial class EditorApp
                 var room = lay.Rooms.FirstOrDefault(r => r.Type != RoomTypes.Hall && (wall % 2 == 0 ? at.X > r.Min.X + 0.8f && at.X < r.Max.X - 0.8f && MathF.Abs((wall == 0 ? r.Min.Y : r.Max.Y) - at.Y) < 0.3f
                                                                                                     : at.Y > r.Min.Y + 0.8f && at.Y < r.Max.Y - 0.8f && MathF.Abs((wall == 3 ? r.Min.X : r.Max.X) - at.X) < 0.3f));
                 if (room == null) continue;
-                float sill = MathF.Max(0.3f, wp.Z - origin.Z - 0.65f), top = MathF.Min(room.Plan.Height - 0.35f, sill + 1.4f);
+                float sill = MathF.Max(0.3f, wp.Z), top = MathF.Min(room.Plan.Height - 0.35f, sill + 1.4f);
                 lay.Plan.Openings.Add(new PlanOpening { X = at.X, Y = at.Y, Width = 1.2f, Height = top - sill, Sill = sill });
                 room.Windows.Add((at, inward, 1.2f, sill, top));
             }
+        }
+        lay.Plan.Heading = headingDeg;
         lay.Plan.OriginX = origin.X; lay.Plan.OriginY = origin.Y; lay.Plan.OriginZ = origin.Z;
-        iaLayout = lay; iaOrigin = origin;
+        iaLayout = lay; iaOrigin = origin; iaHeading = headingDeg * MathF.PI / 180f;
 
         // materials of each room
         var mats = new Dictionary<string, int[]>();
@@ -433,7 +432,7 @@ public sealed partial class EditorApp
             for (int ix = 0; ix < nx; ix++)
                 for (int iy = 0; iy < ny; iy++)
                 {
-                    var p = new Vector3(r.Min.X + size.X * (ix + 0.5f) / nx, r.Min.Y + size.Y * (iy + 0.5f) / ny, r.Plan.FloorZ + r.Plan.Height - 0.3f) + iaOrigin;
+                    var p = IaW(new Vector3(r.Min.X + size.X * (ix + 0.5f) / nx, r.Min.Y + size.Y * (iy + 0.5f) / ny, r.Plan.FloorZ + r.Plan.Height - 0.3f));
                     var l = Scene.Add("light_" + r.Plan.Name, new PolyMesh(), p, GtaObjectType.Light);
                     l.Name = NextName("light_" + r.Plan.Name); l.Folder = InteriorFolder;
                     float range = MathF.Max(size.X / nx, size.Y / ny) * 0.9f + 1.5f;
@@ -448,11 +447,42 @@ public sealed partial class EditorApp
     }
 
     RoleBook iaBook;
-    Vector3? iaFacadeDoor;
-    readonly List<Vector3> iaFacadeWindows = new();
-
-    /// <summary>Script access: entrance and windows picked on the facade (world points).</summary>
-    public void InteriorAiFacade(Vector3? door, IEnumerable<Vector3> windows) { iaFacadeDoor = door; iaFacadeWindows.Clear(); if (windows != null) iaFacadeWindows.AddRange(windows); }
+    // ---- script access to the building part
+    /// <summary>MODEL: the game building of that name (read in the background; poll InteriorAiBuildingBusy).</summary>
+    public string InteriorAiUseBuilding(string name)
+    {
+        if (game == null) return "game files not open";
+        var a = game.Search(name, true, true, false).FirstOrDefault(x => x.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        if (a == null) return "no game model " + name;
+        if (MapMode) return "MODEL mode only (MAP: select it and use InteriorAiUseSelectedBuilding)";
+        PickBuildingModel(a); return "reading " + a.Name;
+    }
+    /// <summary>MAP: the selected building of the map.</summary>
+    public string InteriorAiUseSelectedBuilding() { if (Current == null || string.IsNullOrEmpty(Current.Gta.MapArchetype)) return "select a map building first"; PickBuildingFromMap(Current); return "reading " + Current.Gta.MapArchetype; }
+    public bool InteriorAiBuildingBusy => iaBldTask != null;
+    /// <summary>What was read: ground, rooms rectangle, openings (index, kind, world point, source).</summary>
+    public string InteriorAiBuildingInfo
+    {
+        get
+        {
+            PumpBuilding();
+            if (iaBld?.An == null) return "none";
+            var an = iaBld.An;
+            return $"{iaBld.Name} angle {an.Angle * 180 / MathF.PI:0.0} ground {an.GroundZ:0.00} inside {an.InsideArea:0} rect {an.Size.X:0.0}x{an.Size.Y:0.0} corner {an.Corner} entrance {iaBld.Entrance} entranceInRect {an.EntranceInRect}; "
+                + string.Join("; ", an.Openings.Select((o, i) => $"#{i} {(o.Door ? "door" : "window")} {o.Width:0.0}m at {o.At.X:0.0},{o.At.Y:0.0},{o.At.Z:0.0} {o.Source}{(o.Use ? "" : " (off)")}")) + "; " + string.Join(" ", an.Notes);
+        }
+    }
+    public void InteriorAiSetEntrance(int i) => SetEntrance(i);
+    /// <summary>A door or window at a world point of the facade (like a click on it).</summary>
+    public string InteriorAiAddOpening(Vector3 world, bool door)
+    {
+        var op = iaBld?.An?.OpeningAt(world, door);
+        if (op == null) return "not on the facade";
+        iaBld.An.Openings.Add(op);
+        if (door) SetEntrance(iaBld.An.Openings.Count - 1);
+        return op.ToString();
+    }
+    public void InteriorAiClearBuilding() => ClearBuilding();
 
     /// <summary>Game models whose name matches, with their box (the props a role needs that the rooms never show alone).</summary>
     static IEnumerable<PropStat> GameModelsMatching(GameFiles g, System.Text.RegularExpressions.Regex rx)
@@ -616,9 +646,9 @@ public sealed partial class EditorApp
                     foreach (var f in mesh.Faces) f.MatId = f.MatId >= 0 && f.MatId < map.Length ? map[f.MatId] : (map.Length > 0 ? map[0] : 0);
                     meshOf[p.Archetype] = mk = (mesh, Scene.NewInstanceKey());
                 }
-                var o = Scene.Add(p.Archetype, mk.Mesh, p.Position + iaOrigin);
+                var o = Scene.Add(p.Archetype, mk.Mesh, IaW(p.Position));
                 o.Name = NextName(p.Archetype); o.Folder = InteriorFolder;
-                o.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, p.Yaw);
+                o.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, p.Yaw + iaHeading);
                 o.InstanceKey = mk.Key;
                 o.Gta.GameArchetype = p.Archetype; o.Gta.Role = p.Door ? GtaRole.Door : GtaRole.Prop; o.Gta.NoAutoCollision = true; o.Gta.PropCollision = GtaPropCollision.None;
                 made++;

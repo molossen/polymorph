@@ -89,6 +89,8 @@ public sealed partial class EditorApp : IDisposable
         foreach (var v in Viewports.Take(3)) v.Camera.OrthoHeight = 16;
         UpdateTitle();
         StartApi();
+        // interiors in game buildings: the export takes the game's occluders over them out of their maps
+        MoloMax.Core.Gta.Export.GtaExporter.GameMapPatches = cut => OccluderPatches(cut).ToList();
     }
 
     /// <summary>The active object (last clicked): the one edit mode works on.</summary>

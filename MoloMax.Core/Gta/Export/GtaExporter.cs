@@ -86,6 +86,12 @@ public static class GtaExporter
         return InsideMlo(layout, c, gap) ? GtaRole.Shell : GtaRole.Exterior;
     }
 
+    /// <summary>
+    /// Set by the editor (it has the game files): the game's occluder maps with what stands over the area taken out,
+    /// as (file name, bytes, note). The area is <see cref="GtaProjectSettings.OccluderCut"/>.
+    /// </summary>
+    public static Func<float[], IEnumerable<(string Name, byte[] Bytes, string Note)>> GameMapPatches;
+
     public static ExportReport Export(Scene scene, string outputFolder, Func<string, RgbaImage> imageLoader, IEnumerable<string> textureFolders = null, Action<string> progress = null)
     {
         var rep = new ExportReport();
@@ -561,6 +567,22 @@ public static class GtaExporter
                 {
                     rep.Errors.Add($"{name}.{kind}: {ex.Message}");
                 }
+            }
+            // game maps patched for this place (occluders over the interior taken out): same name, they replace the game's
+            if (GameMapPatches != null && st.OccluderCut is { Length: >= 10 })
+            {
+                try
+                {
+                    foreach (var (name, bytes, note) in GameMapPatches(st.OccluderCut))
+                    {
+                        Directory.CreateDirectory(extDir);
+                        var path = Path.Combine(extDir, name);
+                        File.WriteAllBytes(path, bytes);
+                        rep.Files.Add(Path.GetRelativePath(root, path));
+                        if (!string.IsNullOrEmpty(note)) rep.Info.Add(note);
+                    }
+                }
+                catch (Exception ex) { rep.Warnings.Add("Occluders over the interior not taken out: " + ex.Message); }
             }
             // files written by the previous export but not by this one would still stream: remove them
             foreach (var rel in previous.Except(rep.Files))

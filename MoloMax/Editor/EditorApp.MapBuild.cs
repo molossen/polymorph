@@ -220,10 +220,14 @@ public sealed partial class EditorApp
         var anchor = MapBuildAnchor(objs);
         var sc = new Scene(); sc.Materials.Clear(); sc.Materials.AddRange(Scene.Materials); sc.NextMaterialId = Scene.NextMaterialId; sc.Folders.Clear();
         var keep = objs.Select(o => o.Id).ToHashSet();
+        // rooms turned with a building: the MLO is built square and placed turned (its heading)
+        float heading = objs.Any(o => o.Folder == PlanFolder && o.GtaType == GtaObjectType.MloRoom) ? Scene.Plan?.Heading ?? 0 : 0;
+        var unturn = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -heading * MathF.PI / 180f);
         foreach (var o in objs)
         {
             var c = o.Clone();
             c.Position -= anchor;
+            if (heading != 0) { c.Position = Vector3.Transform(c.Position, unturn); c.Rotation = Quaternion.Normalize(unturn * c.Rotation); }
             if (c.ParentId >= 0 && !keep.Contains(c.ParentId)) c.ParentId = -1;
             sc.Objects.Add(c);
         }
@@ -231,7 +235,8 @@ public sealed partial class EditorApp
         sc.GtaOrigin = anchor;
         var res = MapSafeName(Path.GetFileName(dir) + "_build");
         sc.Gta = (modelScene?.Gta ?? new GtaProjectSettings()).Clone();
-        sc.Gta.ResourceName = res; sc.Gta.Heading = 0; sc.Gta.SharedPivot = false; // models keep their own pivot: they stand where they were made
+        sc.Gta.ResourceName = res; sc.Gta.Heading = heading;
+        sc.Gta.OccluderCut = Scene.Gta?.OccluderCut ?? modelScene?.Gta?.OccluderCut; sc.Gta.SharedPivot = false; // models keep their own pivot: they stand where they were made
         var tmp = Path.Combine(Path.GetTempPath(), "polymorph_build_" + Guid.NewGuid().ToString("N"));
         try
         {

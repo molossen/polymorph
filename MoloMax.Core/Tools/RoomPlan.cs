@@ -38,6 +38,8 @@ public sealed class RoomPlanData
     public float OriginX { get; set; }
     public float OriginY { get; set; }
     public float OriginZ { get; set; }
+    /// <summary>Degrees around Z the built rooms turn about the origin (an interior in a turned game building).</summary>
+    public float Heading { get; set; }
     /// <summary>Size references (ped, desk, chair, bed...) placed on the plan to check the dimensions.</summary>
     public List<PlanProp> Props { get; set; } = new();
     /// <summary>Floor plan picture traced under the plan: file, real width in metres, opacity.</summary>
