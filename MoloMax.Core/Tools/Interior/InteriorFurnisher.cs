@@ -152,7 +152,7 @@ public static class InteriorFurnisher
         foreach (var p in placed.Where(x => x.Door))
         {
             var s = stat(p.Archetype); if (s == null) { res.Add($"{p.Archetype}: size unknown"); continue; }
-            var op = lay.Plan.Openings.Where(o => !o.Window).OrderBy(o => Vector2.Distance(new Vector2(o.X, o.Y), new Vector2(p.Position.X, p.Position.Y)) + MathF.Abs((o.FloorZ ?? floor0) - (p.Position.Z + s.BoxMin.Z)) * 2).FirstOrDefault();
+            var op = lay.Plan.Openings.Where(o => !o.Window && !o.Open).OrderBy(o => Vector2.Distance(new Vector2(o.X, o.Y), new Vector2(p.Position.X, p.Position.Y)) + MathF.Abs((o.FloorZ ?? floor0) - (p.Position.Z + s.BoxMin.Z)) * 2).FirstOrDefault();
             if (op == null) { res.Add($"{p.Archetype}: no doorway"); continue; }
             var at = new Vector2(op.X, op.Y);
             floor = op.FloorZ ?? floor0;
