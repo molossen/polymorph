@@ -18,8 +18,47 @@ public static class InteriorTrim
     /// <summary>Door / window casing to ask for: 0 auto, 1..5 the finisher's styles, 6 varied per opening, 7 none.</summary>
     public static readonly string[] FrameNames = { "Auto (from the place)", "Flat", "Moulded", "Modern thin", "Classic wide", "Rounded", "Varied per opening", "None" };
 
+    /// <summary>Textures of the skirting and casings: the game's own skirting textures, from fresh paint to peeling.</summary>
+    public static readonly string[] TextureNames = { "Auto (from the condition)", "Plain colour", "Fresh paint", "Old paint", "Peeling paint", "Derelict", "Dark wood", "Old wood", "Classic wood" };
+
+    /// <summary>The game textures of each kind (diffuse names in the material library), how they sit on the board
+    /// (Rotate: the image's long side runs along the board) and whether a colour may tint them (paint, not wood).</summary>
+    public static readonly (string Tex, bool Rotate)[][] TextureSets =
+    {
+        Array.Empty<(string, bool)>(), Array.Empty<(string, bool)>(),
+        new[] { ("xj_vdlcex1_skirtingwhite01", false), ("dlc_h3_ak_skirting_01_ab", false) },
+        new[] { ("mh_v_skirting_d", false), ("ss_v_skirting2", false), ("gz_v_mo_skirting", false) },
+        new[] { ("mh_v_lest_doorframe_d", true), ("ss_v_skirting2", false) },
+        new[] { ("jd_dlc_h3_arcade_derelict_office_skirting_d", false), ("mh_v_lest_doorframe_d", true) },
+        new[] { ("xj_vdlcex1_skirtingwood_off01", false), ("gz_dlc_sm_skirtingwood", false) },
+        new[] { ("mh_v_jan_doorframe_d", false), ("gz_dlc_sm_skirtingwood", false) },
+        new[] { ("mh_v_trev_skirting_d", false), ("xj_vdlcex1_skirtingwood_off01", false) },
+    };
+    public static bool IsWood(int kind) => kind >= 6;
+
+    /// <summary>The texture kind for a place: wood when a wood colour is asked, else paint aged with the condition
+    /// (0 very classy .. 0.9 dirty): fresh, old (the usual: a skirting is never new), peeling, derelict.</summary>
+    public static int TextureKind(int asked, float dirt, Vector3? colour, int seed)
+    {
+        if (asked > 0) return asked;
+        if (colour is { } c && IsWoodColour(c)) return dirt > 0.6f ? 7 : 6;
+        if (dirt < 0.05f) return 2;
+        if (dirt < 0.3f) return new Random(seed).NextDouble() < 0.5 ? 2 : 3;
+        if (dirt < 0.7f) return 3;
+        return new Random(seed).NextDouble() < 0.5 ? 4 : 5;
+    }
+    static bool IsWoodColour(Vector3 c) => c.X > c.Y + 0.05f && c.Y > c.Z + 0.03f && c.X < 0.7f;
+
+    /// <summary>One texture of a kind (by seed): its diffuse name and whether it runs rotated; null for plain colour.</summary>
+    public static (string Tex, bool Rotate)? Texture(int kind, int seed)
+    {
+        if (kind < 2 || kind >= TextureSets.Length) return null;
+        var set = TextureSets[kind];
+        return set[(int)((uint)(seed * 2654435761u) % (uint)set.Length)];
+    }
+
     /// <summary>What the prompt asks for, in the same numbering as the lists above (0 = not said).</summary>
-    public sealed record Wish(int Head, int Amount, int Skirting, int Frame, Vector3? SkirtingColour = null, Vector3? FrameColour = null);
+    public sealed record Wish(int Head, int Amount, int Skirting, int Frame, Vector3? SkirtingColour = null, Vector3? FrameColour = null, int Texture = 0);
 
     /// <summary>The usual off-white of skirting boards and casings.</summary>
     public static readonly Vector3 DefaultColour = new(0.85f, 0.83f, 0.8f);
@@ -81,7 +120,13 @@ public static class InteriorTrim
         else if (Any("varied frames", "encadrements variés")) fr = 6;
         var skC = ColourNear(t, new[] { "skirting", "skirting boards", "baseboards", "baseboard", "plinthes", "plinthe" });
         var frC = ColourNear(t, new[] { "door frames", "frames", "door frame", "casings", "trim", "encadrements", "encadrement", "chambranles", "chambranle" });
-        return new Wish(head, amount, sk, fr, skC, frC);
+        int tex = 0;
+        if (Any("peeling paint", "peeling skirting", "peinture écaillée", "peinture qui s'écaille", "écaillée", "écaillées")) tex = 4;
+        else if (Any("derelict", "abandoned", "abandonné", "abandonnée", "délabré", "délabrée")) tex = 5;
+        else if (Any("old skirting", "old skirting boards", "vieilles plinthes", "vieille plinthe", "plinthes anciennes", "plinthes usées", "worn skirting")) tex = 3;
+        else if (Any("new skirting", "fresh paint", "plinthes neuves", "peinture neuve")) tex = 2;
+        else if (Any("wooden skirting", "wood skirting", "plinthes en bois", "plinthe en bois", "wooden frames", "encadrements en bois")) tex = 6;
+        return new Wish(head, amount, sk, fr, skC, frC, tex);
     }
 
     /// <summary>The finisher's settings for a skirting / frame choice (auto = the place's style): (on, style 0 = varied).</summary>

@@ -436,6 +436,10 @@ static class InteriorTest
             Check("trim: asked arches build", RoomPlanBuilder.Build(asked.Plan).Warnings.Count == 0, string.Join(" | ", RoomPlanBuilder.Build(asked.Plan).Warnings));
             InteriorTrim.ShapeOpenings(asked, _ => false, "mansion", 0.9f, 2, head: 1);
             Check("trim: 'straight' asked: no arch", asked.Plan.Openings.All(o => o.Shape == MoloMax.Core.Modifiers.OpeningShape.Rectangle));
+            Check("trim: old skirting by condition", InteriorTrim.TextureKind(0, 0.45f, null, 1) == 3 && InteriorTrim.TextureKind(0, 0.9f, null, 1) is 4 or 5 && InteriorTrim.TextureKind(0, 0f, null, 1) == 2);
+            Check("trim: wood colour gives wood", InteriorTrim.IsWood(InteriorTrim.TextureKind(0, 0.2f, new Vector3(0.3f, 0.19f, 0.11f), 1)) && !InteriorTrim.IsWood(InteriorTrim.TextureKind(0, 0.2f, new Vector3(0.07f, 0.07f, 0.07f), 1)));
+            Check("trim: prompt asks peeling paint", InteriorTrim.ReadPrompt("a squat with peeling paint").Texture == 4 && InteriorTrim.ReadPrompt("vieilles plinthes").Texture == 3);
+            Check("trim: every kind has a texture", Enumerable.Range(2, InteriorTrim.TextureSets.Length - 2).All(k => InteriorTrim.Texture(k, 7) is { } x && x.Tex.Length > 0) && InteriorTrim.Texture(1, 3) == null);
             Check("trim: round arches spring above 1.7 m", lay.Plan.Openings.Where(o => o.Shape == MoloMax.Core.Modifiers.OpeningShape.Arch).All(o => o.Height - o.Width / 2 >= 1.69f));
         }
 

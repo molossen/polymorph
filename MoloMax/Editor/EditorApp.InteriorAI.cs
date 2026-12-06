@@ -31,6 +31,8 @@ public sealed partial class EditorApp
     bool iaSkirtingOn = true, iaFramesOn = true;
     /// <summary>Colours of the skirting and the casings: chosen here (custom on), else from the prompt, else off-white.</summary>
     bool iaSkirtingCustom, iaFrameCustom;
+    int iaTrimTexture;
+    public int InteriorAiTrimTexture { get => iaTrimTexture; set => iaTrimTexture = Math.Clamp(value, 0, InteriorTrim.TextureNames.Length - 1); }
     Vector3 iaSkirtingColour = InteriorTrim.DefaultColour, iaFrameColour = InteriorTrim.DefaultColour;
     public Vector3? InteriorAiSkirtingColour { get => iaSkirtingCustom ? iaSkirtingColour : null; set { iaSkirtingCustom = value != null; if (value is { } v) iaSkirtingColour = v; } }
     public Vector3? InteriorAiFrameColour { get => iaFrameCustom ? iaFrameColour : null; set { iaFrameCustom = value != null; if (value is { } v) iaFrameColour = v; } }
@@ -131,6 +133,8 @@ public sealed partial class EditorApp
         ImGui.SetNextItemWidth(200); ImGui.Combo("Door frames", ref iaFrame, InteriorTrim.FrameNames, InteriorTrim.FrameNames.Length);
         Theme.Tip("Casing round the doors, arches and windows: one profile, a different one at each opening, or none. Auto picks from the place or the prompt (\"moulded door frames\", \"encadrements fins\"...).");
         TrimColour("Frame colour", ref iaFrameCustom, ref iaFrameColour);
+        ImGui.SetNextItemWidth(200); ImGui.Combo("Trim texture", ref iaTrimTexture, InteriorTrim.TextureNames, InteriorTrim.TextureNames.Length);
+        Theme.Tip("Texture of the skirting and frames: the game's own skirting textures. Auto follows the condition: fresh paint in a very classy place, old paint (scuffs, grime at the floor) most of the time, peeling or derelict in a dirty one, wood when a wood colour is asked. Prompt: \"old skirting\", \"peeling paint\", \"plinthes en bois\"...");
         ImGui.Checkbox("Game props", ref iaProps); ImGui.SameLine(); ImGui.Checkbox("Doors", ref iaDoors); ImGui.SameLine(); ImGui.Checkbox("Lights", ref iaLights);
         DrawBuildingSection();
         if (iaBld?.An == null) Ui.TextDisabled(MapMode ? "Without a building the interior is built at the 3D cursor." : "Built at the scene origin (the export puts it at the GTA origin of the scene).");
@@ -363,6 +367,8 @@ public sealed partial class EditorApp
         (iaFramesOn, FinishFrameStyle) = InteriorTrim.FrameSetting(iaFrame != 0 ? iaFrame : wish.Frame, autoFr);
         FinishSkirtingColour = iaSkirtingCustom ? iaSkirtingColour : wish.SkirtingColour ?? InteriorTrim.DefaultColour;
         FinishFrameColour = iaFrameCustom ? iaFrameColour : wish.FrameColour ?? InteriorTrim.DefaultColour;
+        FinishTrimTexture = InteriorTrim.TextureKind(iaTrimTexture != 0 ? iaTrimTexture : wish.Texture, iaCond.Dirt, iaSkirtingCustom ? iaSkirtingColour : wish.SkirtingColour, seed);
+        FinishTrimSeed = seed;
         FinishSkirtingHeight = brief.Style.Luxury > 0.7f ? 0.12f : 0.10f;
         lay.Plan.Heading = headingDeg;
         lay.Plan.OriginX = origin.X; lay.Plan.OriginY = origin.Y; lay.Plan.OriginZ = origin.Z;

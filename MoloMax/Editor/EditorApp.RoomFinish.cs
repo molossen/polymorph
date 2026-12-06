@@ -43,6 +43,44 @@ public sealed partial class EditorApp
     public int FinishSkirtingStyle;
     /// <summary>Colour of the skirting boards and of the door / window casings (their own materials: the export makes a plain texture of it).</summary>
     public Vector3 FinishSkirtingColour = new(0.85f, 0.83f, 0.8f), FinishFrameColour = new(0.85f, 0.83f, 0.8f);
+    /// <summary>Texture of the skirting and casings (InteriorTrim.TextureNames: 1 plain colour, 2.. the game's skirting
+    /// textures, fresh paint to peeling, or wood) and which one of its kind (seed).</summary>
+    public int FinishTrimTexture = 3, FinishTrimSeed;
+    (string Tex, bool Rotate)? trimTex;
+
+    /// <summary>The material of the skirting or casings: a game skirting texture (tinted to the colour when the colour is
+    /// not the usual off-white and the texture is paint), else the plain colour.</summary>
+    GtaMaterial TrimMaterial(string plainName, Vector3 colour)
+    {
+        trimTex = null;
+        int kind = FinishTrimTexture == 0 ? 3 : FinishTrimTexture;
+        var pick = MoloMax.Core.Tools.Interior.InteriorTrim.Texture(kind, FinishTrimSeed);
+        if (pick is { } p)
+        {
+            EnsureLibrary();
+            var lm = library?.Materials.Where(m => m != null && string.Equals(m.Name, p.Tex, StringComparison.OrdinalIgnoreCase) && !m.IsDecal && !m.Shader.Contains("tnt"))
+                                       .OrderByDescending(m => m.Uses).FirstOrDefault();
+            if (lm != null)
+            {
+                var g = LibraryMaterial(lm);
+                bool wood = MoloMax.Core.Tools.Interior.InteriorTrim.IsWood(kind);
+                if (Vector3.Distance(colour, MoloMax.Core.Tools.Interior.InteriorTrim.DefaultColour) > 0.05f && MeanColour(lm) is { } have
+                    && (!wood || Vector3.Distance(have, colour) > 0.25f) && TintedMaterial(g, have, colour) is { } tinted) g = tinted;
+                trimTex = p;
+                return g;
+            }
+        }
+        var plain = ToolMaterial(plainName, "normal_spec", colour);
+        plain.ViewportColour = colour;
+        return plain;
+    }
+
+    /// <summary>Game skirting textures sit on the board: image height across the profile, worn edge at the floor.</summary>
+    TrimSettings Fit(TrimSettings t)
+    {
+        if (trimTex is { } p) { t.UvFit = true; t.UvRotate = p.Rotate; t.UvTile = p.Rotate ? 1.2f : 0.8f; }
+        return t;
+    }
     static readonly string[] SkirtingStyleNames = { "Varied", "Rounded", "Square", "Modern thin", "Chamfered", "Classic ogee", "Stepped", "Tall cove" };
 
     /// <summary>The skirting board of a style (1..7), its height scaled from <paramref name="h"/> (the usual 10 cm board).</summary>
@@ -120,6 +158,8 @@ public sealed partial class EditorApp
             ImGui.SetNextItemWidth(-90); ImGui.DragFloat("Skirting h.", ref FinishSkirtingHeight, 0.005f, 0.04f, 0.4f, "%.3f m");
             ImGui.SetNextItemWidth(-90); ImGui.Combo("Skirting style", ref FinishSkirtingStyle, SkirtingStyleNames, SkirtingStyleNames.Length);
             Theme.Tip("Varied: each room its own profile (rounded, square, modern, chamfered, classic, stepped, cove).");
+            ImGui.SetNextItemWidth(-90); ImGui.Combo("Trim texture", ref FinishTrimTexture, MoloMax.Core.Tools.Interior.InteriorTrim.TextureNames, MoloMax.Core.Tools.Interior.InteriorTrim.TextureNames.Length);
+            Theme.Tip("The game's own skirting textures on the skirting and the door frames: fresh paint, old paint (scuffs, grime at the floor), peeling paint, derelict, or wood. The colour tints the paint. Plain colour: no texture.");
             if (RoomMat[3] < 0) { var sc = FinishSkirtingColour; ImGui.SetNextItemWidth(-90); if (ImGui.ColorEdit3("Skirting colour", ref sc, ImGuiColorEditFlags.NoInputs)) FinishSkirtingColour = sc; }
             else Ui.TextDisabled("Skirting colour: from its material (Materials > Skirting).");
         }
@@ -149,11 +189,11 @@ public sealed partial class EditorApp
         GtaMaterial aoMat = null;
         if (FinishAo > 0.01f) { float keepC = toolAoCenter, keepO = toolAoOuter; toolAoCenter = Math.Clamp(FinishAo, 0, 1); toolAoOuter = 0; aoMat = StripMaterial("fake_ao"); toolAoCenter = keepC; toolAoOuter = keepO; }
         if (!live) toolSeed++;
-        GtaMaterial baseMat = !FinishSkirting ? null : RoomMat[3] >= 0 && Scene.Materials.Any(x => x.Id == RoomMat[3]) ? Scene.Material(RoomMat[3]) : ToolMaterial("molo_baseboard", "normal_spec", new Vector3(0.85f, 0.83f, 0.8f));
+        GtaMaterial baseMat = !FinishSkirting ? null : RoomMat[3] >= 0 && Scene.Materials.Any(x => x.Id == RoomMat[3]) ? Scene.Material(RoomMat[3]) : TrimMaterial("molo_baseboard", FinishSkirtingColour);
+        var baseTex = trimTex;
         GtaMaterial cornMat = FinishCornice ? ToolMaterial("molo_cornice", "normal_spec", new Vector3(0.85f, 0.83f, 0.8f)) : null;
-        GtaMaterial frameMat = FinishFrames ? ToolMaterial("molo_casing", "normal_spec", FinishFrameColour) : null;
-        if (frameMat != null) frameMat.ViewportColour = FinishFrameColour;
-        if (baseMat != null && baseMat.Name == "molo_baseboard") baseMat.ViewportColour = FinishSkirtingColour;
+        GtaMaterial frameMat = FinishFrames ? TrimMaterial("molo_casing", FinishFrameColour) : null;
+        var frameTex = trimTex;
         int made = 0;
         void Add(string name, PolyMesh m, SceneObject room, GtaMaterial mat, bool decal)
         {
@@ -170,6 +210,7 @@ public sealed partial class EditorApp
             if (FinishSkirting && e.FloorWall.Count > 0)
             {
                 var ts = SkirtingProfile(SkirtingStyleAt(room.World.Translation), FinishSkirtingHeight);
+                trimTex = baseTex; ts = Fit(ts);
                 Add("skirting", TrimSweep.Build(room.Mesh, e.FloorWall, ts, baseMat.Id), room, baseMat, false);
             }
             if (FinishCornice && e.CeilingWall.Count > 0)
@@ -177,6 +218,7 @@ public sealed partial class EditorApp
                 var ts = new TrimSettings { Kind = TrimKind.Cornice, Height = 0.08f, Depth = 0.05f, Outer = TrimEdge.Cove };
                 Add("cornice", TrimSweep.Build(room.Mesh, e.CeilingWall, ts, cornMat.Id), room, cornMat, false);
             }
+            trimTex = frameTex;
             if (FinishFrames) made += AddFrames(room, frameMat, folder);
             var st = new StripSettings { Width = FinishDirtWidth, Offset = 0.002f };
             if (FinishFloorDirt && e.FloorWall.Count > 0)
@@ -265,7 +307,7 @@ public sealed partial class EditorApp
             // an inner door takes the style of its passage: both rooms and the lining get the very same profile
             var link = door ? finishLinks.FirstOrDefault(l => new Vector2(l.Position.X - c.X, l.Position.Y - c.Y).Length() < 0.6f) : null;
             int style = FrameStyleAt(link?.Position ?? c);
-            var trim = TrimSweep.Build(m, edges, CasingProfile(style, door), mat.Id);
+            var trim = TrimSweep.Build(m, edges, Fit(CasingProfile(style, door)), mat.Id);
             if (trim.Faces.Count == 0) continue;
             var o = AddToolObject(NextName($"{room.Name}_{(door ? "doorframe" : "windowframe")}"), trim, room, mat, false);
             o.Folder = folder ?? room.Folder;

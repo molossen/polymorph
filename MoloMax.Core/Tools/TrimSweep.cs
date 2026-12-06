@@ -17,6 +17,11 @@ public sealed class TrimSettings
     public float StepDepth = 0.7f;
     public bool CapEnds = true, Flip;
     public float UvScale = 1f;
+    /// <summary>Texture fitted to the board (game skirting textures): the whole image height across the profile, the
+    /// floor / opening edge at the bottom of the image, <see cref="UvTile"/> metres per repeat along it. Rotate: the
+    /// image's long side runs along the board.</summary>
+    public bool UvFit, UvRotate;
+    public float UvTile = 0.8f;
     public float MiterLimit = 4f;
     public Vector4 Colour = new(0, 1, 0, 1);
 
@@ -177,6 +182,11 @@ public static class TrimSweep
                     Vector2 Uv(int node, int pi)
                     {
                         float u = dist[k] + Vector3.Dot(res.Verts[ring[node, pi]] - pts[k], segD[k]);
+                        if (s.UvFit)
+                        {
+                            float across = 1f - pv[pi] / MathF.Max(1e-5f, pv[mpts - 1]), along = u / MathF.Max(0.05f, s.UvTile);
+                            return s.UvRotate ? new Vector2(across, along) : new Vector2(along, across);
+                        }
                         return new Vector2(pv[pi] / s.UvScale, u / s.UvScale);
                     }
                     var uvs = new[] { Uv(k, i), Uv(k, i + 1), Uv(k + 1, i + 1), Uv(k + 1, i) };
