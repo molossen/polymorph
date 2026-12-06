@@ -450,6 +450,87 @@ static class InteriorTest
         }
 
         Console.WriteLine(fails == 0 ? "ALL OK" : $"{fails} FAILED");
+        // ---- a house with a floor above: its floors read from the windows, the wing beside the rooms, a stair, the bedrooms up
+        {
+            var tris = new List<Vector3>(); var mats = new List<(string, string)>();
+            void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, string m, string sh = "normal_spec") { tris.AddRange(new[] { a, b, c, a, c, d }); mats.Add((m, sh)); mats.Add((m, sh)); }
+            void Wall(float x0, float y0, float x1, float y1, float z0, float z1) => Quad(new(x0, y0, z0), new(x1, y1, z0), new(x1, y1, z1), new(x0, y0, z1), "house_wall");
+            void Win(float x0, float y0, float x1, float y1, float z0, float z1) => Quad(new(x0, y0, z0), new(x1, y1, z0), new(x1, y1, z1), new(x0, y0, z1), "house_window_glass", "glass_env");
+            // an L: main part 15 x 6.4 two floors high (7 m), a wing 4 x 5 one floor high beside it
+            var outline = new[] { new Vector2(0, 0), new Vector2(15, 0), new Vector2(15, 6.4f), new Vector2(0, 6.4f) };
+            for (int i = 0; i < 4; i++) { var p = outline[i]; var q = outline[(i + 1) % 4]; Wall(p.X, p.Y, q.X, q.Y, -1, 7); }
+            // the wing (x 15..19, y 0..5): its walls and a window
+            Wall(15, 0, 19, 0, -1, 3.4f); Wall(19, 0, 19, 5, -1, 3.4f); Wall(19, 5, 15, 5, -1, 3.4f);
+            Win(19.02f, 1.5f, 19.02f, 3, 0.9f, 2.2f);
+            // front door (door texture) and ground windows (sill 0.9), upper windows (sill 0.9 above a 3.2 m floor)
+            Quad(new(3, -0.02f, 0), new(4.2f, -0.02f, 0), new(4.2f, -0.02f, 2.3f), new(3, -0.02f, 2.3f), "house_frontdoor");
+            foreach (var x in new[] { 7f, 11f }) { Win(x, -0.02f, x + 1.4f, -0.02f, 0.9f, 2.2f); Win(x, -0.02f, x + 1.4f, -0.02f, 4.1f, 5.4f); }
+            Win(1.5f, -0.02f, 2.7f, -0.02f, 4.1f, 5.4f);
+            foreach (var x in new[] { 2f, 9f }) { Win(x + 1.4f, 6.42f, x, 6.42f, 0.9f, 2.2f); Win(x + 1.4f, 6.42f, x, 6.42f, 4.1f, 5.4f); }
+            Quad(new(0, 0, 7), new(15, 0, 7), new(15, 6.4f, 7), new(0, 6.4f, 7), "roof"); Quad(new(15, 0, 3.4f), new(19, 0, 3.4f), new(19, 5, 3.4f), new(15, 5, 3.4f), "roof");
+            Quad(new(-10, -10, 0), new(30, -10, 0), new(30, 0, 0), new(-10, 0, 0), "road");
+            var an = BuildingAnalysis.Analyse(tris, i => mats[i], ground: null);
+            Check("house: two floors read from the windows", an.Levels.Count == 2 && MathF.Abs(an.Levels[1] - 3.2f) < 0.25f, $"{string.Join(", ", an.Levels.Select(l => l.ToString("0.00")))}; {string.Join(" ", an.Notes)}");
+            Check("house: upper windows on floor 1", an.Openings.Count(o => o.Level == 1 && !o.Door) >= 4 && an.Openings.Where(o => o.Level == 1).All(o => MathF.Abs(o.Sill - 0.9f) < 0.3f), string.Join(" | ", an.Openings.Select(o => $"L{o.Level} {(o.Door ? "door" : "win")} sill {o.Sill:0.0} at {o.At.X:0.0},{o.At.Y:0.0}")));
+            int wingCells = 0; for (int x = 0; x < an.Inside.GetLength(0); x++) for (int y = 0; y < an.Inside.GetLength(1); y++) if (an.Inside[x, y] && an.GridMin.X + x * an.Cell > 15.2f) wingCells++;
+            Check("house: the wing beside the rooms", an.HasAnnex, $"rect {an.RectMin}..{an.RectMax} annex {an.AnnexMin}..{an.AnnexMax} wing cells {wingCells} angle {an.Angle}");
+            // the layout: stair at the end of the corridor, bedrooms up
+            var b = PromptParser.Parse("a family house with a living room, a kitchen, a bathroom and two bedrooms");
+            var downRooms = b.Rooms.Where(r => r.Type is not (RoomTypes.Bedroom or RoomTypes.Bathroom)).ToList();
+            var upRooms = b.Rooms.Where(r => r.Type is RoomTypes.Bedroom or RoomTypes.Bathroom).ToList();
+            var bd = new InteriorBrief { Rooms = downRooms, Style = b.Style }; var bu = new InteriorBrief { Rooms = upRooms, Style = b.Style };
+            float storey = 3.2f, h = 2.85f; b.Style.CeilingHeight = h;
+            var fp = new Vector2(14.3f, 5.7f);
+            var lay = InteriorLayout.BuildFitted(bd, fp, 2, true, new FloorSpec { Rise = storey, StairHeight = storey + h });
+            var upL = InteriorLayout.BuildFitted(bu, fp, 3, true, new FloorSpec { FloorZ = storey, Rise = storey, Street = false, MakeStairRoom = false });
+            Check("house: a stair room", lay.Stair != null && lay.Rooms.Any(r => r.Type == RoomTypes.Stairs), $"{string.Join(", ", lay.Rooms.Select(r => $"{r.Plan.Name} {r.Min}..{r.Max}"))}");
+            Check("house: bedrooms upstairs", upL.Rooms.Count(r => r.Type == RoomTypes.Bedroom) == 2 && upL.Rooms.All(r => r.Plan.FloorZ == storey), $"{string.Join(", ", upL.Rooms.Select(r => $"{r.Plan.Name} {r.Min}..{r.Max}"))}; {string.Join(" ", bu.Notes)}");
+            foreach (var r in upL.Rooms) { if (r.Type == RoomTypes.Hall) r.Plan.Name = "landing"; lay.Rooms.Add(r); lay.Plan.Rooms.Add(r.Plan); }
+            lay.Plan.Openings.AddRange(upL.Plan.Openings);
+            lay.Plan.Stairs.Add(lay.Stair);
+            bool ov = false;
+            for (int i = 0; i < lay.Rooms.Count; i++) for (int j = i + 1; j < lay.Rooms.Count; j++)
+            {
+                var a = lay.Rooms[i]; var c = lay.Rooms[j];
+                bool zo = a.Plan.FloorZ < c.Plan.FloorZ + c.Plan.Height - 0.01f && c.Plan.FloorZ < a.Plan.FloorZ + a.Plan.Height - 0.01f;
+                if (zo && a.Min.X < c.Max.X - 0.01f && a.Max.X > c.Min.X + 0.01f && a.Min.Y < c.Max.Y - 0.01f && a.Max.Y > c.Min.Y + 0.01f) { ov = true; Console.WriteLine($"   overlap {a.Plan.Name} / {c.Plan.Name}"); }
+            }
+            Check("house: no rooms overlap (floors and stair room)", !ov);
+            var built = RoomPlanBuilder.Build(lay.Plan);
+            var stairMesh = built.Rooms.First(r => r.Name == "stairs").Mesh;
+            var loops = MoloMax.Core.Gta.Export.MloLayout.BorderLoops(stairMesh);
+            float LoopLow(List<int> l) => l.Min(v => stairMesh.Verts[v].Z);
+            Check("house: stair room has its door below and its door above", loops.Count == 2 && loops.Any(l => LoopLow(l) < 0.1f) && loops.Any(l => LoopLow(l) > storey - 0.1f), string.Join(", ", loops.Select(l => LoopLow(l).ToString("0.00"))) + " " + string.Join(" | ", built.Warnings));
+            Check("house: the stair is built", built.Solids.Count == 1 && built.Solids[0].Mesh.Faces.Count > 40, $"{built.Solids.Count} solid(s)");
+            var landing = built.Rooms.First(r => r.Name == "landing");
+            Check("house: the landing opens into the stair room", MoloMax.Core.Gta.Export.MloLayout.BorderLoops(landing.Mesh).Count >= 2, $"{MoloMax.Core.Gta.Export.MloLayout.BorderLoops(landing.Mesh).Count} openings");
+            Check("house: no warnings building it", built.Warnings.Count == 0, string.Join(" | ", built.Warnings));
+            // the stair reaches the floor above: the top of the second flight is at the rise, by the upper door
+            var sm = built.Solids[0].Mesh; float top = sm.Verts.Max(v => v.Z);
+            Check("house: stair up to the floor above (and its guard)", MathF.Abs(top - (storey + 1.0f)) < 0.01f);
+            // a wide house: the stair along the corridor between the two rows
+            {
+                var bw = PromptParser.Parse("a house with a living room, a kitchen, a dining room, an office, two bedrooms and two bathrooms");
+                var d2 = new InteriorBrief { Rooms = bw.Rooms.Where(r => r.Type is not (RoomTypes.Bedroom or RoomTypes.Bathroom)).ToList(), Style = bw.Style };
+                var u2 = new InteriorBrief { Rooms = bw.Rooms.Where(r => r.Type is RoomTypes.Bedroom or RoomTypes.Bathroom).ToList(), Style = bw.Style };
+                bw.Style.CeilingHeight = 2.9f;
+                var l2 = InteriorLayout.BuildFitted(d2, new Vector2(16, 10), 1, true, new FloorSpec { Rise = 3.3f, StairHeight = 6.2f });
+                var up2 = InteriorLayout.BuildFitted(u2, new Vector2(16, 10), 2, true, new FloorSpec { FloorZ = 3.3f, Rise = 3.3f, Street = false, MakeStairRoom = false });
+                foreach (var r in up2.Rooms) { if (r.Type == RoomTypes.Hall) r.Plan.Name = "landing"; l2.Rooms.Add(r); l2.Plan.Rooms.Add(r.Plan); }
+                l2.Plan.Openings.AddRange(up2.Plan.Openings);
+                if (l2.Stair != null) l2.Plan.Stairs.Add(l2.Stair);
+                var bb = RoomPlanBuilder.Build(l2.Plan);
+                var sr = bb.Rooms.FirstOrDefault(r => r.Name == "stairs").Mesh;
+                var lp = sr == null ? new List<List<int>>() : MoloMax.Core.Gta.Export.MloLayout.BorderLoops(sr);
+                Check("wide house: stair along the corridor, a door below and above", l2.Stair != null && l2.Stair.UX == 1 && lp.Count == 2 && lp.Any(l => l.Min(v => sr.Verts[v].Z) > 3.2f) && bb.Warnings.Count == 0,
+                    $"{string.Join(", ", l2.Rooms.Select(r => $"{r.Plan.Name}@{r.Plan.FloorZ} {r.Min}..{r.Max}"))}; {string.Join(" | ", bb.Warnings)}");
+            }
+            // a window of the facade with a reveal is lined out to it
+            var plan2 = new RoomPlanData { Rooms = { new PlanRoom { Name = "r", X0 = 0, Y0 = 0, X1 = 4, Y1 = 4, Height = 3 } }, Openings = { new PlanOpening { X = 2, Y = 0, Width = 1.2f, Height = 1.3f, Sill = 0.9f, Reveal = 0.5f } } };
+            var b2 = RoomPlanBuilder.Build(plan2);
+            Check("reveal: a lined tube out to the facade", b2.Links.Count == 1 && b2.Links[0].Position.Y < 0, b2.Links.Count > 0 ? b2.Links[0].Position.ToString() : "none");
+        }
+
         return fails == 0 ? 0 : 1;
     }
 

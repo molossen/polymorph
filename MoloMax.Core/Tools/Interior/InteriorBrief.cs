@@ -10,7 +10,7 @@ public static class RoomTypes
 {
     public const string Living = "living", Bedroom = "bedroom", Bathroom = "bathroom", Kitchen = "kitchen", Dining = "dining",
         Office = "office", Hall = "hall", Closet = "closet", Bar = "bar", Club = "club", Vip = "vip", Storage = "storage",
-        Laundry = "laundry", Garage = "garage", Gym = "gym", Reception = "reception", Toilet = "toilet", Lounge = "lounge", Shop = "shop", Fitting = "fitting", Meeting = "meeting", Generic = "room";
+        Laundry = "laundry", Garage = "garage", Gym = "gym", Reception = "reception", Toilet = "toilet", Lounge = "lounge", Shop = "shop", Fitting = "fitting", Meeting = "meeting", Generic = "room", Stairs = "stairs";
 
     public static readonly string[] All = { Living, Bedroom, Bathroom, Kitchen, Dining, Office, Hall, Closet, Bar, Club, Vip, Storage, Laundry, Garage, Gym, Reception, Toilet, Lounge, Shop, Fitting, Meeting, Generic };
 

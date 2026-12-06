@@ -27,7 +27,35 @@ public sealed class PlanOpening
     public float Sill { get; set; }
     /// <summary>Rectangle (a door fits), arch (round head), segmental (shallow curved head) or gothic (pointed).</summary>
     public MoloMax.Core.Modifiers.OpeningShape Shape { get; set; }
+    /// <summary>Floor the opening stands on (several floors: only the rooms of that floor are cut). Null: any room on its wall line.</summary>
+    public float? FloorZ { get; set; }
+    /// <summary>An outer opening behind a game building's facade: a lined tube this deep goes out from the wall to the facade's hole.</summary>
+    public float Reveal { get; set; }
     [System.Text.Json.Serialization.JsonIgnore] public bool Window => Sill > 0.01f;
+}
+
+/// <summary>
+/// A stair between two floors in a stair room: a first flight from the bottom landing, a landing at half height at the far
+/// end, a second flight back to the upper landing over the bottom one (a dog-leg stair). (X, Y) is the middle of the room's
+/// bottom wall, U the way the first flight goes up, V the side of the second flight.
+/// </summary>
+public sealed class PlanStair
+{
+    public float X { get; set; }
+    public float Y { get; set; }
+    public float UX { get; set; } = 1;
+    public float UY { get; set; }
+    public float VX { get; set; }
+    public float VY { get; set; } = 1;
+    public float Width { get; set; } = 2.4f;
+    public float Rise { get; set; } = 3.2f;
+    public float FloorZ { get; set; }
+    /// <summary>Length of the bottom landing (the upper landing is over it).</summary>
+    public float Landing { get; set; } = 1.0f;
+    public const float TopLanding = 1.1f, Tread = 0.27f, MaxRiser = 0.19f, Spine = 0.1f;
+    public static int Steps(float rise) => Math.Max(3, (int)MathF.Ceiling(rise / 2 / MaxRiser));
+    /// <summary>Length of the stair room for a rise.</summary>
+    public static float LengthFor(float rise, float landing = 1.0f) => landing + Steps(rise) * Tread + TopLanding;
 }
 
 public sealed class RoomPlanData
@@ -44,6 +72,7 @@ public sealed class RoomPlanData
     public float Heading { get; set; }
     /// <summary>Size references (ped, desk, chair, bed...) placed on the plan to check the dimensions.</summary>
     public List<PlanProp> Props { get; set; } = new();
+    public List<PlanStair> Stairs { get; set; } = new();
     /// <summary>Floor plan picture traced under the plan: file, real width in metres, opacity.</summary>
     public string Photo { get; set; }
     public float PhotoWidth { get; set; } = 12f;
@@ -94,6 +123,8 @@ public static class RoomPlanBuilder
     {
         public List<(string Name, PolyMesh Mesh, Vector3 Position)> Rooms = new();
         public List<(string Name, PolyMesh Mesh, Vector3 Position)> Links = new();
+        /// <summary>Solid pieces inside the rooms (stairs): part of the shell, with collision.</summary>
+        public List<(string Name, PolyMesh Mesh, Vector3 Position)> Solids = new();
         public List<string> Warnings = new();
     }
 
@@ -117,8 +148,9 @@ public static class RoomPlanBuilder
         }
         // openings: cut each wall the opening stands on (one room = exterior door / window, two rooms = inner door)
         // rectangles first (they need a plain quad wall), shaped heads after (they cut any face on the wall's plane)
-        foreach (var op in plan.Openings.OrderBy(o => o.Shape == MoloMax.Core.Modifiers.OpeningShape.Rectangle ? 0 : 1))
+        foreach (var opIn in plan.Openings.OrderBy(o => o.Shape == MoloMax.Core.Modifiers.OpeningShape.Rectangle ? 0 : 1))
         {
+            var op = opIn;
             var p = new Vector2(op.X, op.Y);
             bool shaped = op.Shape != MoloMax.Core.Modifiers.OpeningShape.Rectangle;
             var hits = new List<int>();
@@ -128,13 +160,19 @@ public static class RoomPlanBuilder
                 float tol = g + 0.35f;
                 bool nearX = (MathF.Abs(p.X - mn.X) < tol || MathF.Abs(p.X - mx.X) < tol) && p.Y > mn.Y - tol && p.Y < mx.Y + tol;
                 bool nearY = (MathF.Abs(p.Y - mn.Y) < tol || MathF.Abs(p.Y - mx.Y) < tol) && p.X > mn.X - tol && p.X < mx.X + tol;
+                // several floors: only the rooms the opening's height is in
+                if (op.FloorZ is { } fz && (fz + op.Sill < r.FloorZ - 0.05f || fz + op.Sill + op.Height > r.FloorZ + r.Height + 0.05f)) continue;
                 if (nearX || nearY) hits.Add(i);
             }
             if (hits.Count == 0) { res.Warnings.Add($"Opening at {op.X:0.0}, {op.Y:0.0} is not on a wall."); continue; }
             Vector3 normalAxis = Vector3.Zero;
+            var op0 = op;
             foreach (var i in hits)
             {
                 var m = meshes[i]; var c = centres[i];
+                // the sill above this room's floor (a door of the upper floor into a stair room two floors high)
+                op = op0.FloorZ is { } ofz && MathF.Abs(ofz - rects[i].R.FloorZ) > 1e-3f
+                    ? new PlanOpening { X = op0.X, Y = op0.Y, Width = op0.Width, Height = op0.Height, Sill = op0.Sill + ofz - rects[i].R.FloorZ, Shape = op0.Shape } : op0;
                 var local = new Vector3(p.X - c.X, p.Y - c.Y, 0);
                 if (shaped)
                 {
@@ -171,11 +209,27 @@ public static class RoomPlanBuilder
                 if (!cut.Ok) res.Warnings.Add($"{rects[i].R.Name}: {cut.Message}");
                 normalAxis = fn;
             }
+            op = op0;
+            // an outer opening behind a building's facade: its reveal out to the facade
+            if (hits.Count == 1 && op.Reveal > 0.02f && normalAxis != Vector3.Zero)
+            {
+                var axis = MathF.Abs(normalAxis.X) > MathF.Abs(normalAxis.Y) ? Vector3.UnitX : Vector3.UnitY;
+                var (_, mn, mx) = rects[hits[0]];
+                bool ax = axis == Vector3.UnitX; float pa = ax ? p.X : p.Y;
+                float a0 = ax ? mn.X : mn.Y, a1 = ax ? mx.X : mx.Y;
+                float wall = MathF.Abs(pa - a0) < MathF.Abs(pa - a1) ? a0 : a1;
+                float outSign = MathF.Abs(pa - a0) < MathF.Abs(pa - a1) ? -1 : 1;
+                float mid = wall + outSign * op.Reveal * 0.5f;
+                float z = op.FloorZ ?? rects[hits[0]].R.FloorZ;
+                var at = ax ? new Vector3(mid, p.Y, z) : new Vector3(p.X, mid, z);
+                var outline = ShapeRect(op, Vector3.Zero, Vector3.UnitY, op.Sill + op.Height).Outline();
+                res.Links.Add(($"link_{res.Links.Count + 1}", Passage(axis, outline, op.Reveal + 0.002f), at));
+            }
             // passage across the gap for inner openings
             if (hits.Count >= 2 && normalAxis != Vector3.Zero)
             {
                 var axis = MathF.Abs(normalAxis.X) > MathF.Abs(normalAxis.Y) ? Vector3.UnitX : Vector3.UnitY;
-                float z = MathF.Max(rects[hits[0]].R.FloorZ, rects[hits[1]].R.FloorZ);
+                float z = op.FloorZ ?? MathF.Max(rects[hits[0]].R.FloorZ, rects[hits[1]].R.FloorZ);
                 // the passage spans the real space between the two walls (rooms drawn apart get a longer one)
                 bool ax = axis == Vector3.UnitX; float pa = ax ? p.X : p.Y;
                 float WallAt(int i) { var (_, mn, mx) = rects[i]; float a0 = ax ? mn.X : mn.Y, a1 = ax ? mx.X : mx.Y; return MathF.Abs(pa - a0) < MathF.Abs(pa - a1) ? a0 : a1; }
@@ -187,13 +241,57 @@ public static class RoomPlanBuilder
             }
         }
         for (int i = 0; i < rects.Count; i++) res.Rooms.Add((rects[i].R.Name, meshes[i], centres[i]));
+        foreach (var st in plan.Stairs ?? new()) res.Solids.Add(($"stairs_{res.Solids.Count + 1}", StairMesh(st), new Vector3(st.X, st.Y, st.FloorZ)));
         var origin = new Vector3(plan.OriginX, plan.OriginY, plan.OriginZ);
         if (origin != Vector3.Zero)
         {
             for (int i = 0; i < res.Rooms.Count; i++) res.Rooms[i] = (res.Rooms[i].Name, res.Rooms[i].Mesh, res.Rooms[i].Position + origin);
             for (int i = 0; i < res.Links.Count; i++) res.Links[i] = (res.Links[i].Name, res.Links[i].Mesh, res.Links[i].Position + origin);
+            for (int i = 0; i < res.Solids.Count; i++) res.Solids[i] = (res.Solids[i].Name, res.Solids[i].Mesh, res.Solids[i].Position + origin);
         }
         return res;
+    }
+
+    /// <summary>
+    /// The stair's solid pieces round its bottom-wall point: steps of the first flight (V &lt; 0 side) on the floor, the half
+    /// landing, the steps of the second flight (V &gt; 0 side) as a sloped run of blocks, the upper landing's slab, the wall
+    /// between the flights and the guard along the upper landing. Faces look out; faces on the floor are left out.
+    /// </summary>
+    public static PolyMesh StairMesh(PlanStair st)
+    {
+        var m = new PolyMesh();
+        var U = Vector2.Normalize(new Vector2(st.UX, st.UY)); var V = Vector2.Normalize(new Vector2(st.VX, st.VY));
+        int n = PlanStair.Steps(st.Rise); float r = st.Rise / 2 / n, t = PlanStair.Tread;
+        float w = st.Width / 2, sp = PlanStair.Spine / 2, l0 = st.Landing, run = n * t;
+        void Box(float u0, float u1, float v0, float v1, float z0, float z1, bool bottom)
+        {
+            // (u, v) -> plan; the corners' min / max (U and V lie along the axes)
+            Vector2 P(float u, float v) => U * u + V * v;
+            var a = P(u0, v0); var b = P(u1, v1);
+            var mn = new Vector3(Vector2.Min(a, b), z0); var mx = new Vector3(Vector2.Max(a, b), z1);
+            AddBox(m, mn, mx, bottom);
+        }
+        for (int i = 0; i < n; i++) Box(l0 + i * t, l0 + (i + 1) * t, -w, -sp, 0, (i + 1) * r, false);
+        Box(l0 + run, l0 + run + PlanStair.TopLanding, -w, w, 0, st.Rise / 2, false);
+        for (int j = 0; j < n; j++) Box(l0 + run - (j + 1) * t, l0 + run - j * t, sp, w, MathF.Max(0, st.Rise / 2 + j * r - 0.3f), st.Rise / 2 + (j + 1) * r, true);
+        Box(0, l0, sp, w, st.Rise - 0.25f, st.Rise, true);
+        Box(l0, l0 + run, -sp, sp, 0, st.Rise + 1.0f, false);
+        Box(0, l0, -sp, sp, st.Rise - 0.25f, st.Rise + 1.0f, true);
+        MeshOps.WeldByDistance(m, 1e-5f);
+        return m;
+    }
+
+    static void AddBox(PolyMesh m, Vector3 mn, Vector3 mx, bool bottom)
+    {
+        var c = new[]
+        {
+            new Vector3(mn.X, mn.Y, mn.Z), new Vector3(mx.X, mn.Y, mn.Z), new Vector3(mx.X, mx.Y, mn.Z), new Vector3(mn.X, mx.Y, mn.Z),
+            new Vector3(mn.X, mn.Y, mx.Z), new Vector3(mx.X, mn.Y, mx.Z), new Vector3(mx.X, mx.Y, mx.Z), new Vector3(mn.X, mx.Y, mx.Z),
+        };
+        int[] V(params int[] k) => k.Select(i => m.AddVertex(c[i])).ToArray();
+        m.AddFace(V(4, 5, 6, 7));                 // top
+        if (bottom) m.AddFace(V(0, 3, 2, 1));      // bottom
+        m.AddFace(V(0, 1, 5, 4)); m.AddFace(V(1, 2, 6, 5)); m.AddFace(V(2, 3, 7, 6)); m.AddFace(V(3, 0, 4, 7));
     }
 
     static float HalfLen(PolyMesh m, int fi, Vector3 along)

@@ -148,13 +148,15 @@ public static class InteriorFurnisher
     public static List<string> CheckDoors(InteriorLayoutResult lay, IEnumerable<PropPlacement> placed, Func<string, PropStat> stat, Dictionary<PlanOpening, PropStat> doorFor = null)
     {
         var res = new List<string>();
-        float floor = lay.Rooms.FirstOrDefault()?.Plan.FloorZ ?? 0;
+        float floor0 = lay.Rooms.FirstOrDefault()?.Plan.FloorZ ?? 0, floor;
         foreach (var p in placed.Where(x => x.Door))
         {
             var s = stat(p.Archetype); if (s == null) { res.Add($"{p.Archetype}: size unknown"); continue; }
-            var op = lay.Plan.Openings.Where(o => !o.Window).OrderBy(o => Vector2.Distance(new Vector2(o.X, o.Y), new Vector2(p.Position.X, p.Position.Y))).FirstOrDefault();
+            var op = lay.Plan.Openings.Where(o => !o.Window).OrderBy(o => Vector2.Distance(new Vector2(o.X, o.Y), new Vector2(p.Position.X, p.Position.Y)) + MathF.Abs((o.FloorZ ?? floor0) - (p.Position.Z + s.BoxMin.Z)) * 2).FirstOrDefault();
             if (op == null) { res.Add($"{p.Archetype}: no doorway"); continue; }
             var at = new Vector2(op.X, op.Y);
+            floor = op.FloorZ ?? floor0;
+            floor = op.FloorZ ?? floor0;
             var rooms = lay.Rooms.Where(r => r.Doors.Any(d => Vector2.Distance(d.At, at) < 0.05f)).ToList();
             bool inner = rooms.Count >= 2 || lay.Rooms.Count(r => OnBorder(r, at)) >= 2;
             var on = rooms.SelectMany(r => r.Doors).FirstOrDefault(d => Vector2.Distance(d.At, at) < 0.05f);
@@ -249,6 +251,7 @@ public static class InteriorFurnisher
         foreach (var room in layout.Rooms)
         {
             var type = room.Type;
+            if (type == RoomTypes.Stairs) continue; // the stair fills it
             var mn = room.Min + new Vector2(g); var mx = room.Max - new Vector2(g);
             if (mx.X - mn.X < 1 || mx.Y - mn.Y < 1) continue;
             var busy = new List<(Vector2 Min, Vector2 Max)>();
@@ -571,7 +574,7 @@ public static class InteriorFurnisher
             var (rmn, rmx) = PropCatalogue.Footprint(Vector3.Zero, Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw), d.BoxMin, d.BoxMax) is var f ? (f.Min, f.Max) : default;
             var centre = new Vector2(op.X, op.Y);
             var origin = centre - (rmn + rmx) / 2;
-            float floor = layout.Rooms.FirstOrDefault()?.Plan.FloorZ ?? 0;
+            float floor = op.FloorZ ?? layout.Rooms.FirstOrDefault()?.Plan.FloorZ ?? 0;
             res.Add(new PropPlacement(d.Name, new Vector3(origin, floor - d.Min[2]), yaw, null, Door: true));
         }
     }

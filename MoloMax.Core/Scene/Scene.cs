@@ -222,9 +222,11 @@ public sealed class GtaProjectSettings
     /// <see cref="EntranceModelWorld"/>) and of the game's collision files around them.
     /// </summary>
     public float[] EntranceCut;
+    /// <summary>The building's windows opened in its model at export (7 numbers each like <see cref="EntranceCut"/>, the height from the sill); its collision stays.</summary>
+    public float[] WindowCut;
     public string EntranceModel;
     public float[] EntranceModelWorld;
-    public GtaProjectSettings Clone() { var c = (GtaProjectSettings)MemberwiseClone(); c.OccluderCut = OccluderCut?.ToArray(); c.EntranceCut = EntranceCut?.ToArray(); c.EntranceModelWorld = EntranceModelWorld?.ToArray(); return c; }
+    public GtaProjectSettings Clone() { var c = (GtaProjectSettings)MemberwiseClone(); c.OccluderCut = OccluderCut?.ToArray(); c.EntranceCut = EntranceCut?.ToArray(); c.WindowCut = WindowCut?.ToArray(); c.EntranceModelWorld = EntranceModelWorld?.ToArray(); return c; }
 }
 
 /// <summary>How a splat capture is drawn (simple settings).</summary>

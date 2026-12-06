@@ -16,6 +16,8 @@ public sealed class FacadeOpening
     public string Source;
     public float Score;
     public bool Use = true;
+    /// <summary>Floor of the building it is on (0 the ground floor); <see cref="Sill"/> and <see cref="Top"/> are above that floor.</summary>
+    public int Level;
     public override string ToString() => $"{(Door ? "door" : "window")} {Width:0.0} m at {At.X:0.0},{At.Y:0.0},{At.Z:0.0} ({Source})";
 }
 
@@ -36,6 +38,12 @@ public sealed class BuildingAnalysis
     public readonly List<string> Notes = new();
     /// <summary>The rectangle starts at the entrance (else the entrance is elsewhere on the facade, see the notes).</summary>
     public bool EntranceInRect;
+    /// <summary>Height of each floor above the ground floor (0 first): the floors above are read from the facade's windows.</summary>
+    public readonly List<float> Levels = new() { 0 };
+    /// <summary>The part of the ground floor beside the rooms' rectangle (an L-shaped house): a second rectangle touching it, or none.</summary>
+    public Vector2 AnnexMin, AnnexMax;
+    public bool HasAnnex => AnnexMax.X - AnnexMin.X > 0.1f;
+    bool[][,] levelInside;
     /// <summary>Inside cells of the ground floor (building frame), for drawing the outline.</summary>
     public bool[,] Inside; public Vector2 GridMin; public float Cell;
 
@@ -181,18 +189,49 @@ public sealed class BuildingAnalysis
         if (inside == null) return a;
         a.InsideArea = Count(inside) * a.Cell * a.Cell;
 
+        // ---- the floors above: the windows of the facade higher up say how high a floor is
+        var winFaces = new List<(float Lo, float Hi, float Area)>();
+        for (int t = 0; t < nt; t++)
+        {
+            var (mname, shader) = material(t);
+            mname ??= ""; shader ??= "";
+            if (!shader.Contains("glass", StringComparison.OrdinalIgnoreCase) && !GlassWords.IsMatch(mname)) continue;
+            var q0 = loc[t * 3]; var q1 = loc[t * 3 + 1]; var q2 = loc[t * 3 + 2];
+            var n = Vector3.Cross(q1 - q0, q2 - q0); float ar = n.Length() * 0.5f;
+            if (ar < 0.02f || MathF.Abs(n.Z) / (ar * 2) > 0.35f) continue;
+            winFaces.Add((MathF.Min(q0.Z, MathF.Min(q1.Z, q2.Z)), MathF.Max(q0.Z, MathF.Max(q1.Z, q2.Z)), ar));
+        }
+        float storey = StoreyHeight(winFaces, gz, zmax);
+        var levelSlices = new List<(bool[,] In, bool[,] Out)> { (inside, outsideTrue) };
+        if (storey > 0)
+            for (int k = 1; k <= 3; k++)
+            {
+                float lz = gz + k * storey;
+                if (lz + 2.2f > zmax) break;
+                if (!winFaces.Any(w => w.Lo > lz + 0.15f && w.Lo < lz + storey - 0.4f)) break;
+                var sl = Slice(loc, lz + 1.1f, a.GridMin, a.Cell, W, H);
+                if (sl.Inside == null || Count(sl.Inside) * a.Cell * a.Cell < 6) break;
+                a.Levels.Add(k * storey);
+                levelSlices.Add((sl.Inside, sl.Outside));
+            }
+        a.levelInside = levelSlices.Select(l => l.In).ToArray();
+
         // ---- openings
         var opens = new List<FacadeOpening>();
+        for (int lv = 0; lv < levelSlices.Count; lv++)
+        {
+        var (insideL, outsideL) = levelSlices[lv];
+        float lz0 = gz + a.Levels[lv];
         // (1) faces with door / glass / window textures on the outline of the ground floor
         var cand = new List<(int Side, float U0, float U1, float Z0, float Z1, float D, string Src, bool DoorTex)>();
         for (int t = 0; t < nt; t++)
         {
             var q0 = loc[t * 3]; var q1 = loc[t * 3 + 1]; var q2 = loc[t * 3 + 2];
             float lo = MathF.Min(q0.Z, MathF.Min(q1.Z, q2.Z)), hi = MathF.Max(q0.Z, MathF.Max(q1.Z, q2.Z));
-            if (hi < gz + 0.2f || lo > gz + 4.5f) continue;
+            if (hi < lz0 + 0.2f || lo > lz0 + MathF.Min(4.5f, lv + 1 < a.Levels.Count ? a.Levels[lv + 1] - a.Levels[lv] - 0.2f : 4.5f)) continue;
             var (mname, shader) = material(t);
             mname ??= ""; shader ??= "";
-            bool doorTex = DoorWords.IsMatch(mname);
+            bool doorTex = lv == 0 && DoorWords.IsMatch(mname);
             bool glass = shader.Contains("glass", StringComparison.OrdinalIgnoreCase) || GlassWords.IsMatch(mname);
             if (!doorTex && !glass) continue;
             var n = Vector3.Cross(q1 - q0, q2 - q0); float len = n.Length(); if (len < 1e-5f) continue; n /= len;
@@ -203,12 +242,12 @@ public sealed class BuildingAnalysis
             if (MathF.Abs(n.X) > MathF.Abs(n.Y)) { side = n.X > 0 ? 1 : 0; d = c.X; u0 = MathF.Min(q0.Y, MathF.Min(q1.Y, q2.Y)); u1 = MathF.Max(q0.Y, MathF.Max(q1.Y, q2.Y)); }
             else { side = n.Y > 0 ? 3 : 2; d = c.Y; u0 = MathF.Min(q0.X, MathF.Min(q1.X, q2.X)); u1 = MathF.Max(q0.X, MathF.Max(q1.X, q2.X)); }
             // faces of the game are seen from outside, but which side is out is read from the outline (not trusted from the normal)
-            if (!OnOutline(a, inside, outsideTrue, new Vector2(c.X, c.Y), side))
+            if (!OnOutline(a, insideL, outsideL, new Vector2(c.X, c.Y), side))
             {
                 side ^= 1;
-                if (!OnOutline(a, inside, outsideTrue, new Vector2(c.X, c.Y), side)) continue;
+                if (!OnOutline(a, insideL, outsideL, new Vector2(c.X, c.Y), side)) continue;
             }
-            cand.Add((side, u0, u1, MathF.Max(lo, gz), MathF.Min(hi, gz + 4.5f), d, doorTex ? "door texture" : shader.Contains("glass", StringComparison.OrdinalIgnoreCase) ? "glass" : "window texture", doorTex));
+            cand.Add((side, u0, u1, MathF.Max(lo, lz0), MathF.Min(hi, lz0 + 4.5f), d, doorTex ? "door texture" : shader.Contains("glass", StringComparison.OrdinalIgnoreCase) ? "glass" : "window texture", doorTex));
         }
         // faces of one opening joined: same wall side, same plane (within 0.6 m), touching along the wall and in height
         var used = new bool[cand.Count];
@@ -230,15 +269,19 @@ public sealed class BuildingAnalysis
                     if (h.DoorTex) { doorTex = true; src = h.Src; }
                 }
             }
-            float width = g.U1 - g.U0, sill = g.Z0 - gz, top = g.Z1 - gz;
+            float width = g.U1 - g.U0, sill = g.Z0 - lz0, top = g.Z1 - lz0;
             if (width < 0.5f || top - sill < 0.5f) continue;
             bool isDoor = sill < 0.35f && top - sill >= 1.8f && width >= 0.7f;
+            if (isDoor && lv > 0) continue; // a door up there opens on a balcony: not a way in
             if (!isDoor && (sill < 0.3f || sill > 3.2f)) continue;
             if (isDoor && !doorTex && width > 4.5f) { /* a shop window down to the ground: its middle is the door */ width = 2.0f; var mid = (g.U0 + g.U1) / 2; g.U0 = mid - 1; g.U1 = mid + 1; }
             if (isDoor) width = MathF.Min(width, 4.5f);
             if (!isDoor && width > 8) width = 8;
             float u = (g.U0 + g.U1) / 2;
-            opens.Add(Make(a, g.Side, g.D, u, width, isDoor ? 0 : sill, MathF.Min(top, isDoor ? 3.5f : 4f), isDoor, src, (isDoor ? (doorTex ? 3f : 2f) : 1f) + MathF.Min(width, 3) * 0.1f));
+            var made = Make(a, g.Side, g.D, u, width, isDoor ? 0 : sill, MathF.Min(top, isDoor ? 3.5f : 4f), isDoor, src, (isDoor ? (doorTex ? 3f : 2f) : 1f) + MathF.Min(width, 3) * 0.1f, a.Levels[lv]);
+            made.Level = lv;
+            opens.Add(made);
+        }
         }
         // (2) holes in the walls of the ground floor: the outside reaches into the closed inside
         foreach (var gap in Gaps(a, inside, outsideTrue, walls, closed))
@@ -257,12 +300,16 @@ public sealed class BuildingAnalysis
         // the same window twice (two faces back to back): keep the best
         opens = opens.OrderByDescending(o => o.Score).ToList();
         var kept = new List<FacadeOpening>();
-        foreach (var o in opens) if (!kept.Any(k => k.Door == o.Door && Vector3.Distance(k.At, o.At) < MathF.Max(0.8f, MathF.Min(k.Width, o.Width) * 0.5f))) kept.Add(o);
+        foreach (var o in opens) if (!kept.Any(k => k.Door == o.Door && k.Level == o.Level && Vector3.Distance(k.At, o.At) < MathF.Max(0.8f, MathF.Min(k.Width, o.Width) * 0.5f))) kept.Add(o);
         a.Openings.AddRange(kept);
 
         // ---- the largest rectangle inside, 0.35 m in from the facade, holding the chosen entrance when there is one
         var entrance = entranceHint is { } eh ? a.Openings.Where(o => o.Door).OrderBy(o => Vector3.Distance(o.At, eh)).FirstOrDefault() : a.Openings.Where(o => o.Door).OrderByDescending(o => o.Score).FirstOrDefault();
         a.FitRect(entrance);
+        // a floor above that does not stand over the rooms (a single-storey wing): not used
+        for (int lv = a.Levels.Count - 1; lv >= 1; lv--)
+            if (a.Cover(lv) < 0.8f) { a.Notes.Add($"floor {lv} does not cover the rooms: left out"); a.Levels.RemoveRange(lv, a.Levels.Count - lv); a.Openings.RemoveAll(o => o.Level >= lv); }
+        if (a.Levels.Count > 1) a.Notes.Add($"{a.Levels.Count} floors, {a.Levels[1]:0.0} m apart (read from the windows)");
         if (a.Openings.Count(o => o.Door) == 0) a.Notes.Add("no door found: pick the entrance on the facade");
         return a;
     }
@@ -294,6 +341,58 @@ public sealed class BuildingAnalysis
         if (r is not { } rr) return;
         RectMin = GridMin + new Vector2(rr.x0, rr.y0) * Cell;
         RectMax = GridMin + new Vector2(rr.x1 + 1, rr.y1 + 1) * Cell;
+        // the rest of the floor beside it (an L-shaped house, a wing): the largest rectangle touching it
+        AnnexMin = AnnexMax = default;
+        var ok2 = new bool[W, H];
+        for (int x = 0; x < W; x++) for (int y = 0; y < H; y++) ok2[x, y] = ok[x, y] && (x < rr.x0 - 1 || x > rr.x1 + 1 || y < rr.y0 - 1 || y > rr.y1 + 1);
+        if (MaxRect(ok2, W, H, null) is { } an)
+        {
+            var amn = GridMin + new Vector2(an.x0, an.y0) * Cell; var amx = GridMin + new Vector2(an.x1 + 1, an.y1 + 1) * Cell;
+            float ox = MathF.Min(amx.X, RectMax.X) - MathF.Max(amn.X, RectMin.X), oy = MathF.Min(amx.Y, RectMax.Y) - MathF.Max(amn.Y, RectMin.Y);
+            float gx = MathF.Max(amn.X - RectMax.X, RectMin.X - amx.X), gy = MathF.Max(amn.Y - RectMax.Y, RectMin.Y - amx.Y);
+            bool touches = (gx <= 1.8f && gx >= 0 && oy >= 1.4f) || (gy <= 1.8f && gy >= 0 && ox >= 1.4f);
+            var asz = amx - amn;
+            if (touches && asz.X * asz.Y >= 8 && MathF.Min(asz.X, asz.Y) >= 2.2f) { AnnexMin = amn; AnnexMax = amx; }
+        }
+    }
+
+    /// <summary>Share of the rooms' rectangle the floor <paramref name="level"/> stands over.</summary>
+    public float Cover(int level)
+    {
+        if (levelInside == null || level >= levelInside.Length || levelInside[level] == null) return 0;
+        var g = levelInside[level]; int W = g.GetLength(0), H = g.GetLength(1); int n = 0, inn = 0;
+        for (float x = RectMin.X + Cell / 2; x < RectMax.X; x += Cell)
+            for (float y = RectMin.Y + Cell / 2; y < RectMax.Y; y += Cell)
+            {
+                int cx = (int)((x - GridMin.X) / Cell), cy = (int)((y - GridMin.Y) / Cell);
+                n++; if (cx >= 0 && cy >= 0 && cx < W && cy < H && g[cx, cy]) inn++;
+            }
+        return n == 0 ? 0 : inn / (float)n;
+    }
+
+    /// <summary>
+    /// Height between two floors from the facade's windows: the sills of the lowest windows above the ground floor less the
+    /// sills of the ground floor's. 0 when nothing shows a floor above.
+    /// </summary>
+    static float StoreyHeight(List<(float Lo, float Hi, float Area)> win, float gz, float zmax)
+    {
+        var up = win.Where(w => w.Lo > gz + 2.6f && w.Hi < zmax + 0.01f && w.Hi - w.Lo > 0.3f).OrderBy(w => w.Lo).ToList();
+        if (up.Sum(w => w.Area) < 0.4f) return 0;
+        static float Median(List<(float Lo, float Hi, float Area)> l)
+        {
+            float tot = l.Sum(w => w.Area), acc = 0;
+            foreach (var w in l.OrderBy(w => w.Lo)) { acc += w.Area; if (acc >= tot / 2) return w.Lo; }
+            return l[0].Lo;
+        }
+        // the lowest band of windows above (within 0.8 m of the lowest one with some area)
+        float first = up.First(w => w.Area > 0.15f || up.Count < 3).Lo;
+        var band = up.Where(w => w.Lo < first + 0.8f).ToList();
+        float s1 = Median(band) - gz;
+        var ground = win.Where(w => w.Lo > gz + 0.3f && w.Lo < gz + 2.4f).ToList();
+        float s0 = ground.Sum(w => w.Area) > 0.2f ? Median(ground) - gz : 0.9f;
+        float h = s1 - s0;
+        if (h < 2.6f || h > 4.8f) h = Math.Clamp(s1 - 0.9f, 2.8f, 4.2f);
+        return h;
     }
 
     /// <summary>A door or window a person clicked on the facade (world point): on the nearest wall of the ground floor.</summary>
@@ -303,16 +402,20 @@ public sealed class BuildingAnalysis
         var l = ToLocal(world);
         var (side, d, u, dist) = NearestWall(this, Inside, new Vector2(l.X, l.Y));
         if (dist > 1.5f) return null;
-        float sill = door ? 0 : Math.Clamp(l.Z - 0.7f, 0.4f, 2.5f);
-        return Make(this, side, d, u, door ? 1.2f : 1.4f, sill, door ? 2.4f : sill + 1.4f, door, "picked", 5);
+        int lv = 0;
+        if (!door) for (int k = 1; k < Levels.Count; k++) if (l.Z >= Levels[k] + 0.3f) lv = k;
+        float sill = door ? 0 : Math.Clamp(l.Z - Levels[lv] - 0.7f, 0.4f, 2.5f);
+        var o = Make(this, side, d, u, door ? 1.2f : 1.4f, sill, door ? 2.4f : sill + 1.4f, door, "picked", 5, Levels[lv]);
+        o.Level = lv;
+        return o;
     }
 
-    static FacadeOpening Make(BuildingAnalysis a, int side, float d, float u, float width, float sill, float top, bool door, string src, float score)
+    static FacadeOpening Make(BuildingAnalysis a, int side, float d, float u, float width, float sill, float top, bool door, string src, float score, float levelZ = 0)
     {
         // side 0: wall facing -X (its inside is +X), 1: +X, 2: -Y, 3: +Y
         var l = side < 2 ? new Vector2(d, u) : new Vector2(u, d);
         var inward = side switch { 0 => Vector2.UnitX, 1 => -Vector2.UnitX, 2 => Vector2.UnitY, _ => -Vector2.UnitY };
-        var w = a.ToWorld(new Vector3(l, sill));
+        var w = a.ToWorld(new Vector3(l, levelZ + sill));
         return new FacadeOpening { Door = door, At = w, Inward = a.DirToWorld(inward), Width = width, Sill = sill, Top = top, Source = src, Score = score };
     }
 

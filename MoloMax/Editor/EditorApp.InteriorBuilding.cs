@@ -124,8 +124,13 @@ public sealed partial class EditorApp
         if (Theme.Toggle("Click a face: window", iaPick == 2, new Vector2(150, 0))) iaPick = iaPick == 2 ? 0 : 2;
         Theme.Tip("Then click on the building in the view, where the door (or window) is: it is added on that wall. Esc stops.");
         if (iaPick != 0) Ui.TextColored(new Vector4(0.4f, 0.8f, 1, 1), iaPick == 1 ? "Click on the building where the door is…" : "Click on the building where the window is…");
-        ImGui.Checkbox("Open the entrance in the building (model and collision)", ref iaOpenEntrance);
-        Theme.Tip("The building's door faces are taken out of a copy of its model, and the game's collision across the doorway is cut round it: you walk in from the street. The copies replace the game's files (same names).");
+        ImGui.Checkbox("Open the doors and windows in the building", ref iaOpenEntrance);
+        Theme.Tip("The building's door and window faces are taken out of a copy of its model, and the game's collision across its doorways is cut round them: you walk in from the street and see in through the windows. The copies replace the game's files (same names).");
+        if (iaBld.An.Levels.Count > 1)
+        {
+            ImGui.Checkbox($"Use the floors above ({iaBld.An.Levels.Count - 1}): a stair, the bedrooms up there", ref iaUseFloors);
+            Theme.Tip("The floors are read from the facade's windows. On: the bedrooms, bathrooms and closets go up a stair at the end of the corridor, behind the upper windows.");
+        }
         ImGui.Checkbox("Take the game's occluders out over the interior", ref iaCutOccluders);
         Theme.Tip("Occluders are boxes and shapes that tell the game what it need not draw behind a building. Over an interior they would hide the inside: the export writes a copy of their maps without them (same name, it replaces the game's).");
     }
@@ -404,7 +409,7 @@ public sealed partial class EditorApp
     IEnumerable<(string Name, byte[] Bytes, string Note)> BuildingPatches(GtaProjectSettings st)
     {
         if (st.OccluderCut is { Length: >= 10 }) foreach (var p in OccluderPatches(st.OccluderCut)) yield return p;
-        if (st.EntranceCut is { Length: >= 7 }) foreach (var p in EntrancePatches(st)) yield return p;
+        if (st.EntranceCut is { Length: >= 7 } || st.WindowCut is { Length: >= 7 }) foreach (var p in EntrancePatches(st)) yield return p;
     }
 
     /// <summary>The building's model without its door's faces, and the game's collision files round it with the doorway cut out.</summary>

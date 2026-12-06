@@ -570,7 +570,7 @@ public static class GtaExporter
                 }
             }
             // game maps patched for this place (occluders over the interior taken out): same name, they replace the game's
-            if (GameMapPatches != null && (st.OccluderCut is { Length: >= 10 } || st.EntranceCut is { Length: >= 7 }))
+            if (GameMapPatches != null && (st.OccluderCut is { Length: >= 10 } || st.EntranceCut is { Length: >= 7 } || st.WindowCut is { Length: >= 7 }))
             {
                 try
                 {

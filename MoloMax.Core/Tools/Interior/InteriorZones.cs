@@ -404,19 +404,21 @@ public sealed class RoomComposer
         if (st == null) return false;
         var p = OnWall(st, w, along, 0.03f);
         if (p == null) return false;
-        if (tv != null) OnSurface(tv, st, p);
+        if (tv != null) OnSurface(tv, st, p, Inward[w]);
         return true;
     }
 
     /// <summary>Something small on top of a placed piece (lamp, TV, vase), facing the same way.</summary>
-    PropPlacement OnSurface(PropStat s, PropStat underStat, PropPlacement under)
+    /// <param name="facing">The way its own front must look (a TV on its stand looks into the room, whatever way the stand's model is turned).</param>
+    PropPlacement OnSurface(PropStat s, PropStat underStat, PropPlacement under, Vector2? facing = null)
     {
         if (s == null || under == null || underStat == null) return null;
         var uf = Foot(underStat, new Vector2(under.Position.X, under.Position.Y), under.Yaw);
         var centre = (uf.Min + uf.Max) / 2;
-        var f = Foot(s, Vector2.Zero, under.Yaw);
+        float yaw = facing is { } fd ? YawFacing(s, fd, false) : under.Yaw;
+        var f = Foot(s, Vector2.Zero, yaw);
         var pos = centre - (f.Min + f.Max) / 2;
-        var p = new PropPlacement(s.Name, new Vector3(pos, Room.Plan.FloorZ - s.Min[2] + underStat.Size.Z), under.Yaw, Room.Plan.Name, Hung: true);
+        var p = new PropPlacement(s.Name, new Vector3(pos, Room.Plan.FloorZ - s.Min[2] + underStat.Size.Z), yaw, Room.Plan.Name, Hung: true);
         Placed.Add(p); Families.Add(s.Family);
         return p;
     }

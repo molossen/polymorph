@@ -320,6 +320,7 @@ public sealed partial class EditorApp
             if (!Scene.Folders.Contains(PlanFolder)) Scene.Folders.Add(PlanFolder);
             foreach (var (n, m, p) in built.Rooms) { var o = Scene.Add(n, m, p, GtaObjectType.MloRoom); o.Name = n; o.Folder = PlanFolder; }
             foreach (var (n, m, p) in built.Links) { var o = Scene.Add(n, m, p); o.Name = n; o.Folder = PlanFolder; o.Gta.Role = GtaRole.Shell; ApplyRoomMaterials(o); }
+            foreach (var (n, m, p) in built.Solids) { var o = Scene.Add(n, m, p); o.Name = n; o.Folder = PlanFolder; o.Gta.Role = GtaRole.Shell; ApplyRoomMaterials(o); }
             foreach (var pp in plan.Props)
             {
                 var rf = PlanReferences.Of(pp.Kind);

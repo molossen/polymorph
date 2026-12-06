@@ -214,7 +214,9 @@ public static class EntranceCut
     public static IEnumerable<(string Name, byte[] Bytes, string Note)> Patches(MoloMax.Core.Gta.Game.GameFiles g, MoloMax.Core.Scenes.GtaProjectSettings st)
     {
         var doors = DoorBox.FromArray(st.EntranceCut);
-        if (g == null || doors.Count == 0) yield break;
+        var windows = DoorBox.FromArray(st.WindowCut);
+        if (g == null || doors.Count + windows.Count == 0) yield break;
+        var openings = doors.Concat(windows).ToList();
         if (!string.IsNullOrEmpty(st.EntranceModel) && st.EntranceModelWorld is { Length: 16 } wm)
         {
             var world = new Matrix4x4(wm[0], wm[1], wm[2], wm[3], wm[4], wm[5], wm[6], wm[7], wm[8], wm[9], wm[10], wm[11], wm[12], wm[13], wm[14], wm[15]);
@@ -222,12 +224,12 @@ public static class EntranceCut
             if (a != null && a.Ext == ".ydr")
             {
                 byte[] bytes = null; int n = 0;
-                try { var y = g.LoadYdr(a); n = CutModel(y?.Drawable, world, doors); if (n > 0) bytes = y.Save(); } catch { }
-                if (bytes != null) yield return (a.Name + ".ydr", bytes, $"{a.Name}.ydr: the door's {n} triangle(s) taken out of the building's model (this copy replaces the game's).");
+                try { var y = g.LoadYdr(a); n = CutModel(y?.Drawable, world, openings); if (n > 0) bytes = y.Save(); } catch { }
+                if (bytes != null) yield return (a.Name + ".ydr", bytes, $"{a.Name}.ydr: {n} triangle(s) of its doors and windows taken out of the building's model (this copy replaces the game's).");
             }
         }
         var area = AreaPrefix(st.EntranceModel ?? "");
-        if (area == null) yield break;
+        if (area == null || doors.Count == 0) yield break;
         var seen = new HashSet<string>();
         foreach (var a in g.Search(area, false, false, false, true).Where(x => x.Ext == ".ybn")
                      .OrderByDescending(x => x.Path?.Contains("patch", StringComparison.OrdinalIgnoreCase) == true || x.Path?.Contains("dlc", StringComparison.OrdinalIgnoreCase) == true))

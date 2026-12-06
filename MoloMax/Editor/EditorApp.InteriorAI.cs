@@ -270,7 +270,6 @@ public sealed partial class EditorApp
         // where: in the building read (square to its walls, from its entrance), else at the 3D cursor (MAP) / the origin
         var origin = MapMode ? Cursor3D : Vector3.Zero; float headingDeg = 0;
         Vector2? footprint = null; Vector2 bsize = default; int side = 0; float along = -1;
-        var winLocal = new List<Vector3>();
         var bld = iaBld?.An != null && iaBld.An.Size.X > 2.5f && iaBld.An.Size.Y > 2.5f ? iaBld : null;
         if (bld != null)
         {
@@ -287,13 +286,14 @@ public sealed partial class EditorApp
             }
             else side = bsize.X >= bsize.Y ? 2 : 0;
             footprint = side < 2 ? bsize : new Vector2(bsize.Y, bsize.X);
-            foreach (var o in an.Openings.Where(o => !o.Door && o.Use)) { var l = PL(o.At); winLocal.Add(new Vector3(l.X, l.Y, o.Sill)); }
             origin = MapMode ? an.Corner : Vector3.Zero;
             headingDeg = MapMode ? an.Angle * 180 / MathF.PI : 0;
             if (!MapMode) ApplyBuildingFrame();
             // the game's occluders over the rooms go at export
             Scene.Gta ??= new GtaProjectSettings();
-            Scene.Gta.OccluderCut = iaCutOccluders ? OccluderCut.Make(an.RectMin, an.RectMax, an.Angle, an.GroundZ - 1f, an.GroundZ + brief.Style.CeilingHeight + 1.5f) : null;
+            float topZ = (iaUseFloors && an.Levels.Count > 1 ? an.Levels[^1] : 0) + brief.Style.CeilingHeight;
+            var ocMin = an.HasAnnex ? Vector2.Min(an.RectMin, an.AnnexMin) : an.RectMin; var ocMax = an.HasAnnex ? Vector2.Max(an.RectMax, an.AnnexMax) : an.RectMax;
+            Scene.Gta.OccluderCut = iaCutOccluders ? OccluderCut.Make(ocMin, ocMax, an.Angle, an.GroundZ - 1f, an.GroundZ + topZ + 1.5f) : null;
             // the street comes in through the building's own door (its model and collision opened there at export)
             var entOp = bld.Entrance >= 0 && bld.Entrance < an.Openings.Count ? an.Openings[bld.Entrance] : null;
             if (iaOpenEntrance && entOp != null && entOp.Source != "gap in the wall")
@@ -304,11 +304,47 @@ public sealed partial class EditorApp
             }
             else { Scene.Gta.EntranceCut = null; Scene.Gta.EntranceModel = null; Scene.Gta.EntranceModelWorld = null; }
         }
-        // inside a GTA building its own facade has the windows: none cut in our walls but those picked on it
+        // inside a GTA building its own facade has the windows: none cut in our walls but those of the facade
         if (footprint != null) brief.Style.Windows = 0;
-        var lay = InteriorLayout.BuildFitted(brief, footprint, seed, keepAxis: footprint != null);
+        // a building with floors above: the bedrooms and bathrooms go up a stair at the end of the corridor
+        var an0 = bld?.An;
+        InteriorBrief down = brief, up = null;
+        FloorSpec f0 = null, f1 = null;
+        if (an0 != null && iaUseFloors && an0.Levels.Count > 1)
+        {
+            float storey = an0.Levels[1];
+            brief.Style.CeilingHeight = MathF.Min(brief.Style.CeilingHeight, storey - 0.35f);
+            (down, up) = SplitFloors(brief);
+            if (up != null)
+            {
+                float h = MathF.Max(2.4f, brief.Style.CeilingHeight);
+                f0 = new FloorSpec { FloorZ = 0, Rise = storey, StairHeight = storey + h, Street = true, MakeStairRoom = true };
+                f1 = new FloorSpec { FloorZ = storey, Rise = storey, Street = false, MakeStairRoom = false };
+            }
+            else down = brief;
+        }
+        // the wing beside the rooms (an L-shaped house): one of the ground floor's rooms goes there
+        RoomRequest annexReq = null;
+        if (an0 != null && an0.HasAnnex)
+        {
+            var asz = an0.AnnexMax - an0.AnnexMin; float aa = asz.X * asz.Y;
+            annexReq = down.Rooms.Skip(1).Where(r => MathF.Min(asz.X, asz.Y) >= InteriorLayout.MinWidthFor(r.Type) - 0.05f).OrderBy(r => MathF.Abs(r.EffectiveArea - aa)).FirstOrDefault();
+            if (annexReq != null) down.Rooms.Remove(annexReq);
+            else annexReq = new RoomRequest { Name = down.Rooms.Any(r => r.Type == RoomTypes.Dining) || MathF.Min(asz.X, asz.Y) < 2.7f ? "storage" : "dining", Type = down.Rooms.Any(r => r.Type == RoomTypes.Dining) || MathF.Min(asz.X, asz.Y) < 2.7f ? RoomTypes.Storage : RoomTypes.Dining };
+        }
+        var lay = InteriorLayout.BuildFitted(down, footprint, seed, keepAxis: footprint != null, f0);
+        if (up != null)
+        {
+            var upLay = InteriorLayout.BuildFitted(up, footprint, seed + 1, keepAxis: true, f1);
+            MergeFloor(lay, upLay);
+            foreach (var n in up.Notes) if (!brief.Notes.Contains(n)) brief.Notes.Add(n + " (upstairs)");
+        }
+        if (!ReferenceEquals(down, brief)) foreach (var n in down.Notes) if (!brief.Notes.Contains(n)) brief.Notes.Add(n);
+        var facadeDoors = new List<DoorBox>(); var facadeWindows = new List<DoorBox>();
         if (footprint != null)
         {
+            var an = bld.An;
+            Vector3 PL(Vector3 w) { var l = an.ToLocal(w); return new Vector3(l.X - an.RectMin.X, l.Y - an.RectMin.Y, l.Z); }
             // local plan (entrance wall at x = 0) → building plan
             Vector2 T(Vector2 p) => side switch { 1 => new(bsize.X - p.X, p.Y), 2 => new(p.Y, p.X), 3 => new(p.Y, bsize.Y - p.X), _ => p };
             Vector2 Tv(Vector2 v) => side switch { 1 => new(-v.X, v.Y), 2 or 3 => new(v.Y, side == 3 ? -v.X : v.X), _ => v };
@@ -316,8 +352,15 @@ public sealed partial class EditorApp
             foreach (var op in lay.Plan.Openings) { var p = T(new(op.X, op.Y)); (op.X, op.Y) = (p.X, p.Y); }
             foreach (var r in lay.Rooms) for (int i = 0; i < r.Doors.Count; i++) { var dd = r.Doors[i]; r.Doors[i] = (T(dd.At), Tv(dd.Inward), dd.Width); }
             foreach (var r in lay.Rooms) for (int i = 0; i < r.Windows.Count; i++) { var ww = r.Windows[i]; r.Windows[i] = (T(ww.At), Tv(ww.Inward), ww.Width, ww.Sill, ww.Top); }
-            // the street door slides along the main room's wall to the entrance
+            if (lay.Stair is { } st)
+            {
+                var sp = T(new(st.X, st.Y)); var su = Tv(new(st.UX, st.UY)); var sv = Tv(new(st.VX, st.VY));
+                (st.X, st.Y, st.UX, st.UY, st.VX, st.VY) = (sp.X, sp.Y, su.X, su.Y, sv.X, sv.Y);
+                lay.Plan.Stairs.Add(st);
+            }
+            // the street door slides along the main room's wall to the entrance, a reveal out to the facade's doorway
             var main0 = lay.Rooms[0];
+            var entOp0 = bld.Entrance >= 0 && bld.Entrance < an.Openings.Count ? an.Openings[bld.Entrance] : null;
             if (along >= 0 && lay.Plan.Openings.Count > 0 && main0.Doors.Count > 0)
             {
                 var op = lay.Plan.Openings[0]; var dd = main0.Doors[0];
@@ -329,22 +372,75 @@ public sealed partial class EditorApp
                     if (alongY) op.Y = t; else op.X = t;
                     main0.Doors[0] = (new Vector2(op.X, op.Y), dd.Inward, dd.Width);
                 }
+                if (entOp0 != null)
+                {
+                    var c = PL(entOp0.At);
+                    float dist = alongY ? MathF.Abs(c.X - op.X) : MathF.Abs(c.Y - op.Y);
+                    if (dist > 0.05f && dist < 1.5f) op.Reveal = dist + 0.1f;
+                }
             }
-            // windows picked on the facade: a window in the room behind each one
-            foreach (var wp in winLocal)
+            // the wing: its room, a door on the side it shares with the rooms
+            if (annexReq != null)
             {
-                var q = new Vector2(wp.X, wp.Y);
-                var dw = new[] { MathF.Abs(q.Y), MathF.Abs(bsize.X - q.X), MathF.Abs(bsize.Y - q.Y), MathF.Abs(q.X) };
-                int wall = Array.IndexOf(dw, dw.Min());
-                if (dw[wall] > 3f) continue;
-                var at = wall switch { 0 => new Vector2(q.X, 0), 1 => new Vector2(bsize.X, q.Y), 2 => new Vector2(q.X, bsize.Y), _ => new Vector2(0, q.Y) };
-                var inward = wall switch { 0 => Vector2.UnitY, 1 => -Vector2.UnitX, 2 => -Vector2.UnitY, _ => Vector2.UnitX };
-                var room = lay.Rooms.FirstOrDefault(r => r.Type != RoomTypes.Hall && (wall % 2 == 0 ? at.X > r.Min.X + 0.8f && at.X < r.Max.X - 0.8f && MathF.Abs((wall == 0 ? r.Min.Y : r.Max.Y) - at.Y) < 0.3f
-                                                                                                    : at.Y > r.Min.Y + 0.8f && at.Y < r.Max.Y - 0.8f && MathF.Abs((wall == 3 ? r.Min.X : r.Max.X) - at.X) < 0.3f));
-                if (room == null) continue;
-                float sill = MathF.Max(0.3f, wp.Z), top = MathF.Min(room.Plan.Height - 0.35f, sill + 1.4f);
-                lay.Plan.Openings.Add(new PlanOpening { X = at.X, Y = at.Y, Width = 1.2f, Height = top - sill, Sill = sill });
-                room.Windows.Add((at, inward, 1.2f, sill, top));
+                var amn = an.AnnexMin - an.RectMin; var amx = an.AnnexMax - an.RectMin;
+                float hh = lay.Plan.Rooms[0].Height;
+                var pr = new PlanRoom { Name = UniqueRoomName(lay, annexReq.Name), X0 = amn.X, Y0 = amn.Y, X1 = amx.X, Y1 = amx.Y, Height = hh, FloorZ = 0 };
+                var ar = new LaidRoom { Request = annexReq, Plan = pr };
+                // the room of the ground floor it touches most, and the middle of what they share
+                LaidRoom best = null; float bestLen = 1.2f; Vector2 at = default, inward = default;
+                foreach (var r in lay.Rooms.Where(r => r.Plan.FloorZ == 0 && r.Type != RoomTypes.Stairs))
+                {
+                    void Try(bool vertical, float line, float a0, float a1, Vector2 inw)
+                    {
+                        float len = a1 - a0; if (len <= bestLen) return;
+                        bestLen = len; best = r; inward = inw;
+                        float mid = (a0 + a1) / 2;
+                        at = vertical ? new Vector2(line, mid) : new Vector2(mid, line);
+                    }
+                    float oy0 = MathF.Max(r.Min.Y, amn.Y) + 0.2f, oy1 = MathF.Min(r.Max.Y, amx.Y) - 0.2f, ox0 = MathF.Max(r.Min.X, amn.X) + 0.2f, ox1 = MathF.Min(r.Max.X, amx.X) - 0.2f;
+                    if (amn.X >= r.Max.X - 0.05f && amn.X - r.Max.X < 0.7f) Try(true, (amn.X + r.Max.X) / 2, oy0, oy1, Vector2.UnitX);
+                    if (amx.X <= r.Min.X + 0.05f && r.Min.X - amx.X < 0.7f) Try(true, (amx.X + r.Min.X) / 2, oy0, oy1, -Vector2.UnitX);
+                    if (amn.Y >= r.Max.Y - 0.05f && amn.Y - r.Max.Y < 0.7f) Try(false, (amn.Y + r.Max.Y) / 2, ox0, ox1, Vector2.UnitY);
+                    if (amx.Y <= r.Min.Y + 0.05f && r.Min.Y - amx.Y < 0.7f) Try(false, (amx.Y + r.Min.Y) / 2, ox0, ox1, -Vector2.UnitY);
+                }
+                if (best != null)
+                {
+                    lay.Plan.Rooms.Add(pr); lay.Rooms.Add(ar);
+                    // the door on each room's own wall line: at the middle of the gap, the builder cuts both walls
+                    float dw = MathF.Min(InteriorLayout.DoorWidth, bestLen - 0.3f);
+                    lay.Plan.Openings.Add(new PlanOpening { X = at.X, Y = at.Y, Width = dw, Height = MathF.Min(InteriorLayout.DoorHeight, hh - 0.3f), FloorZ = f0 != null ? 0 : null });
+                    ar.Doors.Add((at, inward, dw)); best.Doors.Add((at, -inward, dw));
+                    // the wing stands a wall's thickness away: the portal between them must reach across
+                    float gap = inward.X != 0 ? MathF.Abs(inward.X > 0 ? amn.X - best.Max.X : best.Min.X - amx.X) : MathF.Abs(inward.Y > 0 ? amn.Y - best.Max.Y : best.Min.Y - amx.Y);
+                    Scene.Gta ??= new GtaProjectSettings();
+                    Scene.Gta.PortalMaxGap = MathF.Max(Scene.Gta.PortalMaxGap, gap + 0.3f);
+                }
+                else brief.Notes.Add("the wing beside the rooms has no wall in common with them: left empty");
+            }
+            // the facade's other doors and its windows: each in the room behind it, its reveal out to the facade
+            for (int k = 0; k < an.Openings.Count; k++)
+            {
+                var o = an.Openings[k];
+                if (!o.Use || k == bld.Entrance) continue;
+                var made = MapFacadeOpening(lay, an, o, PL(o.At), f0 != null);
+                if (made == null) { brief.Notes.Add($"{(o.Door ? "door" : "window")} {k} of the facade has no room behind it"); continue; }
+                if (o.Door) facadeDoors.Add(new DoorBox(o.At, o.Inward, MathF.Min(o.Width, 8f), MathF.Min(o.Top, 3.5f)));
+                else facadeWindows.Add(new DoorBox(o.At, o.Inward, MathF.Min(o.Width, 8f), MathF.Max(0.3f, o.Top - o.Sill)));
+            }
+        }
+        // the building's own doors and windows opened at export (its model; the doors in its collision too)
+        if (Scene.Gta != null) Scene.Gta.WindowCut = null;
+        if (Scene.Gta != null && bld != null)
+        {
+            if (iaOpenEntrance && facadeDoors.Count + facadeWindows.Count > 0)
+            {
+                Scene.Gta.EntranceCut = (Scene.Gta.EntranceCut ?? Array.Empty<float>()).Concat(facadeDoors.SelectMany(d => d.ToArray())).ToArray();
+                Scene.Gta.WindowCut = facadeWindows.Count > 0 ? facadeWindows.SelectMany(d => d.ToArray()).ToArray() : null;
+                if (Scene.Gta.EntranceModel == null)
+                {
+                    Scene.Gta.EntranceModel = bld.Name; var m = bld.World;
+                    Scene.Gta.EntranceModelWorld = new[] { m.M11, m.M12, m.M13, m.M14, m.M21, m.M22, m.M23, m.M24, m.M31, m.M32, m.M33, m.M34, m.M41, m.M42, m.M43, m.M44 };
+                }
             }
         }
         // arches on the shared rooms' doorways (before the doors: an arched doorway gets none); what is chosen in the
@@ -418,6 +514,95 @@ public sealed partial class EditorApp
         if (!MapMode) FrameAll();
         return iaStatus;
     }
+    /// <summary>Use the building's floors above (a stair at the end of the corridor, the bedrooms up there).</summary>
+    bool iaUseFloors = true;
+
+    /// <summary>The brief split in two floors: the bedrooms, bathrooms and closets upstairs, the rest downstairs. Null up: nothing to put there.</summary>
+    static (InteriorBrief Down, InteriorBrief Up) SplitFloors(InteriorBrief b)
+    {
+        static bool Upstairs(RoomRequest r) => r.Type is RoomTypes.Bedroom or RoomTypes.Bathroom or RoomTypes.Closet;
+        var main = b.Rooms.FirstOrDefault();
+        var upRooms = b.Rooms.Skip(1).Where(Upstairs).ToList();
+        // a toilet stays downstairs when the house has a bathroom up
+        if (upRooms.Count == 0) return (b, null);
+        // the main room is a bedroom (a studio): the bedroom stays with the stair, the living part goes up instead? keep it simple
+        var down = new InteriorBrief { Prompt = b.Prompt, Kind = b.Kind, Style = b.Style, Notes = new(), Wanted = b.Wanted, Rooms = b.Rooms.Where(r => !upRooms.Contains(r)).ToList() };
+        // the biggest bedroom first: it is the main room of the floor
+        var ordered = upRooms.OrderByDescending(r => r.Type == RoomTypes.Bedroom ? 1 : 0).ThenByDescending(r => r.EffectiveArea).ToList();
+        var upB = new InteriorBrief { Prompt = b.Prompt, Kind = b.Kind, Style = b.Style, Notes = new(), Wanted = new(), Rooms = ordered };
+        return (down, upB);
+    }
+
+    /// <summary>The upper floor's rooms added to the ground floor's layout (names kept unique, its hall is the landing).</summary>
+    static void MergeFloor(InteriorLayoutResult lay, InteriorLayoutResult up)
+    {
+        foreach (var r in up.Rooms)
+        {
+            r.Plan.Name = UniqueRoomName(lay, r.Type == RoomTypes.Hall ? "landing" : r.Plan.Name);
+            lay.Rooms.Add(r); lay.Plan.Rooms.Add(r.Plan);
+        }
+        lay.Plan.Openings.AddRange(up.Plan.Openings);
+        lay.Notes.AddRange(up.Notes);
+    }
+
+    static string UniqueRoomName(InteriorLayoutResult lay, string name)
+    {
+        if (!lay.Plan.Rooms.Any(r => r.Name == name)) return name;
+        for (int i = 2; ; i++) if (!lay.Plan.Rooms.Any(r => r.Name == name + "_" + i)) return name + "_" + i;
+    }
+
+    /// <summary>
+    /// A door or window of the facade in the room behind it: the room of its floor whose outer wall is nearest, the opening
+    /// slid along that wall when it would reach a corner, a reveal out to the facade. Null when no room is behind it.
+    /// </summary>
+    static PlanOpening MapFacadeOpening(InteriorLayoutResult lay, BuildingAnalysis an, FacadeOpening o, Vector3 local, bool floors)
+    {
+        var q = new Vector2(local.X, local.Y);
+        float fz = an.Levels[Math.Clamp(o.Level, 0, an.Levels.Count - 1)];
+        if (!floors && o.Level > 0) return null;
+        LaidRoom best = null; int bw = -1; float bs = float.MaxValue, bd = 0;
+        foreach (var r in lay.Rooms)
+        {
+            if (MathF.Abs(r.Plan.FloorZ - (floors ? fz : 0)) > 0.05f || r.Type == RoomTypes.Stairs) continue;
+            for (int w = 0; w < 4; w++)
+            {
+                // wall 0: y = min, 1: x = max, 2: y = max, 3: x = min; d = how far out the facade point is
+                float d = w switch { 0 => r.Min.Y - q.Y, 1 => q.X - r.Max.X, 2 => q.Y - r.Max.Y, _ => r.Min.X - q.X };
+                if (d < -0.5f || d > 3f) continue;
+                float a = w % 2 == 0 ? q.X : q.Y, lo = w % 2 == 0 ? r.Min.X : r.Min.Y, hi = w % 2 == 0 ? r.Max.X : r.Max.Y;
+                if (hi - lo < 1.0f || a < lo - 1.4f || a > hi + 1.4f) continue;
+                // an outer wall only: no room of that floor just beyond it there
+                bool covered = lay.Rooms.Any(o2 => o2 != r && MathF.Abs(o2.Plan.FloorZ - r.Plan.FloorZ) < 0.05f && (w switch
+                {
+                    0 => o2.Max.Y <= r.Min.Y + 0.05f && o2.Max.Y > r.Min.Y - 0.7f,
+                    1 => o2.Min.X >= r.Max.X - 0.05f && o2.Min.X < r.Max.X + 0.7f,
+                    2 => o2.Min.Y >= r.Max.Y - 0.05f && o2.Min.Y < r.Max.Y + 0.7f,
+                    _ => o2.Max.X <= r.Min.X + 0.05f && o2.Max.X > r.Min.X - 0.7f,
+                }) && (w % 2 == 0 ? o2.Min.X < a + 0.3f && o2.Max.X > a - 0.3f : o2.Min.Y < a + 0.3f && o2.Max.Y > a - 0.3f));
+                if (covered) continue;
+                float outside = a < lo ? lo - a : a > hi ? a - hi : 0;
+                float score = MathF.Abs(d) + outside * 2;
+                if (score < bs) { bs = score; best = r; bw = w; bd = d; }
+            }
+        }
+        if (best == null) return null;
+        {
+            float lo = bw % 2 == 0 ? best.Min.X : best.Min.Y, hi = bw % 2 == 0 ? best.Max.X : best.Max.Y;
+            float wid = MathF.Min(o.Width, hi - lo - 0.5f);
+            if (wid < 0.5f) return null;
+            float a = Math.Clamp(bw % 2 == 0 ? q.X : q.Y, lo + wid / 2 + 0.25f, hi - wid / 2 - 0.25f);
+            var at = bw switch { 0 => new Vector2(a, best.Min.Y), 1 => new Vector2(best.Max.X, a), 2 => new Vector2(a, best.Max.Y), _ => new Vector2(best.Min.X, a) };
+            var inward = bw switch { 0 => Vector2.UnitY, 1 => -Vector2.UnitX, 2 => -Vector2.UnitY, _ => Vector2.UnitX };
+            float h = best.Plan.Height;
+            float sill = o.Door ? 0 : Math.Clamp(o.Sill, 0.3f, h - 0.8f), top = o.Door ? MathF.Min(MathF.Max(o.Top, 2.1f), MathF.Min(InteriorLayout.DoorHeight, h - 0.3f)) : MathF.Min(o.Top, h - 0.3f);
+            if (top - sill < 0.4f) return null;
+            var op = new PlanOpening { X = at.X, Y = at.Y, Width = wid, Height = top - sill, Sill = sill, FloorZ = floors ? best.Plan.FloorZ : null, Reveal = bd > 0.05f ? MathF.Min(bd + 0.1f, 1.6f) : 0 };
+            lay.Plan.Openings.Add(op);
+            if (o.Door) best.Doors.Add((at, inward, wid)); else best.Windows.Add((at, inward, wid, sill, top));
+            return op;
+        }
+    }
+
     int iaPendingSeed;
     PropStat iaDoor;
     Dictionary<PlanOpening, PropStat> iaDoorFor;
