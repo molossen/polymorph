@@ -65,7 +65,7 @@ public sealed partial class EditorApp
 
         if (mxPage == 0)
         {
-            Ui.TextColored(Theme.Gold, "Selection");
+            Ui.Heading("Selection");
             Ui.TextDisabled("Tick the models to export (one file each, named after the model).");
             ImGui.SetNextItemWidth(-130); ImGui.InputTextWithHint("##mxfind", "Find...", ref mxFilter, 64);
             ImGui.SameLine(); if (ImGui.SmallButton("All##mx")) foreach (var r in roots) mxChecked.Add(r.Id);
@@ -102,7 +102,7 @@ public sealed partial class EditorApp
         else if (mxPage == 1)
         {
             if (ImGui.ArrowButton("##back", ImGuiDir.Left)) mxPage = 0;
-            ImGui.SameLine(); Ui.TextColored(Theme.Gold, "Options");
+            ImGui.SameLine(); Ui.Heading("Options");
             ImGui.Spacing();
             ImGui.AlignTextToFramePadding(); Ui.Text("Format"); ImGui.SameLine(110); ImGui.SetNextItemWidth(-1);
             ImGui.Combo("##mxfmt", ref mxFormat, ".ydr (drawable)\0.yft (physical / fragment)\0");

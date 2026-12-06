@@ -139,7 +139,7 @@ public sealed partial class EditorApp
             Theme.Tip("Like a CodeWalker project: every .ymap of the folder loads where it stands, its .ydr / .yft / .ydd are drawn, its interiors open from its .ytyp. SAVE writes the changed files back into the folder.");
             return;
         }
-        Ui.TextColored(Theme.Gold, "Stream folder: " + Path.GetFileName(stream.Folder.TrimEnd('\\', '/')));
+        Ui.Heading("Stream folder: " + Path.GetFileName(stream.Folder.TrimEnd('\\', '/')));
         if (ImGui.IsItemHovered()) ImGui.SetTooltip(stream.Folder);
         Ui.TextDisabled($"{stream.Ymaps.Count} .ymap · {stream.Ytyps.Count} .ytyp · {stream.Interiors.Count} interior(s) · {stream.Models.Count + stream.Dictionaries.Count} models");
         if (ImGui.Button("Reload##sf", new Vector2(w2, 0))) { var f = stream.Folder; CloseStreamFolder(); OpenStreamFolder(f); }

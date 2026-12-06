@@ -58,6 +58,8 @@ public static class Ui
     }
 
     public static void Text(string s) => ImGui.Text(E(s));
+    /// <summary>A section title inside a panel: primary text (the accent stays for what is on or selected).</summary>
+    public static void Heading(string s) => ImGui.TextColored(Theme.Text, E(s));
     public static void TextColored(Vector4 c, string s) => ImGui.TextColored(c, E(s));
     public static void TextDisabled(string s) => ImGui.TextDisabled(E(s));
     public static void TextWrapped(string s) => ImGui.TextWrapped(E(s));

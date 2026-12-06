@@ -63,7 +63,7 @@ public sealed partial class EditorApp
 
         // left: bookmarks, places, recent scenes
         ImGui.BeginChild("##openleft", new Vector2(250, -34), ImGuiChildFlags.Borders);
-        Ui.TextColored(Theme.Gold, "Bookmarks");
+        Ui.Heading("Bookmarks");
         string remove = null;
         foreach (var b in Settings.Bookmarks)
         {
@@ -79,11 +79,11 @@ public sealed partial class EditorApp
         bool marked = Settings.Bookmarks.Any(b => string.Equals(b, openFolder, StringComparison.OrdinalIgnoreCase));
         if (!marked && ImGui.Button("+ Bookmark this folder", new Vector2(-1, 0))) AddBookmark(openFolder);
         ImGui.Spacing();
-        Ui.TextColored(Theme.Gold, "Places");
+        Ui.Heading("Places");
         foreach (var (name, path) in new[] { ("Desktop", Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)), ("Documents", Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)) })
             if (ImGui.Selectable(name + "##pl", string.Equals(path, openFolder, StringComparison.OrdinalIgnoreCase))) OpenGo(path);
         ImGui.Spacing();
-        Ui.TextColored(Theme.Gold, "Recent scenes");
+        Ui.Heading("Recent scenes");
         foreach (var f in Settings.RecentFiles.Where(File.Exists).Take(10))
         {
             if (ImGui.Selectable(Path.GetFileName(f) + "##rc" + f)) OpenPick(f);

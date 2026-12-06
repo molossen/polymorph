@@ -47,7 +47,7 @@ public sealed partial class EditorApp
         {
             string folder = Settings.GtaFolder ?? "";
             bool ok = GameFiles.LooksLikeGta(folder, out bool gen9);
-            Ui.TextColored(Theme.Gold, "GTA V install");
+            Ui.Heading("GTA V install");
             ImGui.SetNextItemWidth(-90);
             if (ImGui.InputTextWithHint("##gfold", @"C:\Program Files\Rockstar Games\Grand Theft Auto V", ref folder, 400)) { Settings.GtaFolder = folder; Settings.Save(); }
             ImGui.SameLine(); if (ImGui.Button("Browse", new Vector2(80, 0)) && PickFolder("GTA V folder (with GTA5.exe)") is { } pf) { Settings.GtaFolder = pf; Settings.Save(); }

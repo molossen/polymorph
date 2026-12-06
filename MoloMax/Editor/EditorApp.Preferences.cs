@@ -150,7 +150,7 @@ public sealed partial class EditorApp : IAddonHost
 
     void PrefsKeymap()
     {
-        Ui.TextColored(Theme.Gold, "Keymap");
+        Ui.Heading("Keymap");
         int km = Math.Min((int)Settings.Keymap, KeymapNames.Length - 1);
         for (int i = 0; i < KeymapNames.Length; i++)
         {
@@ -163,7 +163,7 @@ public sealed partial class EditorApp : IAddonHost
         ImGui.Separator();
         PrefsCustomKeys();
         ImGui.Separator();
-        Ui.TextColored(Theme.Gold, "Keymap keys");
+        Ui.Heading("Keymap keys");
         if (ImGui.BeginTable("##keys", 2, ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersInnerV | ImGuiTableFlags.ScrollY, new Vector2(0, 0)))
         {
             ImGui.TableSetupColumn("Keys", ImGuiTableColumnFlags.WidthFixed, 230);
@@ -177,7 +177,7 @@ public sealed partial class EditorApp : IAddonHost
 
     void PrefsInterface()
     {
-        Ui.TextColored(Theme.Gold, "Look (theme)");
+        Ui.Heading("Look (theme)");
         float lw = (ImGui.GetContentRegionAvail().X - 8) / 2;
         if (Theme.Toggle("Standard##look", Settings.Mode == UiMode.Blender, new Vector2(lw, 28))) SetMode(UiMode.Blender);
         Theme.Tip("Dark look, one big view.");
@@ -186,7 +186,7 @@ public sealed partial class EditorApp : IAddonHost
         Theme.Tip("Classic grey colours and 4 views. Your keys stay the same.");
         Ui.TextDisabled("Also in Edit > Look and Views > Look. Only the colours and views change, never the keys.");
         ImGui.Separator();
-        Ui.TextColored(Theme.Gold, "Interface");
+        Ui.Heading("Interface");
         ImGui.Checkbox("Outliner", ref ShowExplorer);
         ImGui.Checkbox("Properties", ref ShowPanel);
         ImGui.Checkbox("Show grid", ref ShowGrid);
@@ -198,7 +198,7 @@ public sealed partial class EditorApp : IAddonHost
         bool po = Settings.PanelsOutside;
         if (ImGui.Checkbox("Panels can leave the window (other monitors)", ref po)) { Settings.PanelsOutside = po; Settings.Save(); SetStatus("Applied at the next start of Polymorph."); }
         Theme.Tip("Drag a floating panel (Asset Browser, Material Editor...) out of Polymorph by its title: it becomes a window of its own, on another monitor too. Drag it back over Polymorph to put it inside again. Applied at the next start.");
-        Ui.TextColored(Theme.Gold, "Normals colours");
+        Ui.Heading("Normals colours");
         bool ColourPref(string label, float[] c, Action<float[]> set)
         {
             var v = new Vector3(c?.Length >= 3 ? c[0] : 1, c?.Length >= 3 ? c[1] : 1, c?.Length >= 3 ? c[2] : 1);
@@ -224,7 +224,7 @@ public sealed partial class EditorApp : IAddonHost
 
     void PrefsFiles()
     {
-        Ui.TextColored(Theme.Gold, "Files & autosave");
+        Ui.Heading("Files & autosave");
         int m = Settings.AutosaveMinutes;
         ImGui.SetNextItemWidth(160);
         if (ImGui.SliderInt("Autosave every", ref m, 0, 30, m == 0 ? "off" : "%d min")) { Settings.AutosaveMinutes = m; Settings.Save(); }
@@ -235,14 +235,14 @@ public sealed partial class EditorApp : IAddonHost
 
     void PrefsGta()
     {
-        Ui.TextColored(Theme.Gold, "GTA V install (game files browser)");
+        Ui.Heading("GTA V install (game files browser)");
         string g = Settings.GtaFolder ?? "";
         ImGui.SetNextItemWidth(-90);
         if (ImGui.InputTextWithHint("##gtaf", @"C:\Program Files\Rockstar Games\Grand Theft Auto V", ref g, 400)) { Settings.GtaFolder = g; Settings.Save(); }
         ImGui.SameLine(); if (ImGui.Button("Browse##g", new Vector2(80, 0)) && PickFolder("GTA V folder (with GTA5.exe)") is { } pg) { Settings.GtaFolder = pg; Settings.Save(); }
         Ui.TextDisabled(File.Exists(Path.Combine(g, "GTA5.exe")) || File.Exists(Path.Combine(g, "GTA5_Enhanced.exe")) ? "GTA V found." : "Pick the folder that contains GTA5.exe.");
         ImGui.Separator();
-        Ui.TextColored(Theme.Gold, "Local FiveM server (Send to server)");
+        Ui.Heading("Local FiveM server (Send to server)");
         string r = Settings.ServerResourcesFolder ?? "";
         ImGui.SetNextItemWidth(-90);
         if (ImGui.InputTextWithHint("##srvf", @"C:\FXServer\server-data\resources\[molo]", ref r, 400)) { Settings.ServerResourcesFolder = r; Settings.Save(); }
@@ -265,7 +265,7 @@ public sealed partial class EditorApp : IAddonHost
 
     void PrefsImport()
     {
-        Ui.TextColored(Theme.Gold, "Import (GLB, glTF, OBJ)");
+        Ui.Heading("Import (GLB, glTF, OBJ)");
         bool yup = Settings.ImportYUp; if (ImGui.Checkbox("Y-up file to Z-up", ref yup)) { Settings.ImportYUp = yup; Settings.Save(); }
         float sc = Settings.ImportScale; ImGui.SetNextItemWidth(160); if (ImGui.DragFloat("Scale", ref sc, 0.01f, 0.001f, 1000f, "%.3f")) { Settings.ImportScale = sc; Settings.Save(); }
         float sa = Settings.ImportSmoothAngle; ImGui.SetNextItemWidth(160); if (ImGui.SliderFloat("Smooth angle", ref sa, 0, 180, "%.0f°")) { Settings.ImportSmoothAngle = sa; Settings.Save(); }
@@ -275,7 +275,7 @@ public sealed partial class EditorApp : IAddonHost
 
     void PrefsLibrary()
     {
-        Ui.TextColored(Theme.Gold, "Molo texture library");
+        Ui.Heading("Molo texture library");
         string folder = Settings.LibraryFolder ?? Core.Gta.Library.MaterialLibrary.DefaultFolder;
         ImGui.SetNextItemWidth(-90);
         if (ImGui.InputText("##plib", ref folder, 400, ImGuiInputTextFlags.EnterReturnsTrue)) { Settings.LibraryFolder = folder; Settings.Save(); library = null; }
@@ -317,7 +317,7 @@ public sealed partial class EditorApp : IAddonHost
 
     void PrefsTripo()
     {
-        Ui.TextColored(Theme.Gold, "Tripo");
+        Ui.Heading("Tripo");
         Ui.TextWrapped("The API key is stored encrypted for your Windows account. Set it or change it on the Tripo tab.");
         if (ImGui.Button("Open the Tripo tab")) { propTab = PropTab.Tripo; ShowPanel = true; prefsOpen = false; }
         bool cn = Settings.TripoChina; if (ImGui.Checkbox("Use the China endpoint", ref cn)) { Settings.TripoChina = cn; Settings.Save(); }
@@ -325,7 +325,7 @@ public sealed partial class EditorApp : IAddonHost
 
     void PrefsAddons()
     {
-        Ui.TextColored(Theme.Gold, "Add-ons");
+        Ui.Heading("Add-ons");
         float w3 = (ImGui.GetContentRegionAvail().X - 8) / 3;
         if (ImGui.Button("Install from file...", new Vector2(w3, 0)))
         {

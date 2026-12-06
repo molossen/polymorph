@@ -573,7 +573,7 @@ public sealed partial class EditorApp
         ImGui.SetNextWindowPos(new Vector2(vp.X + vp.W - 250, vp.Y + 70), ImGuiCond.Always);
         ImGui.SetNextWindowBgAlpha(0.92f);
         ImGui.Begin("##knifepanel", ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoFocusOnAppearing);
-        Ui.TextColored(Theme.Gold, "Knife");
+        Ui.Heading("Knife");
         ImGui.TextDisabled("Angle step (1-4, Shift = 45°)");
         int[] steps = { 0, 15, 45, 90 };
         for (int i = 0; i < steps.Length; i++)
@@ -604,7 +604,7 @@ public sealed partial class EditorApp
         ImGui.SetNextWindowPos(new Vector2(vp.X + vp.W - 250, vp.Y + 70), ImGuiCond.Always);
         ImGui.SetNextWindowBgAlpha(0.92f);
         ImGui.Begin("##loopcutpanel", ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoFocusOnAppearing);
-        Ui.TextColored(Theme.Gold, "Loop Cut");
+        Ui.Heading("Loop Cut");
         ImGui.SetNextItemWidth(160); ImGui.SliderInt("Cuts", ref loopCuts, 1, 32);
         Theme.Tip("Number of loops, evenly spaced (mouse wheel, + / -)");
         if (ImGui.Button(loopCross ? "Direction: across (Tab)" : "Direction: along (Tab)", new Vector2(200, 0))) loopCross = !loopCross;

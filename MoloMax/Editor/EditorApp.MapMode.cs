@@ -153,10 +153,10 @@ public sealed partial class EditorApp
         if (ImGui.GetCursorPosX() > x) x = ImGui.GetCursorPosX() + 20;
         ImGui.SetCursorPosX(x);
         ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, new Vector2(6, 1));
-        if (Theme.Toggle("MODEL", !MapMode, new Vector2(w, 0))) SetMapMode(false);
+        if (Theme.Toggle("Model", !MapMode, new Vector2(w, 0))) SetMapMode(false);
         Theme.Tip("Model your props, MLO and buildings");
         ImGui.SameLine(0, 6);
-        if (Theme.Toggle("MAP", MapMode, new Vector2(w, 0))) SetMapMode(true);
+        if (Theme.Toggle("Map", MapMode, new Vector2(w, 0))) SetMapMode(true);
         Theme.Tip("Open GTA maps (.ymap), place props on the ground or walls, save for FiveM");
         ImGui.PopStyleVar();
     }

@@ -77,7 +77,7 @@ public sealed partial class EditorApp
         ImGui.SetNextWindowPos(new Vector2(gpu.Width / 2f, gpu.Height - statusH - 60), ImGuiCond.Always, new Vector2(0.5f, 1));
         ImGui.SetNextWindowBgAlpha(0.9f);
         ImGui.Begin("##sendstatus", ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoFocusOnAppearing | ImGuiWindowFlags.NoMove);
-        Ui.TextColored(Theme.Gold, "FiveM  "); ImGui.SameLine(); ImGui.TextUnformatted(sendStatus);
+        Ui.Heading("FiveM  "); ImGui.SameLine(); ImGui.TextUnformatted(sendStatus);
         ImGui.End();
     }
 

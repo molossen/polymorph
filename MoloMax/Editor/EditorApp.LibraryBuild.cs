@@ -52,7 +52,7 @@ public sealed partial class EditorApp
     /// <summary>The block shown in the preferences and in the Molo Materials window when there is no library.</summary>
     void LibraryBuildPanel()
     {
-        Ui.TextColored(Theme.Gold, "Build from my GTA V");
+        Ui.Heading("Build from my GTA V");
         Ui.TextWrapped("Reads every interior of your own game and makes the texture library from it: each material with its normal / spec maps, sorted into floors, walls, ceilings... Nothing is downloaded, nothing from the game is shared.");
         string gta = Settings.GtaFolder ?? "";
         bool ok = GameFiles.LooksLikeGta(gta, out bool gen9);
@@ -76,7 +76,7 @@ public sealed partial class EditorApp
             if (!ok) ImGui.EndDisabled();
             Ui.TextDisabled($"Goes into {BuiltLibraryFolder}. About 15-20 minutes and 4-5 GB of disk (every interior of the game is read). You can keep working meanwhile.");
         }
-        if (libBuildResult != null) Ui.TextColored(Theme.Gold, "Done: " + libBuildResult);
+        if (libBuildResult != null) Ui.Heading("Done: " + libBuildResult);
         if (libBuildError != null) Ui.TextColored(new Vector4(1, 0.45f, 0.4f, 1), libBuildError);
     }
 

@@ -291,7 +291,7 @@ public sealed partial class EditorApp
         ImGui.SetNextWindowPos(pos, ImGuiCond.Always);
         ImGui.SetNextWindowBgAlpha(0.92f);
         ImGui.Begin("##openingpanel", ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoFocusOnAppearing);
-        Ui.TextColored(Theme.Gold, "Wall Opening");
+        Ui.Heading("Wall Opening");
         float w = opRect.Width, h = opRect.Height, sill = opRect.Bottom - opWallBottom;
         bool ch = false;
         ImGui.SetNextItemWidth(160); ch |= ImGui.DragFloat("Width", ref w, 0.01f, 0.05f, 50f, "%.2f m");

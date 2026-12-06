@@ -264,7 +264,7 @@ public sealed partial class EditorApp
         var sz = new Vector2(0, 26);
         if (ImGui.Button("Undo", sz)) DoUndo(); Theme.Tip("Ctrl+Z");
         ImGui.SameLine(); if (ImGui.Button("Redo", sz)) DoRedo(); Theme.Tip("Ctrl+Y");
-        ImGui.SameLine(); Ui.TextDisabled("|"); ImGui.SameLine();
+        ImGui.SameLine(); ToolbarSep();
         // sub-object levels, always visible (3ds Max ribbon style)
         foreach (var (lvl, name, keyB, keyI) in new[] { (SubObject.Object, "Object", "Tab", "Q"), (SubObject.Vertex, "Vertex", "1", "1"), (SubObject.Edge, "Edge", "2", "2"),
                      (SubObject.Polygon, "Polygon", "3", "3"), (SubObject.Element, "Element", "4", "4") })
@@ -274,8 +274,8 @@ public sealed partial class EditorApp
             Theme.Tip(lvl == SubObject.Object ? "Leave edit mode" : name + " (" + K(keyB + " in edit mode", keyI) + ")" + (lvl == SubObject.Element ? ": click selects the whole connected piece" : ""));
             ImGui.SameLine();
         }
-        if (MapMode) { ImGui.PushStyleColor(ImGuiCol.Text, new Vector4(0.38f, 0.82f, 0.38f, 1)); ImGui.AlignTextToFramePadding(); Ui.Text("MAP"); ImGui.PopStyleColor(); ImGui.SameLine(); }
-        Ui.TextDisabled("|"); ImGui.SameLine();
+        if (MapMode) { ImGui.AlignTextToFramePadding(); Ui.TextDisabled("Map"); ImGui.SameLine(); }
+        ToolbarSep();
         if (Theme.Toggle("Select", Tool == Tool.Select, sz)) Tool = Tool.Select; Theme.Tip(K("Select tool", "Select tool (Q)"));
         ImGui.SameLine(); if (Theme.Toggle("Move", Tool == Tool.Move, sz)) Tool = Tool.Move; Theme.Tip(K("Move tool with gizmo (or G anytime)", "Move tool (W)"));
         ImGui.SameLine(); if (Theme.Toggle("Rotate", Tool == Tool.Rotate, sz)) Tool = Tool.Rotate; Theme.Tip(K("Rotate tool with gizmo (or R anytime)", "Rotate tool (E)"));
@@ -286,9 +286,9 @@ public sealed partial class EditorApp
         int coord = LocalCoords ? 1 : 0;
         if (ImGui.Combo("##coord", ref coord, new[] { "World", "Local" }, 2)) LocalCoords = coord == 1;
         Theme.Tip("Reference Coordinate System");
-        ImGui.SameLine(); Ui.TextDisabled("|"); ImGui.SameLine();
+        ImGui.SameLine(); ToolbarSep();
         SnapButton(sz.Y);
-        ImGui.SameLine(); Ui.TextDisabled("|"); ImGui.SameLine();
+        ImGui.SameLine(); ToolbarSep();
         if (Theme.Toggle("Material Editor", materialEditorOpen, sz)) materialEditorOpen = !materialEditorOpen; Theme.Tip("M");
         ImGui.SameLine(); if (Theme.Toggle(Maximized ? "1 View" : "4 Views", !Maximized, sz)) Maximized = !Maximized; Theme.Tip("One view / four views (" + K("Ctrl+Alt+Q", "menu View", "Alt+W") + ")");
         ImGui.SameLine(); if (Theme.Toggle("Edged Faces", Viewports[ActiveViewport].EdgedFaces, sz)) Viewports[ActiveViewport].EdgedFaces ^= true; Theme.Tip("F4");
@@ -313,26 +313,46 @@ public sealed partial class EditorApp
         ImGui.SameLine(); if (ImGui.Button("Scan")) ScanButton();
         if (MapMode) { ImGui.SameLine(); if (ImGui.Button(PlayOn ? "Stop play" : "Play")) { if (PlayOn) StopPlay(); else StartPlay(); } if (ImGui.IsItemHovered()) ImGui.SetTooltip("Walk on the map as a player: ZQSD / WASD, Shift run, Space jump, right button look, Esc leaves"); }
         Theme.Tip("Scan to block-out: import a Gaussian splat scan (.ply / .spz / .splat), then copy the prompt for your AI connected through MCP: it models the room over the scan.");
-        ImGui.SameLine(); Ui.TextDisabled("|"); ImGui.SameLine();
+        ImGui.SameLine(); ToolbarSep();
         ImGui.AlignTextToFramePadding(); Ui.Text(InteriorLight ? "Interior" : "Sun");
         ImGui.SameLine(); ImGui.SetNextItemWidth(gpu.Width < 2100 ? 100 : 140);
         if (!InteriorLight) ImGui.SliderFloat("##tod", ref Hour, 0, 24, "%.1f h"); else ImGui.SliderFloat("##int", ref InteriorLevel, 0, 1.5f, "amb %.2f");
         ImGui.SameLine(); ImGui.Checkbox("Interior", ref InteriorLight);
-        ImGui.SameLine(); Ui.TextDisabled("|"); ImGui.SameLine();
-        ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.83f, 0.69f, 0.29f, 1) * new Vector4(0.75f, 0.75f, 0.75f, 1));
-        ImGui.PushStyleColor(ImGuiCol.ButtonHovered, new Vector4(0.83f, 0.69f, 0.29f, 1));
-        ImGui.PushStyleColor(ImGuiCol.Text, new Vector4(0.08f, 0.07f, 0.05f, 1));
-        if (ImGui.Button(" GTA ", sz)) HubOpen = !HubOpen;
-        ImGui.PopStyleColor(3);
+        ImGui.SameLine(); ToolbarSep();
+        if (Theme.Toggle("GTA", HubOpen, sz)) HubOpen = !HubOpen;
         Theme.Tip("GTA panel (F10): export the FiveM resource, MLO builder, collision, checks.");
-        ImGui.SameLine(); Ui.TextDisabled("|"); ImGui.SameLine();
+        ImGui.SameLine(); ToolbarSep();
         // the last button always fits the window: shorter label, then just the key, when the toolbar is full
         float room = ImGui.GetContentRegionAvail().X - 4;
-        string sl = room >= 110 ? "Search  " + SearchKey : room >= 70 ? "Search" : SearchKey;
-        float sw = MathF.Max(32, MathF.Min(110, room));
-        if (room >= 28 && ImGui.Button(sl + "##tbsearch", new Vector2(sw, sz.Y))) OpenSearch();
+        // the search button and its key as a small keycap beside it, while there is room
+        bool cap = room >= 96;
+        float sw = MathF.Max(32, MathF.Min(cap ? 64 : 110, room - (cap ? 32 : 0)));
+        if (room >= 28 && ImGui.Button((room >= 70 ? "Search" : SearchKey) + "##tbsearch", new Vector2(sw, sz.Y))) OpenSearch();
+        if (cap) { ImGui.SameLine(0, 6); Keycap(SearchKey, sz.Y); }
         Theme.Tip("Find any command by name (" + SearchKey + ")");
         ImGui.End();
+    }
+
+    /// <summary>A thin vertical rule between toolbar groups (8 px of air each side).</summary>
+    void ToolbarSep()
+    {
+        ImGui.SameLine(0, 8);
+        var p = ImGui.GetCursorScreenPos(); float h = ImGui.GetFrameHeight();
+        ImGui.GetWindowDrawList().AddLine(new Vector2(p.X, p.Y + 5), new Vector2(p.X, p.Y + h - 5), ImGui.ColorConvertFloat4ToU32(new Vector4(Theme.Text.X, Theme.Text.Y, Theme.Text.Z, 0.12f)), 1f);
+        ImGui.Dummy(new Vector2(1, h));
+        ImGui.SameLine(0, 8);
+    }
+
+    /// <summary>A key shown as a small keycap (muted text in a hairline box).</summary>
+    static void Keycap(string key, float rowH)
+    {
+        var tsz = ImGui.CalcTextSize(key);
+        var size = new Vector2(MathF.Max(20, tsz.X + 12), 20);
+        var p = ImGui.GetCursorScreenPos() + new Vector2(0, (rowH - size.Y) / 2);
+        var dl = ImGui.GetWindowDrawList();
+        dl.AddRect(p, p + size, ImGui.ColorConvertFloat4ToU32(new Vector4(Theme.Text.X, Theme.Text.Y, Theme.Text.Z, 0.18f)), 4, ImDrawFlags.None, 1f);
+        dl.AddText(p + (size - tsz) / 2, ImGui.ColorConvertFloat4ToU32(Theme.TextDim), key);
+        ImGui.Dummy(new Vector2(size.X, rowH));
     }
 
     // ---------------------------------------------------------------- scene explorer (left)
@@ -357,9 +377,9 @@ public sealed partial class EditorApp
         ImGui.Begin("##status", Fixed | ImGuiWindowFlags.NoScrollbar);
         if (Theme.Neon)
         {
-            // Molo look: one sliding orange-to-green line under the toolbar and over the status bar
+            // Molo look: one still orange hairline under the toolbar and over the status bar
             var fg = ImGui.GetForegroundDrawList();
-            Theme.AccentLine(fg, new Vector2(0, menuH + toolbarH - 2), new Vector2(gpu.Width, menuH + toolbarH - 2), 2f, 0.9f);
+            Theme.AccentLine(fg, new Vector2(0, menuH + toolbarH - 1), new Vector2(gpu.Width, menuH + toolbarH - 1), 1f, 0.9f);
             Theme.AccentLine(fg, new Vector2(0, gpu.Height - statusH), new Vector2(gpu.Width, gpu.Height - statusH), 1f, 0.6f);
         }
         var cur = Current;

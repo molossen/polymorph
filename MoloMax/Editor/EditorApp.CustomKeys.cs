@@ -146,7 +146,7 @@ public sealed partial class EditorApp
     /// <summary>Preferences > Keymap: your own shortcuts.</summary>
     void PrefsCustomKeys()
     {
-        Ui.TextColored(Theme.Gold, "My shortcuts");
+        Ui.Heading("My shortcuts");
         Ui.TextDisabled("Give any command your own key. Your keys go before the keymap's, so they can also replace one.");
         if (ImGui.Button("Export my keymap..."))
         {

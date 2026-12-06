@@ -796,17 +796,8 @@ public sealed partial class EditorApp : IDisposable
             ModalOverlay(dl, vp);
             dl.PopClipRect();
             if (i == ActiveViewport) TutorialOverlay();
-            uint border = i == ActiveViewport ? ImGui.ColorConvertFloat4ToU32(new Vector4(1f, 0.82f, 0.25f, 1)) : 0xFF202020;
-            if (Theme.Neon && i == ActiveViewport)
-            {
-                // Molo look: the active view is framed by a line sliding from orange to green
-                Theme.AccentLine(dl, new Vector2(min.X - 1, min.Y - 2), new Vector2(max.X + 1, min.Y - 2));
-                Theme.AccentLine(dl, new Vector2(min.X - 1, max.Y), new Vector2(max.X + 1, max.Y));
-                Theme.AccentLine(dl, new Vector2(min.X - 2, min.Y - 1), new Vector2(min.X - 2, max.Y + 1));
-                Theme.AccentLine(dl, new Vector2(max.X, min.Y - 1), new Vector2(max.X, max.Y + 1));
-            }
-            else
-            dl.AddRect(min - Vector2.One, max + Vector2.One, border, 0, ImDrawFlags.None, i == ActiveViewport ? 2f : 1f);
+            uint border = i == ActiveViewport ? ImGui.ColorConvertFloat4ToU32(Theme.Neon ? Theme.NeonOrange : Theme.ToggleOnHover) : 0xFF202020;
+            dl.AddRect(min - Vector2.One, max + Vector2.One, border, 0, ImDrawFlags.None, i == ActiveViewport ? 1.5f : 1f);
         }
     }
 

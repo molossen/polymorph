@@ -41,7 +41,7 @@ public sealed partial class EditorApp
 
     void PrefsScripting()
     {
-        Ui.TextColored(Theme.Gold, "Python API");
+        Ui.Heading("Python API");
         bool on = Settings.ApiEnabled;
         if (ImGui.Checkbox("Scripting server on (127.0.0.1 only)", ref on))
         {
@@ -57,7 +57,7 @@ public sealed partial class EditorApp
         ImGui.SameLine();
         if (ImGui.Button("Open the python folder", new Vector2(200, 0))) { try { Process.Start(new ProcessStartInfo("explorer.exe", PythonFolder) { UseShellExecute = true }); } catch { } }
         ImGui.Separator();
-        Ui.TextColored(Theme.Gold, "MCP server (Claude)");
+        Ui.Heading("MCP server (Claude)");
         Ui.TextWrapped("Lets Claude drive Polymorph: every API call becomes a tool (create objects, modifiers, UVs, GTA check, export, screenshots). Add this to claude_desktop_config.json (Claude Desktop > Settings > Developer > Edit Config), then restart Claude:");
         var cfg = McpConfig();
         ImGui.InputTextMultiline("##mcpcfg", ref cfg, 2000, new Vector2(-1, 110), ImGuiInputTextFlags.ReadOnly);
