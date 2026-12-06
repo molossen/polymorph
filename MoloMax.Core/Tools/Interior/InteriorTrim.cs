@@ -213,13 +213,13 @@ public static class InteriorTrim
     static List<LaidRoom> RoomsAt(InteriorLayoutResult lay, PlanOpening op)
     {
         var p = new Vector2(op.X, op.Y);
-        return lay.Rooms.Where(r => r.Doors.Any(d => Vector2.Distance(d.At, p) < 0.3f)).ToList();
+        return lay.Rooms.Where(r => op.OnFloorOf(r.Plan) && r.Doors.Any(d => Vector2.Distance(d.At, p) < 0.3f)).ToList();
     }
 
     /// <summary>A doorway between two rooms of the plan (not the street door).</summary>
     public static bool Inner(InteriorLayoutResult lay, PlanOpening op)
     {
         var p = new Vector2(op.X, op.Y);
-        return lay.Rooms.Count(r => r.Doors.Any(d => Vector2.Distance(d.At, p) < 0.3f)) >= 2;
+        return lay.Rooms.Count(r => op.OnFloorOf(r.Plan) && r.Doors.Any(d => Vector2.Distance(d.At, p) < 0.3f)) >= 2;
     }
 }

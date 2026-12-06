@@ -83,20 +83,20 @@ public static class InteriorFurnisher
         var res = new Dictionary<PlanOpening, PropStat>();
         var done = new List<(PlanOpening Op, bool AlongY, float Line, float From, float To)>();
         // what a doorway must keep clear of: the arches and the windows already in the walls
-        foreach (var o in lay.Plan.Openings.Where(o => o.Window || o.Width >= InteriorLayout.WideDoor - 0.05f || o.Shape != MoloMax.Core.Modifiers.OpeningShape.Rectangle))
+        foreach (var o in lay.Plan.Openings.Where(o => o.Window || o.Open || o.Width >= InteriorLayout.WideDoor - 0.05f || o.Shape != MoloMax.Core.Modifiers.OpeningShape.Rectangle))
         {
             var p = new Vector2(o.X, o.Y);
-            var r0 = lay.Rooms.FirstOrDefault(r => OnBorder(r, p));
+            var r0 = lay.Rooms.FirstOrDefault(r => o.OnFloorOf(r.Plan) && OnBorder(r, p));
             if (r0 == null) continue;
             bool ay = MathF.Abs(p.X - r0.Min.X) < 0.15f || MathF.Abs(p.X - r0.Max.X) < 0.15f;
             float c0 = ay ? p.Y : p.X;
             done.Add((o, ay, ay ? p.X : p.Y, c0 - o.Width / 2, c0 + o.Width / 2));
         }
-        foreach (var op in lay.Plan.Openings.Where(o => !o.Window && o.Width < InteriorLayout.WideDoor - 0.05f && o.Shape == MoloMax.Core.Modifiers.OpeningShape.Rectangle).ToList())
+        foreach (var op in lay.Plan.Openings.Where(o => !o.Window && !o.Open && o.Width < InteriorLayout.WideDoor - 0.05f && o.Shape == MoloMax.Core.Modifiers.OpeningShape.Rectangle).ToList())
         {
             var at = new Vector2(op.X, op.Y);
-            var rooms = lay.Rooms.Where(r => r.Doors.Any(d => Vector2.Distance(d.At, at) < 0.05f)).ToList();
-            if (rooms.Count == 0) rooms = lay.Rooms.Where(r => OnBorder(r, at)).ToList();
+            var rooms = lay.Rooms.Where(r => op.OnFloorOf(r.Plan) && r.Doors.Any(d => Vector2.Distance(d.At, at) < 0.05f)).ToList();
+            if (rooms.Count == 0) rooms = lay.Rooms.Where(r => op.OnFloorOf(r.Plan) && OnBorder(r, at)).ToList();
             bool inner = rooms.Count >= 2;
             bool alongY = rooms.Count > 0 && (MathF.Abs(at.X - rooms[0].Min.X) < 0.15f || MathF.Abs(at.X - rooms[0].Max.X) < 0.15f);
             float line = alongY ? at.X : at.Y;
@@ -116,7 +116,7 @@ public static class InteriorFurnisher
                     foreach (var c in new[] { pos + k, pos - k })
                     {
                         if (c - wd / 2 < lo || c + wd / 2 > hi) continue;
-                        if (done.Any(d => d.AlongY == alongY && MathF.Abs(d.Line - line) < 0.2f && c + wd / 2 + 0.1f > d.From && c - wd / 2 - 0.1f < d.To)) continue;
+                        if (done.Any(d => d.Op.SameFloor(op) && d.AlongY == alongY && MathF.Abs(d.Line - line) < 0.2f && c + wd / 2 + 0.1f > d.From && c - wd / 2 - 0.1f < d.To)) continue;
                         best = c; break;
                     }
                 if (float.IsNaN(best)) continue;
@@ -130,7 +130,7 @@ public static class InteriorFurnisher
             done.Add((op, alongY, line, pos - width / 2, pos + width / 2));
             res[op] = chosen;
             var moved = new Vector2(op.X, op.Y);
-            foreach (var r in lay.Rooms)
+            foreach (var r in lay.Rooms.Where(r => op.OnFloorOf(r.Plan)))
                 for (int i = 0; i < r.Doors.Count; i++)
                     if (Vector2.Distance(r.Doors[i].At, at) < 0.05f) r.Doors[i] = (moved, r.Doors[i].Inward, width);
         }
@@ -184,7 +184,7 @@ public static class InteriorFurnisher
             else if (head - top > 0.03f) res.Add($"{name}: gap under the head ({(head - top) * 100:0} cm)");
         }
         // doorways that should have a door and have none
-        foreach (var op in lay.Plan.Openings.Where(o => !o.Window && o.Width < InteriorLayout.WideDoor - 0.05f && o.Shape == MoloMax.Core.Modifiers.OpeningShape.Rectangle))
+        foreach (var op in lay.Plan.Openings.Where(o => !o.Window && !o.Open && o.Width < InteriorLayout.WideDoor - 0.05f && o.Shape == MoloMax.Core.Modifiers.OpeningShape.Rectangle))
         {
             if (doorFor != null && doorFor.TryGetValue(op, out var df) && df == null) continue; // left open on purpose (no door fits its wall)
             if (!placed.Any(x => x.Door && Vector2.Distance(new Vector2(x.Position.X, x.Position.Y), new Vector2(op.X, op.Y)) < 1.5f))
@@ -201,6 +201,7 @@ public static class InteriorFurnisher
             for (int j = i + 1; j < ops.Count; j++)
             {
                 var a = ops[i]; var b = ops[j];
+                if (!a.SameFloor(b)) continue;
                 var ya = AlongY(a); if (ya == null || ya != AlongY(b)) continue;
                 // on the same wall line (a vertical wall: same x; a horizontal one: same y)
                 bool sameX = ya == true && MathF.Abs(a.X - b.X) < 0.2f, sameY = ya == false && MathF.Abs(a.Y - b.Y) < 0.2f;
@@ -557,7 +558,7 @@ public static class InteriorFurnisher
     /// <summary>A game door in every opening between two rooms (the street door too), in the middle of the gap.</summary>
     static void PlaceDoors(InteriorLayoutResult layout, PropCatalogue cat, List<PropPlacement> res, PropStat chosen, Dictionary<PlanOpening, PropStat> doorFor)
     {
-        foreach (var op in layout.Plan.Openings.Where(o => !o.Window && o.Shape == MoloMax.Core.Modifiers.OpeningShape.Rectangle))
+        foreach (var op in layout.Plan.Openings.Where(o => !o.Window && !o.Open && o.Shape == MoloMax.Core.Modifiers.OpeningShape.Rectangle))
         {
             // the door the doorway was cut for, else the plain door closest to the doorway
             PropStat d;

@@ -31,7 +31,12 @@ public sealed class PlanOpening
     public float? FloorZ { get; set; }
     /// <summary>An outer opening behind a game building's facade: a lined tube this deep goes out from the wall to the facade's hole.</summary>
     public float Reveal { get; set; }
+    /// <summary>A doorway left open, no door leaf (a stair's doorways).</summary>
+    public bool Open { get; set; }
     [System.Text.Json.Serialization.JsonIgnore] public bool Window => Sill > 0.01f;
+    /// <summary>On the same floor as another opening (no floor given: every floor).</summary>
+    public bool SameFloor(PlanOpening o) => FloorZ == null || o.FloorZ == null || MathF.Abs(FloorZ.Value - o.FloorZ.Value) < 0.05f;
+    public bool OnFloorOf(PlanRoom r) => FloorZ == null || MathF.Abs(FloorZ.Value - r.FloorZ) < 0.05f;
 }
 
 /// <summary>

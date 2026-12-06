@@ -253,6 +253,7 @@ public static class InteriorLayout
                 }
                 float dxa = sx + sw / 2 + (floor.MakeStairRoom ? -0.6f : 0.6f);
                 Door(new Vector2(dxa, ya), 0.65f, hall, up ? -Vector2.UnitY : Vector2.UnitY, sra);
+                res.Plan.Openings[^1].Open = true;
                 res.StairX = sx;
                 goto stairDone;
             }
@@ -268,6 +269,7 @@ public static class InteriorLayout
             float dx = sx + (floor.MakeStairRoom ? 1.175f : 0.425f);
             var inw = up ? -Vector2.UnitY : Vector2.UnitY; // into the corridor
             Door(new Vector2(dx, up ? cy1 : cy0), 0.65f, hall, inw, sr);
+            res.Plan.Openings[^1].Open = true;
             res.StairX = sx;
         }
         stairDone:
