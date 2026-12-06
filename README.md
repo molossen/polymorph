@@ -67,6 +67,14 @@ It is a beta: it works, with limits. Look over the result before you ship it.
 [![Interior AI](docs/img/interior_ai.jpg)](docs/media/interior_ai_beta.mp4)
 *Interior AI beta, 50 s ([video](docs/media/interior_ai_beta.mp4))*
 
+Doorways, skirting and door frames vary with the place (many round arches in a mansion, a few flat ones in an office)
+or take exactly what you ask, in the prompt ("arched doorways", "arcs surbaissés", "tall skirting, black skirting",
+"walnut door frames", "peeling paint") or in the window: doorway heads and how many, skirting and frame profiles,
+their colours, and the game's own skirting textures, from fresh paint to peeling.
+
+[![Arches, skirting and door frames](docs/img/interior_ai_trim.jpg)](docs/media/interior_ai_trim.mp4)
+*Arches, skirting and door frames, 30 s ([video](docs/media/interior_ai_trim.mp4))*
+
 The films of workflows 1 and 2 are on the [website](https://molossen.github.io/polymorph/#workflows).
 
 ## What's inside
