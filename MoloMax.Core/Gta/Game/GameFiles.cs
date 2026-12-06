@@ -23,7 +23,7 @@ public readonly record struct GamePlacement(Vector3 Position, Quaternion Rotatio
 /// of every model (.ydr / .yft / .ydd / .ybn), and on demand where each archetype stands in the map and which
 /// texture dictionary it uses. Models are extracted with their .ytd so the normal GTA importer can read them.
 /// </summary>
-public sealed class GameFiles
+public sealed partial class GameFiles
 {
     public RpfManager Rpf { get; private set; }
     /// <summary>The AES key found in the exe (base64), worth saving: next loads skip the slow search.</summary>
@@ -86,6 +86,8 @@ public sealed class GameFiles
     public uint AssetOf(uint archetype) { BuildTypeIndex(); return assetOfArchetype.TryGetValue(archetype, out var a) ? a : archetype; }
     /// <summary>Interiors (MLO archetypes): the .ytyp holding each one.</summary>
     readonly Dictionary<uint, RpfFileEntry> ytypOfMlo = new();
+    /// <summary>Archetypes whose collision lives in a physics dictionary (.ybn shared by several props).</summary>
+    readonly System.Collections.Concurrent.ConcurrentDictionary<uint, uint> physOfArchetype = new();
     /// <summary>Texture dictionary parents (gtxd): a model's textures can live in its dictionary's parent, grand-parent...</summary>
     readonly Dictionary<uint, uint> parentTxd = new();
     readonly object typeLock = new();
@@ -254,6 +256,7 @@ public sealed class GameFiles
                                     lodDistOfArchetype.TryAdd(k, a.LodDist);
                                     if (a is TimeArchetype ta) timeOfArchetype.TryAdd(k, ta.TimeFlags);
                                     if (a.DrawableDict.Hash != 0) yddOfArchetype.TryAdd(k, a.DrawableDict.Hash);
+                                    if (a._BaseArchetypeDef.physicsDictionary.Hash != 0) physOfArchetype.TryAdd(k, a._BaseArchetypeDef.physicsDictionary.Hash);
                                     if (a is MloArchetype) ytypOfMlo.TryAdd(k, fe);
                                 }
                                 if (an != 0 && an != asset) assetOfArchetype.TryAdd(an, asset);

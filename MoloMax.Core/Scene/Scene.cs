@@ -199,6 +199,10 @@ public sealed class GtaProjectSettings
     public bool ExteriorLods;
     /// <summary>Entity sets active when the interior loads (comma separated).</summary>
     public string DefaultEntitySets = "";
+    /// <summary>Default tint of each entity set (SetInteriorEntitySetColor), "lab=3;stash=1".</summary>
+    public string EntitySetTints = "";
+    /// <summary>The entity sets this interior is meant to have (the theme names shared by every house), comma separated.</summary>
+    public string DeclaredEntitySets = "";
     /// <summary>Embedded textures (default) or one .ytd per model linked through the archetype textureDictionary.</summary>
     public bool SeparateYtd;
     public int MaxTextureSize = 1024;

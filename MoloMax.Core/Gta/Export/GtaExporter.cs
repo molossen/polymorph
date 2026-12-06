@@ -609,6 +609,16 @@ public static class GtaExporter
                 }
             }
             rep.Files.Add("fxmanifest.lua");
+            // the house's config for the FiveM script: its interior, its entity sets, which are on, their tints
+            if (isMlo && setEntities.Count > 0)
+            {
+                var tints = MoloMax.Core.Tools.Modular.ModularJson.ParseTints(st.EntitySetTints);
+                var defs = (st.DefaultEntitySets ?? "").Split(',').Select(n => SafeName(n.Trim())).Where(n => n != "").ToHashSet(StringComparer.OrdinalIgnoreCase);
+                var sets = setEntities.GroupBy(e => e.EntitySet).Select(g => new MoloMax.Core.Tools.Modular.ModularJson.SetInfo(g.Key, g.Count(), defs.Contains(g.Key), tints.TryGetValue(g.Key, out var t) ? t : 0)).ToList();
+                File.WriteAllText(Path.Combine(root, res + "_interior.json"), MoloMax.Core.Tools.Modular.ModularJson.House(res, res, sets));
+                rep.Files.Add(res + "_interior.json");
+                rep.Info.Add($"{res}_interior.json: {sets.Count} entity set(s) for the script ({string.Join(", ", sets.Select(x => x.Name))}).");
+            }
             rep.Warnings.AddRange(bank.Warnings.Distinct());
             rep.Info.Insert(0, isMlo
                 ? $"MLO '{res}': {layout.Rooms.Count - 1} room(s), {layout.Portals.Count} portal(s) ({layout.ExitPortals} to the outside), {mloEntities.Count} entities."
