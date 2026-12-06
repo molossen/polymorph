@@ -43,7 +43,7 @@ public static class InteriorLayout
     {
         var lay = Build(brief, footprint, seed, keepAxis);
         if (footprint == null) return lay;
-        while (brief.Rooms.Count > 1 && lay.Rooms.Any(r => r.Type != RoomTypes.Hall && MathF.Min(r.Max.X - r.Min.X, r.Max.Y - r.Min.Y) < MinRoomWidth - 0.05f))
+        while (brief.Rooms.Count > 1 && lay.Rooms.Any(r => r.Type != RoomTypes.Hall && MathF.Min(r.Max.X - r.Min.X, r.Max.Y - r.Min.Y) < MinWidthFor(r.Type) - 0.05f))
         {
             // a room the prompt did not name goes first, the last of them (the least needed)
             int di = brief.Rooms.FindLastIndex(r => !r.Asked && r != brief.Rooms[0]);
@@ -55,6 +55,18 @@ public static class InteriorLayout
         }
         return lay;
     }
+
+    /// <summary>The narrowest a room of that kind can be and still be used (a bed and the way round it, a kitchen run and its
+    /// counter space, a sofa facing a TV...).</summary>
+    public static float MinWidthFor(string type) => type switch
+    {
+        RoomTypes.Living or RoomTypes.Lounge => 3.0f,
+        RoomTypes.Bedroom or RoomTypes.Dining => 2.7f,
+        RoomTypes.Kitchen or RoomTypes.Office => 2.4f,
+        RoomTypes.Bathroom => 1.8f,
+        RoomTypes.Toilet or RoomTypes.Closet or RoomTypes.Storage or RoomTypes.Laundry => 1.1f,
+        _ => MinRoomWidth,
+    };
 
     public static InteriorLayoutResult Build(InteriorBrief brief, Vector2? footprint = null, int seed = 1, bool keepAxis = false)
     {

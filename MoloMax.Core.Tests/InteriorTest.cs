@@ -440,6 +440,12 @@ static class InteriorTest
             Check("trim: wood colour gives wood", InteriorTrim.IsWood(InteriorTrim.TextureKind(0, 0.2f, new Vector3(0.3f, 0.19f, 0.11f), 1)) && !InteriorTrim.IsWood(InteriorTrim.TextureKind(0, 0.2f, new Vector3(0.07f, 0.07f, 0.07f), 1)));
             Check("trim: prompt asks peeling paint", InteriorTrim.ReadPrompt("a squat with peeling paint").Texture == 4 && InteriorTrim.ReadPrompt("vieilles plinthes").Texture == 3);
             Check("trim: every kind has a texture", Enumerable.Range(2, InteriorTrim.TextureSets.Length - 2).All(k => InteriorTrim.Texture(k, 7) is { } x && x.Tex.Length > 0) && InteriorTrim.Texture(1, 3) == null);
+            {
+                var hb = PromptParser.Parse("a family house with a living room, a kitchen, a bathroom and two bedrooms");
+                var hl = InteriorLayout.BuildFitted(hb, new Vector2(9f, 11.2f), 3, true);
+                Console.WriteLine("   small house: " + string.Join(", ", hl.Rooms.Select(r => $"{r.Plan.Name} {r.Max.X - r.Min.X:0.0}x{r.Max.Y - r.Min.Y:0.0}")));
+                Check("small house: every room usable (a bedroom 2.7 m wide at least)", hl.Rooms.All(r => r.Type == RoomTypes.Hall || MathF.Min(r.Max.X - r.Min.X, r.Max.Y - r.Min.Y) >= InteriorLayout.MinWidthFor(r.Type) - 0.06f) && hl.Rooms.Any(r => r.Type == RoomTypes.Bedroom) && hl.Rooms.Any(r => r.Type == RoomTypes.Kitchen));
+            }
             Check("trim: round arches spring above 1.7 m", lay.Plan.Openings.Where(o => o.Shape == MoloMax.Core.Modifiers.OpeningShape.Arch).All(o => o.Height - o.Width / 2 >= 1.69f));
         }
 
