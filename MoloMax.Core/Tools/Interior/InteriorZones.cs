@@ -559,11 +559,17 @@ public sealed class RoomComposer
     /// <summary>Fridge, counters, sink and oven in a run along the longest free wall, the hood over the oven.</summary>
     public void Kitchen()
     {
-        // the kitchen run along the longest free walls: what does not fit on one goes on the next (an L in a small kitchen)
-        var spans = FreeSpans(0.8f).OrderByDescending(x => x.To - x.From).Take(3).ToList();
-        if (spans.Count == 0) return;
-        var roles = new Queue<string>(new[] { "fridge", "counter", "ksink", "counter", "oven", "counter" });
-        foreach (var span in spans)
+        // the fridge (tall) where no window is; the low units along the longest free walls, under the windows too,
+        // what does not fit on one wall going on the next (an L in a small kitchen)
+        var fridge = P("fridge");
+        if (fridge != null)
+        {
+            float fl = MathF.Max(fridge.Size.X, fridge.Size.Y);
+            foreach (var sp in FreeSpans(fl + 0.05f))
+                if (OnWall(fridge, sp.Wall, sp.From + fl / 2, 0.02f, longAcross: null) != null) { Families.Remove(fridge.Family); break; }
+        }
+        var roles = new Queue<string>(new[] { "counter", "ksink", "counter", "oven", "counter", "counter" });
+        foreach (var span in FreeSpans(0.6f, 0.01f, underWindows: true).Take(3))
         {
             float a = span.From;
             while (roles.Count > 0)
