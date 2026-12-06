@@ -311,7 +311,7 @@ static class InteriorTest
                 ("city hall lobby with offices", "city hall", RoomTypes.Reception, "marble"),
                 ("a bank", "bank", RoomTypes.Reception, "marble"),
                 ("police station", "police station", RoomTypes.Reception, "tile"),
-                ("open space office", "office", RoomTypes.Reception, "wood"),
+                ("open space office", "office", RoomTypes.Office, "carpet"),
                 ("convenience store", "convenience store", RoomTypes.Shop, "tile"),
                 ("jewelry store", "jewelry store", RoomTypes.Shop, "marble"),
                 ("hotel lobby", "hotel", RoomTypes.Reception, "marble"),
@@ -326,6 +326,31 @@ static class InteriorTest
             Check("look: what the prompt says wins over the place's look", said.Style.For(RoomTypes.Reception, 1).Contains("green"));
             var hall = InteriorLayout.Build(PromptParser.Parse("city hall"), null, 1);
             Check("look: a city hall's lobby is a big high hall", hall.Rooms[0].Type == RoomTypes.Reception && (hall.Rooms[0].Max - hall.Rooms[0].Min) is var sz && sz.X * sz.Y > 60 && hall.Rooms[0].Plan.Height >= 4f, $"{(hall.Rooms[0].Max - hall.Rooms[0].Min)} h {hall.Rooms[0].Plan.Height}");
+        }
+        // ---- each kind of place furnished as itself: desks in rows in an open space, a till on the counter of every shop
+        {
+            var kpath = "/mnt/user-data/uploads/MoloMax/ia_shots/interior_props.json";
+            if (File.Exists(kpath))
+            {
+                var kcat = PropCatalogue.FromJson(File.ReadAllText(kpath));
+                var bk = RoleBook.Build(kcat);
+                List<PropPlacement> Run(string pr)
+                {
+                    var b = PromptParser.Parse(pr);
+                    var lay = InteriorLayout.Build(b, null, 1);
+                    return InteriorFurnisher.Furnish(lay, kcat, new InteriorFurnisher.Options { Seed = 1, Book = bk, Luxury = b.Style.Luxury, Look = b.Style.Look }, new List<string>()).Where(x => x.Room == lay.Rooms[0].Plan.Name).ToList();
+                }
+                string R2(PropPlacement x) => RoleBook.RoleOf(x.Archetype, bk.ByRole.Values.SelectMany(v => v).FirstOrDefault(q => q.Name == x.Archetype)?.Size ?? Vector3.Zero);
+                var os = Run("open space office");
+                Check("open space: desks in rows, each with its chair", os.Count(x => R2(x) == "desk") >= 4 && os.Count(x => R2(x) is "ochair" or "dchair") >= 4, string.Join(",", os.Select(x => x.Archetype)));
+                foreach (var pr in new[] { "convenience store", "jewelry store", "clothing store" })
+                {
+                    var sh = Run(pr);
+                    Check($"{pr}: a till on a counter", sh.Any(x => R2(x) == "till"), string.Join(",", sh.Select(x => x.Archetype)));
+                }
+                Check("jewelry store: glass cases", Run("jewelry store").Count(x => R2(x) == "showcase") >= 3);
+                Check("lobby: a reception desk facing the street door", Run("city hall").Any(x => R2(x) == "recdesk"));
+            }
         }
         // ---- occluders over an interior taken out: a box over it and a model's triangles over it go, the rest stays
         {

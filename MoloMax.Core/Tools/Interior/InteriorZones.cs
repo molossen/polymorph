@@ -30,7 +30,7 @@ public sealed class RoleBook
         new("tv", X(@"^(?!.*(bracket|studio|scr_|screen|cctv|stand|table|cab)).*(tv_?flat|television|_tv(_|\d|$)|flat_?tv)"), s => L(s) is > 0.7f and < 2.2f && W(s) < 0.45f && s.Z is > 0.4f and < 1.4f),
         new("dtable", X(@"din.*table|dining|table_?din|table(_|\d|$)"), s => s.Z is > 0.65f and < 0.85f && L(s) is > 1.1f and < 2.8f && W(s) > 0.7f),
         new("dchair", X(@"din.*chair|dinechair|dining_?chair|chair(_|\d|$)"), s => s.Z is > 0.75f and < 1.15f && L(s) is > 0.38f and < 0.7f),
-        new("desk", X(@"desk"), s => s.Z is > 0.65f and < 0.85f && L(s) is > 0.9f and < 2.4f),
+        new("desk", X(@"^(?!.*(lamp|chair|draw|tidy|decal|detail|sign)).*desk"), s => s.Z is > 0.65f and < 1.45f && L(s) is > 0.9f and < 3.1f && W(s) < 1.3f),
         new("ochair", X(@"offchair|off_?chair|office.*chair|chair_?off|deskchair|desk_?chair|swivel"), s => L(s) is > 0.45f and < 0.9f && s.Z > 0.75f),
         new("floorlamp", X(@"lampstand|floor_?lamp|lamp_?floor|standlamp|stand_?lamp|lamp_?stand"), s => s.Z > 1.1f && L(s) < 0.9f),
         new("tablelamp", X(@"lamptable|table_?lamp|lamp_?table|lit_lamp|desk_?lamp"), s => s.Z is > 0.2f and < 0.85f && L(s) < 0.6f),
@@ -38,7 +38,7 @@ public sealed class RoleBook
         new("plant", X(@"plant|palm|planter|tree_?pot|fern|ficus"), s => s.Z is > 0.6f and < 2.4f && L(s) < 1.2f),
         new("sideboard", X(@"sideboard|side_?board|credenza|buffet|cabinet|commode"), s => s.Z is > 0.5f and < 1.2f && L(s) is > 0.8f and < 2.6f && W(s) < 0.65f),
         new("bookshelf", X(@"bookcase|book_?shelf|shelf_?book|shelving|shelves"), s => s.Z > 1.3f && L(s) is > 0.6f and < 2.6f && W(s) < 0.6f),
-        new("fridge", X(@"fridge|refrig"), s => s.Z > 1.4f && L(s) < 1.3f),
+        new("fridge", X(@"^(?!.*(door|shelf|magnet|_lod)).*(fridge|refrig)"), s => s.Z > 1.4f && L(s) < 1.3f),
         new("oven", X(@"oven|cooker|stove|hob"), s => s.Z is > 0.6f and < 1.1f && L(s) < 1.3f),
         new("counter", X(@"counter|kit_?unit|kitchen_?unit|worktop|kitch_?cab|cupboard|kitchen"), s => s.Z is > 0.75f and < 1.05f && L(s) is > 0.5f and < 3.2f && W(s) < 0.8f),
         new("ksink", X(@"sink"), s => s.Z is > 0.7f and < 1.1f && L(s) is > 0.5f and < 2.2f),
@@ -286,7 +286,7 @@ public sealed class RoomComposer
         var g = Foot(s, pos, yaw);
         if (!hung && !FreeRect(g.Min, g.Max)) return null;
         float top = z + s.Size.Z;
-        if (!hung && BlocksWindow(w, along - half, along + half, top)) return null;
+        if (!hung && gap < 0.5f && BlocksWindow(w, along - half, along + half, top)) return null; // well off the wall, it does not hide the window
         if (hung && wallUse.Any(u => u.Wall == w && along + half > u.From && along - half < u.To && (u.Top > z || u.Top <= 0))) return null;
         wallUse.Add((w, along - half, along + half, top));
         return Commit(s, pos, yaw, z, hung, surface: surface);
@@ -308,12 +308,13 @@ public sealed class RoomComposer
     }
 
     /// <summary>Free wall stretches (no door, window, furniture) of at least <paramref name="need"/> metres, longest first.</summary>
-    List<(int Wall, float From, float To)> FreeSpans(float need, float maxTop = 0.01f)
+    List<(int Wall, float From, float To)> FreeSpans(float need, float maxTop = 0.01f, bool underWindows = false)
     {
         var res = new List<(int, float, float)>();
         for (int w = 0; w < 4; w++)
         {
-            var cuts = wallUse.Where(u => u.Wall == w && (u.Top > maxTop || u.Top <= 0)).OrderBy(u => u.From).ToList();
+            // a window is kept clear (its top is minus its sill), unless what goes there stands off the wall below it
+            var cuts = wallUse.Where(u => u.Wall == w && (u.Top > maxTop || (u.Top <= 0 && !(underWindows && u.Top < 0)))).OrderBy(u => u.From).ToList();
             float s = 0.05f;
             foreach (var u in cuts) { if (u.From - s >= need) res.Add((w, s, u.From)); s = MathF.Max(s, u.To); }
             if (Len(w) - 0.05f - s >= need) res.Add((w, s, Len(w) - 0.05f));
@@ -618,7 +619,9 @@ public sealed class RoomComposer
         if (CounterFacingDoor(counter, "till") == null && counter != null)
         {
             Families.Remove(counter.Family);
-            var c2 = P("desk") ?? P("sideboard", q => q.Size.Z is > 0.75f and < 1.1f && q.Name != counter.Name);
+            // a shorter one: the longest that fits the free walls
+            float room = FreeSpans(1f, underWindows: true).Select(sp => sp.To - sp.From).DefaultIfEmpty(0).Max() - 0.4f;
+            var c2 = P("desk", q => MathF.Max(q.Size.X, q.Size.Y) < room) ?? P("sideboard", q => q.Size.Z is > 0.75f and < 1.1f && q.Name != counter.Name && MathF.Max(q.Size.X, q.Size.Y) < room);
             if (c2 != null) CounterFacingDoor(c2, "till");
         }
         // shelves along the walls
@@ -638,9 +641,24 @@ public sealed class RoomComposer
         if (jeweller) { var sc = P("showcase"); if (sc != null) { float l = MathF.Max(sc.Size.X, sc.Size.Y); foreach (var sp in FreeSpans(l + 0.2f).Take(2)) for (float a = sp.From + l / 2 + 0.1f; a + l / 2 < sp.To; a += l + 0.3f) OnWall(sc, sp.Wall, a, 0.05f); } }
     }
 
-    /// <summary>Pieces standing free in rows, the free spots nearest the middle first, an aisle of <paramref name="aisle"/> between rows.</summary>
-    void MiddleRows(PropStat item, (Vector2 At, Vector2 Inward, float Width) door, float aisle, int max)
+    /// <summary>An open-plan office: desks in rows facing the same way, each with its chair, filing along a wall.</summary>
+    public void OpenSpace()
     {
+        var desk = P("desk");
+        if (desk == null) { Office(); return; }
+        var door = Room.Doors.Count > 0 ? Room.Doors[0] : default;
+        var ch = P("ochair") ?? P("dchair");
+        float dd = MathF.Min(desk.Size.X, desk.Size.Y);
+        foreach (var (c, dir) in MiddleRows(desk, door, 1.5f, 12))
+            if (ch != null) At(ch, c - dir * (dd / 2 + 0.4f), dir);
+        var fil = P("filing") ?? P("bookshelf");
+        if (fil != null) foreach (var sp in FreeSpans(1f).Take(2)) OnWall(fil, sp.Wall, (sp.From + sp.To) / 2, 0.02f);
+    }
+
+    /// <summary>Pieces standing free in rows, the free spots nearest the middle first, an aisle of <paramref name="aisle"/> between rows.</summary>
+    List<(Vector2 At, Vector2 Dir)> MiddleRows(PropStat item, (Vector2 At, Vector2 Inward, float Width) door, float aisle, int max)
+    {
+        var res = new List<(Vector2, Vector2)>();
         float l = MathF.Max(item.Size.X, item.Size.Y), d = MathF.Min(item.Size.X, item.Size.Y);
         var size = mx - mn; bool rowsX = size.X >= size.Y;
         var mid = (mn + mx) / 2;
@@ -653,10 +671,13 @@ public sealed class RoomComposer
             if (door.Width > 0 && Vector2.Distance(c, door.At) < 2.0f) continue; // the way in stays clear
             // keep the rows apart: an aisle between two side by side, a gap between two in a row
             if (done.Any(o => { var dd = c - o; float along = MathF.Abs(rowsX ? dd.X : dd.Y), across = MathF.Abs(rowsX ? dd.Y : dd.X); return across < d + aisle && along < l + 0.6f; })) continue;
-            if (At(item, c, rowsX ? Vector2.UnitY : Vector2.UnitX, longAcross: true) == null) continue;
-            done.Add(c);
+            var dir = rowsX ? Vector2.UnitY : Vector2.UnitX;
+            var pp = At(item, c, dir, longAcross: false);
+            if (pp == null) continue;
+            done.Add(c); res.Add((c, dir));
             if (done.Count >= max) break;
         }
+        return res;
     }
 
     /// <summary>A counter on the wall the entrance looks at (else the longest free one), 0.9 m off it for the staff, its till on it.</summary>
@@ -666,7 +687,7 @@ public sealed class RoomComposer
         var door = Room.Doors.Count > 0 ? Room.Doors[0] : default;
         float l = MathF.Max(counter.Size.X, counter.Size.Y);
         int facing = door.Width > 0 ? Array.FindIndex(Inward, v => Vector2.Dot(v, door.Inward) < -0.9f) : -1;
-        foreach (var sp in FreeSpans(l + 0.4f).OrderBy(sp => sp.Wall == facing ? 0 : 1))
+        foreach (var sp in FreeSpans(l + 0.4f, underWindows: true).OrderBy(sp => sp.Wall == facing ? 0 : 1))
         {
             var c = OnWall(counter, sp.Wall, (sp.From + sp.To) / 2, 0.9f, surface: true);
             if (c == null) continue;
@@ -902,6 +923,7 @@ public sealed class RoomComposer
             case RoomTypes.Bathroom: Bathroom(true); break;
             case RoomTypes.Toilet: Bathroom(false); break;
             case RoomTypes.Reception when (mx - mn).X * (mx - mn).Y > 28: Lobby(); break;
+            case RoomTypes.Office when (mx - mn).X * (mx - mn).Y > 24: OpenSpace(); Walls(2); Corners("plant", 2); Curtains(); break;
             case RoomTypes.Office or RoomTypes.Reception: Office(); Walls(2); Curtains(); break;
             case RoomTypes.Meeting: Dining(mn + new Vector2(0.2f), mx - new Vector2(0.2f)); Walls(2); Corners("plant", 1); Curtains(); break;
             case RoomTypes.Bar: Bar(false); Walls(2); break;

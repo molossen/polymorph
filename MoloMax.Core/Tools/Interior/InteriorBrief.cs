@@ -286,8 +286,17 @@ public static class PromptParser
             int i = 0, n = g.Count();
             foreach (var type in g) b.Rooms.Add(new RoomRequest { Type = type, Name = n > 1 ? $"{type}_{++i}" : type, Asked = counts.ContainsKey(type) });
         }
+        // an open-plan office: the open space is the main room, the street door opens on it
+        bool openPlan = Has(t, "open space") || Has(t, "open-space") || Has(t, "open plan") || Has(t, "open-plan") || Has(t, "openspace") || Has(t, "plateau");
+        if (openPlan)
+        {
+            var o = b.Rooms.FirstOrDefault(r => r.Type == RoomTypes.Office);
+            if (o == null) b.Rooms.Insert(0, o = new RoomRequest { Type = RoomTypes.Office });
+            o.Name = "open_space"; o.Asked = true;
+            b.Rooms.RemoveAll(r => r.Type == RoomTypes.Reception);
+        }
         // the main room first (it gets the entrance)
-        string main = look != null ? look.MainRoom : b.Kind switch { "shop" => RoomTypes.Shop, "nightclub" => RoomTypes.Club, "restaurant" => RoomTypes.Dining, "office" => RoomTypes.Reception, "gym" => RoomTypes.Gym, "garage" => RoomTypes.Garage, _ => RoomTypes.Living };
+        string main = openPlan ? RoomTypes.Office : look != null ? look.MainRoom : b.Kind switch { "shop" => RoomTypes.Shop, "nightclub" => RoomTypes.Club, "restaurant" => RoomTypes.Dining, "office" => RoomTypes.Reception, "gym" => RoomTypes.Gym, "garage" => RoomTypes.Garage, _ => RoomTypes.Living };
         b.Rooms = b.Rooms.OrderBy(r => r.Type == main ? 0 : 1)
             .ThenBy(r => r.Type is RoomTypes.Toilet or RoomTypes.Bathroom or RoomTypes.Storage or RoomTypes.Closet or RoomTypes.Laundry ? 1 : 0)
             .ThenByDescending(r => r.EffectiveArea).ToList();
@@ -329,7 +338,8 @@ public static class PromptParser
         if (lux) scale *= 1.15f;
         foreach (var r in b.Rooms) r.Area = RoomTypes.DefaultArea(r.Type) * scale;
         // a public place's main room is its hall: a city hall's lobby is not a flat's entrance
-        if (look != null && b.Rooms.Count > 0 && b.Rooms[0].Type == look.MainRoom)
+        if (openPlan) b.Rooms[0].Area = scale * 70;
+        else if (look != null && b.Rooms.Count > 0 && b.Rooms[0].Type == look.MainRoom)
             b.Rooms[0].Area = scale * (look.Name switch { "city hall" => 90, "bank" => 70, "hotel" => 75, "police station" => 45, "clinic" => 35, "office" => 30, "convenience store" => 55, "jewelry store" => 45, _ => b.Rooms[0].Area / scale });
         foreach (Match m in Regex.Matches(t, @"(\d{2,4})\s*(m2|m²|sqm|square met)")) { float total = float.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture); float k = total / b.TotalArea; foreach (var r in b.Rooms) r.Area *= k; }
         return b;
