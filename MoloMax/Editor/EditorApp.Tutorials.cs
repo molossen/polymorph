@@ -239,6 +239,7 @@ public sealed partial class EditorApp
         T("GAME UVTEST: a cube whose texture slides (timeline UV keys), exported as a FiveM resource", GameUvTest);
         T("TUTO 99 trailer preview", TutTrailerPreview);
         T("TUTO 31 what is new in 2.1", TutNew210);
+        T("TUTO 40 overview: everything Polymorph does", TutOverview);
         T("TUTO W1 workflow: a model in the game", TutW1ModelInGame);
         T("TUTO W2 workflow: edit the game's map", TutW2EditTheMap);
         T("TUTO 98 lot finder", TutLotTest);
