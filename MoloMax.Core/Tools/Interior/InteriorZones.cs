@@ -559,20 +559,28 @@ public sealed class RoomComposer
     /// <summary>Fridge, counters, sink and oven in a run along the longest free wall, the hood over the oven.</summary>
     public void Kitchen()
     {
-        var span = FreeSpans(2.0f).FirstOrDefault();
-        if (span.To - span.From < 2f) return;
-        float a = span.From;
-        foreach (var role in new[] { "fridge", "counter", "ksink", "counter", "oven", "counter" })
+        // the kitchen run along the longest free walls: what does not fit on one goes on the next (an L in a small kitchen)
+        var spans = FreeSpans(0.8f).OrderByDescending(x => x.To - x.From).Take(3).ToList();
+        if (spans.Count == 0) return;
+        var roles = new Queue<string>(new[] { "fridge", "counter", "ksink", "counter", "oven", "counter" });
+        foreach (var span in spans)
         {
-            var s = P(role) ?? (role == "counter" ? book.Pick("counter", rng, lux) : null);
-            if (s == null) continue;
-            float l = MathF.Max(s.Size.X, s.Size.Y);
-            if (a + l > span.To) break;
-            var p = OnWall(s, span.Wall, a + l / 2, 0.02f, surface: role == "counter", longAcross: role is "counter" or "ksink" ? false : null);
-            if (p == null) continue;
-            a += l + 0.01f;
-            if (role == "oven") { var hood = P("hood"); if (hood != null) OnWall(hood, span.Wall, a - l / 2, 0.02f, z: 1.55f, hung: true); }
-            Families.Remove(s.Family); // several counters
+            float a = span.From;
+            while (roles.Count > 0)
+            {
+                var role = roles.Peek();
+                var s = P(role) ?? (role == "counter" ? book.Pick("counter", rng, lux) : null);
+                if (s == null) { roles.Dequeue(); continue; }
+                float l = MathF.Max(s.Size.X, s.Size.Y);
+                if (a + l > span.To) break; // the rest on the next wall
+                roles.Dequeue();
+                var p = OnWall(s, span.Wall, a + l / 2, 0.02f, surface: role == "counter", longAcross: role is "counter" or "ksink" ? false : null);
+                if (p == null) continue;
+                a += l + 0.01f;
+                if (role == "oven") { var hood = P("hood"); if (hood != null) OnWall(hood, span.Wall, a - l / 2, 0.02f, z: 1.55f, hung: true); }
+                Families.Remove(s.Family); // several counters
+            }
+            if (roles.Count == 0) break;
         }
         // a small table with chairs when there is room
         if (Area > 14) Dining(mn + new Vector2(0.9f), mx - new Vector2(0.9f));
