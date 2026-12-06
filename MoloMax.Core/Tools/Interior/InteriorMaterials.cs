@@ -71,7 +71,7 @@ public static class InteriorMaterials
     }
 
     /// <summary>Textures made for one place or one object (a sci-fi base, an arena, a prop, a logo): never a room finish.</summary>
-    static readonly string[] Themed = { "prop_", "p_h_", "painting", "picture", "photo", "scifi", "arena", "art", "mech", "sign", "logo", "poster", "graffiti", "xmas", "neon", "ufo", "alien", "sticker", "flag", "map_", "_text", "screen", "bunker", "facility", "iaa", "heist", "casino", "nightclub", "yacht", "sub_", "hangar", "stripe", "number", "arrow", "blood" };
+    static readonly string[] Themed = { "prop_", "p_h_", "painting", "picture", "photo", "scifi", "arena", "art", "mech", "sign", "logo", "poster", "graffiti", "xmas", "neon", "ufo", "alien", "sticker", "flag", "map_", "_text", "screen", "bunker", "facility", "iaa", "heist", "casino", "nightclub", "yacht", "sub_", "hangar", "stripe", "number", "arrow", "blood", "sew_", "sewer", "osb", "plywood", "crate", "pallet", "rotten", "derelict", "graff" };
 
     static readonly string[] DirtyWords = { "dirt", "dirty", "grime", "old", "worn", "damage", "stain", "rust", "broken", "trash", "crack", "peel" };
 

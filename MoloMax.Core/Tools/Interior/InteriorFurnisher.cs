@@ -412,12 +412,15 @@ public static class InteriorFurnisher
     }
 
     static readonly System.Text.RegularExpressions.Regex Junk = R(@"telescope|wellie|meat|paproll|swag|counterfeit|weapon|gun|drug|coke|meth|weed|cash|_fig|statue|rub_|rubbish|trash|litter|skid|sleepbag|matress|mattress|cardboard|boxpile|box_pile|crate|pallet|cherenkov|oilbot|oil_|spray|bin_bag|binbag|debris|junk|broken|dirty|old_|tyre|tire|bucket|mop|paint_can|jerry|gascan");
+    static readonly System.Text.RegularExpressions.Regex Gaming = R(@"casino_slot|slot_0|slotmachine|roulette|blackjack|poker|_arcade|arcade_|pole_dance|stripper|_dj_|dj_deck|vw_prop_vw_(?!.*(bin|chair))");
     static readonly System.Text.RegularExpressions.Regex NotFurniture = R(@"door|gate|window|frame|_col$|lod|proxy");
 
     /// <summary>Rubbish and boxes in a squat, never in a clean place; doors are not furniture.</summary>
     static bool Suits(PropStat s, Options opt)
     {
         if (NotFurniture.IsMatch(s.Name)) return false;
+        // gaming and party pieces belong to their own places (a casino, a club, an arcade): asked for by name, never added
+        if (Gaming.IsMatch(s.Name)) return false;
         bool junk = Junk.IsMatch(s.Name);
         return !junk || opt.Luxury < 0.35f;
     }

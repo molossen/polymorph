@@ -52,15 +52,15 @@ public sealed class RoleBook
         new("decor", X(@"candle|vase|book_?stack|bowl|sculpt|trinket|ornament|statue|fig|flower|dec_"), s => L(s) is > 0.08f and < 0.6f && s.Z is > 0.05f and < 0.7f),
         new("ceiling", X(@"light_?ceiling|ceiling_?light|ceil_?lamp|ceilinglamp|ceiling_?lamp|pendant|chandelier|lightpendant"), s => L(s) is > 0.2f and < 0.9f && s.Z < 0.9f),
         new("stool", X(@"stool"), s => L(s) < 0.6f && s.Z is > 0.4f and < 1.1f),
-        new("barcounter", X(@"bar_?counter|barcounter|bar_?top|bar(_|\d|$)"), s => s.Z is > 0.9f and < 1.3f && L(s) > 1.2f),
+        new("barcounter", X(@"^(?!.*(fridge|stool|chair|light|sign)).*(bar_?counter|barcounter|bar_?top|bar(_|\d|$))"), s => s.Z is > 0.9f and < 1.3f && L(s) > 1.2f),
         new("speaker", X(@"speaker"), s => s.Z is > 0.5f and < 2.2f && L(s) < 1.2f),
         new("booth", X(@"booth|banquette|seat_?bench"), s => L(s) is > 1.2f and < 4f && s.Z is > 0.6f and < 1.5f),
         new("filing", X(@"filing|file_?cab"), s => s.Z is > 0.5f and < 1.6f && L(s) < 1.1f),
         new("curtain", X(@"curtain|drape"), s => W(s) < 0.35f && L(s) is > 0.3f and < 2.6f && s.Z is > 1.4f and < 3.3f),
         new("sidetable", X(@"side_?table|sidetable|tab_?side|end_?table|tablesml|table_?sml|small_?table"), s => s.Z is > 0.35f and < 0.75f && L(s) is > 0.3f and < 0.9f),
         new("washer", X(@"washing|washer|dryer|mlaundry"), s => s.Z is > 0.7f and < 1.1f && L(s) < 0.9f),
-        new("recdesk", X(@"reception|recep_?desk|front_?desk|pay_counter|bank_?counter|desk_?rec|info_?desk"), s => s.Z is > 0.8f and < 1.35f && L(s) is > 1.2f and < 5f),
-        new("bench", X(@"^(?!.*(work|press|weight|gym|tool)).*(bench|waiting|seat_?row|row_?seat|airport_?seat|chairs_?row)"), s => L(s) is > 1.2f and < 3.4f && s.Z is > 0.4f and < 1.2f),
+        new("recdesk", X(@"^(?!.*(decal|detail|sign|proxy|elevator|light|lamp|chair|plant|shad|edge|mirr|screen|dam)).*(reception_?desk|receptiondesk|frontdesk|front_?desk|pay_counter|bank_?counter|bankcounter|desk_?rec|info_?desk)"), s => s.Z is > 0.8f and < 1.35f && L(s) is > 1.2f and < 5f),
+        new("bench", X(@"^(?!.*(work|press|weight|gym|tool|muscle|park|lights)).*(bench|waiting|seat_?row|row_?seat|airport_?seat|chairs_?row)"), s => L(s) is > 1.2f and < 3.4f && s.Z is > 0.4f and < 1.2f),
         new("rail", X(@"clothes_?rail|clothesrail|clothes_?rack|garment_?rail"), s => L(s) is > 0.7f and < 2.6f && s.Z is > 1.0f and < 2.3f),
         new("till", X(@"^(?!.*(dam|still|truck)).*(till_0|_till$|shop_till|cashreg|cash_?reg)"), s => L(s) < 0.7f && s.Z < 0.6f),
         new("shopcounter", X(@"pay_counter|shop_?counter|new_j_counter|counter_0\d_glass|ff_counter|_counter_0"), s => s.Z is > 0.8f and < 1.3f && L(s) is > 0.9f and < 3.6f),
@@ -829,7 +829,7 @@ public sealed class RoomComposer
             case RoomTypes.Toilet: Bathroom(false); break;
             case RoomTypes.Reception when (mx - mn).X * (mx - mn).Y > 28: Lobby(); break;
             case RoomTypes.Office or RoomTypes.Reception: Office(); Walls(2); Curtains(); break;
-            case RoomTypes.Meeting: Dining(mn + new Vector2(0.5f), mx - new Vector2(0.5f)); Walls(2); Corners("plant", 1); Curtains(); break;
+            case RoomTypes.Meeting: Dining(mn + new Vector2(0.2f), mx - new Vector2(0.2f)); Walls(2); Corners("plant", 1); Curtains(); break;
             case RoomTypes.Bar: Bar(false); Walls(2); break;
             case RoomTypes.Club or RoomTypes.Vip: Bar(type == RoomTypes.Club); break;
             case RoomTypes.Shop: Shop(); Corners("plant", 1); break;
