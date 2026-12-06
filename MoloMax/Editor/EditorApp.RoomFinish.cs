@@ -78,7 +78,7 @@ public sealed partial class EditorApp
     /// <summary>Game skirting textures sit on the board: image height across the profile, worn edge at the floor.</summary>
     TrimSettings Fit(TrimSettings t)
     {
-        if (trimTex is { } p) { t.UvFit = true; t.UvRotate = p.Rotate; t.UvTile = p.Rotate ? 1.2f : 0.8f; }
+        if (trimTex is { } p) { t.UvFit = true; t.UvRotate = p.Rotate; t.UvTile = Math.Clamp(t.Height * 4f, 0.35f, 1.2f); } // the game boards are about four times as long as tall: no stretch
         return t;
     }
     static readonly string[] SkirtingStyleNames = { "Varied", "Rounded", "Square", "Modern thin", "Chamfered", "Classic ogee", "Stepped", "Tall cove" };

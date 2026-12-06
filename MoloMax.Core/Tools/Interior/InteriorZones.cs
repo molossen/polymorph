@@ -892,25 +892,43 @@ public sealed class RoomComposer
         }
     }
 
-    /// <summary>A curtain each side of every window of the room (floor length when the ceiling allows).</summary>
+    /// <summary>
+    /// A curtain each side of every window: hung from just above the window's head, long enough to cover the glass,
+    /// never in front of furniture, never on a high slot window, never two on the same spot.
+    /// </summary>
     public void Curtains()
     {
-        var cur = book.Pick("curtain", rng, lux, x => x.Size.Z < Room.Plan.Height - 0.15f);
-        if (cur == null) return;
+        var done = new List<Vector2>();
         foreach (var win in Room.Windows)
         {
+            if (win.Sill > 1.15f || win.Top - win.Sill < 0.7f) continue; // a slot under the ceiling takes no curtain
+            float winH = win.Top - win.Sill; float top = win.Top + 0.12f;
+            if (top > Room.Plan.Height - 0.03f) top = Room.Plan.Height - 0.03f;
+            // long enough to cover the glass, short enough to clear the floor
+            var cur = book.Pick("curtain", rng, lux, x => x.Size.Z >= winH + 0.1f && x.Size.Z <= top - 0.01f);
+            if (cur == null) continue;
             int w = WallOf(win.At); float a = Along(w, win.At);
             float cl = MathF.Max(cur.Size.X, cur.Size.Y);
             if (Len(w) < cl * 2 + 0.1f) continue; // a wall too short for two curtains
+            float yaw = YawFacing(cur, Inward[w], false);
+            var f = Foot(cur, Vector2.Zero, yaw);
+            float depth = w % 2 == 0 ? f.Max.Y - f.Min.Y : f.Max.X - f.Min.X;
+            var pair = new List<PropPlacement>();
             foreach (var side in new[] { -1, 1 })
             {
-                float along = a + side * (win.Width / 2 + cl * 0.3f);
-                float yaw = YawFacing(cur, Inward[w], false);
-                var f = Foot(cur, Vector2.Zero, yaw);
-                float depth = w % 2 == 0 ? f.Max.Y - f.Min.Y : f.Max.X - f.Min.X;
-                var pos = WallPoint(w, Math.Clamp(along, cl / 2, Len(w) - cl / 2)) + Inward[w] * (0.05f + depth / 2) - (f.Min + f.Max) / 2;
-                Placed.Add(new PropPlacement(cur.Name, new Vector3(pos, Room.Plan.FloorZ - cur.Min[2] + 0.02f), yaw, Room.Plan.Name, Hung: true));
+                float along = Math.Clamp(a + side * (win.Width / 2 + cl * 0.3f), cl / 2, Len(w) - cl / 2);
+                var centre = WallPoint(w, along) + Inward[w] * (0.05f + depth / 2);
+                if (done.Any(d => Vector2.Distance(d, centre) < cl * 0.8f)) continue;
+                var half = (f.Max - f.Min) / 2;
+                // furniture standing there (a TV, a wardrobe): the curtain would hang through it
+                var ca = centre - half; var cb = centre + half;
+                if (Busy.Any(z => ca.X < z.Item2.X - 0.02f && cb.X > z.Item1.X + 0.02f && ca.Y < z.Item2.Y - 0.02f && cb.Y > z.Item1.Y + 0.02f)) continue;
+                done.Add(centre);
+                var pos = centre - (f.Min + f.Max) / 2;
+                pair.Add(new PropPlacement(cur.Name, new Vector3(pos, Room.Plan.FloorZ + top - cur.Max[2]), yaw, Room.Plan.Name, Hung: true));
             }
+            if (pair.Count == 2) Placed.AddRange(pair); // one curtain alone looks forgotten
+            else foreach (var _ in pair) done.RemoveAt(done.Count - 1);
         }
     }
 

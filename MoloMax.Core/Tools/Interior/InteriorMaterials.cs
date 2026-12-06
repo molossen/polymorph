@@ -71,7 +71,9 @@ public static class InteriorMaterials
     }
 
     /// <summary>Textures made for one place or one object (a sci-fi base, an arena, a prop, a logo): never a room finish.</summary>
-    static readonly string[] Themed = { "prop_", "p_h_", "painting", "picture", "photo", "scifi", "arena", "art", "mech", "sign", "logo", "poster", "graffiti", "xmas", "neon", "ufo", "alien", "sticker", "flag", "map_", "_text", "screen", "bunker", "facility", "iaa", "heist", "casino", "nightclub", "yacht", "sub_", "hangar", "stripe", "number", "arrow", "blood", "sew_", "sewer", "osb", "plywood", "crate", "pallet", "rotten", "derelict", "graff", "rug", "zigzag", "chevron" };
+    static readonly string[] Themed = { "prop_", "p_h_", "painting", "picture", "photo", "scifi", "arena", "art", "mech", "sign", "logo", "poster", "graffiti", "xmas", "neon", "ufo", "alien", "sticker", "flag", "map_", "_text", "screen", "bunker", "facility", "iaa", "heist", "casino", "nightclub", "yacht", "sub_", "hangar", "stripe", "number", "arrow", "blood", "sew_", "sewer", "osb", "plywood", "crate", "pallet", "rotten", "derelict", "graff", "rug", "zigzag", "chevron",
+        // pictures of things, not finishes: trees and plants, windows and glass, murals, painted views and lights
+        "tree", "fiber", "foliage", "plant", "palm", "birch", "hedge", "bush", "leaf", "leaves", "grass", "wasteland", "window", "windw", "glass", "blind", "frame", "skylight", "mural", "outside", "view", "backdrop", "_sky", "sky_", "shadowglow", "glow", "emissive", "vehicle", "fakeleather", "chiller", "planter", "plantpot", "decal", "overlay", "ovly", "dirtmap", "grime_" };
 
     static readonly string[] DirtyWords = { "dirt", "dirty", "grime", "old", "worn", "damage", "stain", "rust", "broken", "trash", "crack", "peel" };
 
@@ -86,7 +88,7 @@ public static class InteriorMaterials
         foreach (var m in all)
         {
             if (m == null || m.IsDecal || string.IsNullOrEmpty(m.Diffuse)) continue;
-            if (m.Shader != null && (m.Shader.Contains("emissive") || m.Shader.Contains("glass") || m.Shader.Contains("alpha") || m.Shader.Contains("cloth") || m.Shader.Contains("water"))) continue;
+            if (m.Shader != null && (m.Shader.Contains("emissive") || m.Shader.Contains("glass") || m.Shader.Contains("alpha") || m.Shader.Contains("cloth") || m.Shader.Contains("water") || m.Shader.Contains("trees") || m.Shader.Contains("decal") || m.Shader.Contains("cutout"))) continue;
             float use = slot switch { Floor => m.Floor, Wall => m.Wall, _ => m.Ceiling };
             float total = m.Floor + m.Wall + m.Ceiling + m.Other;
             float share = total > 0 ? use / total : 0;

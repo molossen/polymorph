@@ -42,8 +42,7 @@ public static class InteriorTrim
     {
         if (asked > 0) return asked;
         if (colour is { } c && IsWoodColour(c)) return dirt > 0.6f ? 7 : 6;
-        if (dirt < 0.05f) return 2;
-        if (dirt < 0.3f) return new Random(seed).NextDouble() < 0.5 ? 2 : 3;
+        if (dirt < 0.35f) return 2; // a clean place has clean paint: stains only where the place is worn
         if (dirt < 0.7f) return 3;
         return new Random(seed).NextDouble() < 0.5 ? 4 : 5;
     }
