@@ -60,6 +60,8 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 
 **Fixes for map work, and Molo One Click.**
 
+- **Interior AI in a game building**, in MAP (the selected building) and in MODEL (searched in the game, shown with its textures where it stands). The building is read: the way its walls run, its ground floor, the floor inside its facade (its real outline), its doors and windows (door and glass textures, holes in the walls, the map's door models). Tick the entrance and the windows, or click a face of the building to add one; set the ground floor by hand when it stands on a slope. The rooms are built square to the building, behind its entrance.
+- **Ready for the game**: the export opens the entrance (the door's faces taken out of a copy of the building's model, the game's collision across the doorway cut round it, lintels kept), takes the game's occluders over the interior out of their maps, and writes the MLO with its collision and lights. The copies keep the game's names: FiveM streams them in place of the originals.
 - **Fly speed in MODEL mode** goes up to 600 m/s with the mouse wheel, like in MAP (it stopped at 80 m/s).
 - **Interior AI** (GTA menu, or search "Interior AI"): write what the place is ("luxury apartment, dark green walls,
   marble floors, three bedrooms, warm gold lighting", "nightclub with a dance floor, a bar and a vip room", in English or
