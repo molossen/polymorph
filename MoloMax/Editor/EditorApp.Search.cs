@@ -136,6 +136,7 @@ public sealed partial class EditorApp
             new("Open a stream folder in MAP (ymap, ytyp, ydr... like CodeWalker)", "MAP", OpenStreamFolderDialog),
             new("MLO Room Builder (draw the floor plan)", "GTA", OpenRoomBuilder),
             new("Interior AI: describe a place, get a furnished MLO", "GTA", OpenInteriorAi),
+            new("Modular interiors: vanilla props library, entity sets, room templates", "GTA", OpenModular),
             new("Send to my FiveM server (export + restart)", "GTA", SendToServer),
             new("Install the FiveM bridge resource", "GTA", InstallBridge),
             new("Add GTA light (point)", "GTA", () => AddLight(MoloMax.Core.Scenes.GtaLightKind.Point)),

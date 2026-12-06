@@ -188,6 +188,7 @@ public sealed partial class EditorApp : IDisposable
             DrawOpenBrowser();
             DrawAssetBrowser();
             AssetDropOnView();
+            DrawModular();
             DrawUvEditor();
             DrawRoomBuilder();
             PumpSend();

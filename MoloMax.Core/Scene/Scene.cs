@@ -255,6 +255,8 @@ public sealed class SceneObject
     public Vector3 Scale = Vector3.One;
     public Vector3 WireColour = new(0.34f, 0.88f, 0.78f);
     public bool Hidden, Frozen;
+    /// <summary>Hidden only to preview an entity-set combination (Modular interiors): still exported.</summary>
+    public bool HiddenBySet;
     /// <summary>Outliner folder (3ds Max layer style). Empty = the default folder.</summary>
     public string Folder = "";
     /// <summary>Parent object id (-1 = none), like 3ds Max / GIMS: the meshes of a model and its collision sit under it.</summary>

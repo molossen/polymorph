@@ -125,8 +125,8 @@ public static class GtaExporter
         {
             progress?.Invoke("Rooms and portals");
             scene.SyncInstances();
-            var objs = scene.Objects.Where(o => (!o.Hidden || o.Gta.LodLevel > 0) && o.Gta.Role != GtaRole.Ignore && (o.Mesh.Faces.Count > 0 || o.GtaType is GtaObjectType.Model or GtaObjectType.Light or GtaObjectType.CollisionGroup)).ToList();
-            int hiddenCount = scene.Objects.Count(o => o.Hidden && o.Gta.LodLevel == 0);
+            var objs = scene.Objects.Where(o => (!o.Hidden || o.HiddenBySet || o.Gta.LodLevel > 0) && o.Gta.Role != GtaRole.Ignore && (o.Mesh.Faces.Count > 0 || o.GtaType is GtaObjectType.Model or GtaObjectType.Light or GtaObjectType.CollisionGroup)).ToList();
+            int hiddenCount = scene.Objects.Count(o => o.Hidden && !o.HiddenBySet && o.Gta.LodLevel == 0);
             if (hiddenCount > 0) rep.Info.Add($"{hiddenCount} hidden object(s) skipped.");
             if (objs.Count(o => o.GtaType is not (GtaObjectType.Portal or GtaObjectType.Model or GtaObjectType.Light or GtaObjectType.CollisionGroup)) == 0) { rep.Errors.Add("Nothing to export: the scene has no visible geometry."); return rep; }
             var layout = MloLayout.Build(scene, st);

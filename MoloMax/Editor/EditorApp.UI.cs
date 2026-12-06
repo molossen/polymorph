@@ -159,6 +159,7 @@ public sealed partial class EditorApp
             if (ImGui.MenuItem("Import MLO (.ytyp)...")) ImportMloDialog();
             if (ImGui.MenuItem("MLO Room Builder (floor plan)...")) OpenRoomBuilder();
             if (ImGui.MenuItem("Interior AI (prompt to furnished MLO)...")) OpenInteriorAi();
+            if (ImGui.MenuItem("Modular interiors (vanilla props, entity sets)...")) OpenModular();
             ImGui.Separator();
             if (ImGui.MenuItem("Export models (.ydr / .yft)...")) OpenModelExport();
             if (ImGui.MenuItem("Export FiveM resource...")) OpenHub(1);
