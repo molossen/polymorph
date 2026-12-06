@@ -117,8 +117,22 @@ public static class EntranceCut
         {
             if (g.Polygons == null) continue;
             var hits = new List<(Cw.BoundPolygonTriangle P, byte Mat, List<Vector3[]> Pieces)>();
+            var boxes = new List<Cw.BoundPolygon>();
             foreach (var poly in g.Polygons)
             {
+                // a box across the doorway at walking height (a door panel, a shop front): it goes; lintels above stay
+                if (poly is Cw.BoundPolygonBox bx && bx.VertexIndices is { Length: > 0 } bvi)
+                {
+                    var loc = bvi.Select(i => doors.Select(d => d.Local(N(g.GetVertexPos(i)))).ToArray()).ToArray();
+                    for (int di = 0; di < doors.Count; di++)
+                    {
+                        var d = doors[di];
+                        float x0 = loc.Min(q => q[di].X), x1 = loc.Max(q => q[di].X), y0 = loc.Min(q => q[di].Y), y1 = loc.Max(q => q[di].Y), z0 = loc.Min(q => q[di].Z), z1 = loc.Max(q => q[di].Z);
+                        if (x1 < -d.Width / 2 || x0 > d.Width / 2 || y1 < -d.Depth || y0 > d.Depth || z0 > 1.2f || z1 < 0.8f) continue;
+                        boxes.Add(bx); break;
+                    }
+                    continue;
+                }
                 if (poly is not Cw.BoundPolygonTriangle t) continue;
                 var a = N(g.GetVertexPos(t.vertIndex1)); var b = N(g.GetVertexPos(t.vertIndex2)); var c = N(g.GetVertexPos(t.vertIndex3));
                 foreach (var d in doors)
@@ -131,7 +145,8 @@ public static class EntranceCut
                     break;
                 }
             }
-            if (hits.Count == 0) continue;
+            if (hits.Count == 0 && boxes.Count == 0) continue;
+            foreach (var bx in boxes) g.DeletePolygon(bx);
             foreach (var h in hits) g.DeletePolygon(h.P);
             foreach (var h in hits)
                 foreach (var piece in h.Pieces)
@@ -142,7 +157,7 @@ public static class EntranceCut
                     p.edgeIndex1 = p.edgeIndex2 = p.edgeIndex3 = 0xFFFF;
                     if (g.PolygonMaterialIndices != null && p.Index < g.PolygonMaterialIndices.Length) g.PolygonMaterialIndices[p.Index] = h.Mat;
                 }
-            cut += hits.Count;
+            cut += hits.Count + boxes.Count;
             if (g is Cw.BoundBVH bvh) bvh.BuildBVH();
         }
         return cut;

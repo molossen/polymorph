@@ -171,8 +171,16 @@ public sealed partial class EditorApp
     }
 
     /// <summary>MODEL: a model of the game, where the map places it (or at the origin when it is not placed).</summary>
+    /// <summary>The version of a model the game shows: a later update (hei_...) replaces the first one in its map.</summary>
+    GameAsset LatestVersion(GameAsset a)
+    {
+        if (game == null || a.Name.StartsWith("hei_", StringComparison.OrdinalIgnoreCase)) return a;
+        return game.FindModel(MapDocument.Hash("hei_" + a.Name)) ?? a;
+    }
+
     void PickBuildingModel(GameAsset a)
     {
+        a = LatestVersion(a);
         var g = game;
         iaBldTask = System.Threading.Tasks.Task.Run(() =>
         {

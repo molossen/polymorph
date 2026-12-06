@@ -253,7 +253,7 @@ public sealed partial class EditorApp
             var entOp = bld.Entrance >= 0 && bld.Entrance < an.Openings.Count ? an.Openings[bld.Entrance] : null;
             if (iaOpenEntrance && entOp != null && entOp.Source != "gap in the wall")
             {
-                Scene.Gta.EntranceCut = new DoorBox(entOp.At, entOp.Inward, MathF.Min(entOp.Width, 3f), MathF.Min(entOp.Top, 3.2f)).ToArray();
+                Scene.Gta.EntranceCut = new DoorBox(entOp.At, entOp.Inward, MathF.Min(entOp.Width, 8f), MathF.Min(entOp.Top, 3.5f)).ToArray();
                 Scene.Gta.EntranceModel = bld.Name; var m = bld.World;
                 Scene.Gta.EntranceModelWorld = new[] { m.M11, m.M12, m.M13, m.M14, m.M21, m.M22, m.M23, m.M24, m.M31, m.M32, m.M33, m.M34, m.M41, m.M42, m.M43, m.M44 };
             }
@@ -463,6 +463,7 @@ public sealed partial class EditorApp
         if (game == null) return "game files not open";
         var a = game.Search(name, true, true, false).FirstOrDefault(x => x.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
         if (a == null) return "no game model " + name;
+        a = LatestVersion(a);
         if (MapMode) return "MODEL mode only (MAP: select it and use InteriorAiUseSelectedBuilding)";
         PickBuildingModel(a); return "reading " + a.Name;
     }

@@ -288,8 +288,8 @@ public sealed class BuildingAnalysis
         var all = MaxRect(ok, W, H, null);
         var r = must != null ? MaxRect(ok, W, H, must) : null;
         static long Area((int x0, int y0, int x1, int y1)? q) => q is { } v ? (long)(v.x1 - v.x0 + 1) * (v.y1 - v.y0 + 1) : 0;
-        // the rooms behind the door unless that leaves a small part of the building: then the largest part, the door joined to it
-        EntranceInRect = r != null && Area(r) >= Area(all) * 0.45f;
+        // the rooms behind the door (the street must come in through it) unless that leaves less than a small shop: then the largest part
+        EntranceInRect = r != null && (Area(r) >= Area(all) * 0.45f || Area(r) * Cell * Cell >= 24);
         if (!EntranceInRect) r = all;
         if (r is not { } rr) return;
         RectMin = GridMin + new Vector2(rr.x0, rr.y0) * Cell;
