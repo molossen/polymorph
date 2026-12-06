@@ -27,8 +27,8 @@ public static class InteriorTrim
     {
         Array.Empty<(string, bool)>(), Array.Empty<(string, bool)>(),
         new[] { ("xj_vdlcex1_skirtingwhite01", false), ("dlc_h3_ak_skirting_01_ab", false) },
-        new[] { ("mh_v_skirting_d", false), ("ss_v_skirting2", false), ("gz_v_mo_skirting", false) },
-        new[] { ("mh_v_lest_doorframe_d", true), ("ss_v_skirting2", false) },
+        new[] { ("ss_v_skirting2", false), ("mh_v_skirting_d", false), ("gz_v_mo_skirting", false) },
+        new[] { ("mh_v_lest_doorframe_d", true) },
         new[] { ("jd_dlc_h3_arcade_derelict_office_skirting_d", false), ("mh_v_lest_doorframe_d", true) },
         new[] { ("xj_vdlcex1_skirtingwood_off01", false), ("gz_dlc_sm_skirtingwood", false) },
         new[] { ("mh_v_jan_doorframe_d", false), ("gz_dlc_sm_skirtingwood", false) },

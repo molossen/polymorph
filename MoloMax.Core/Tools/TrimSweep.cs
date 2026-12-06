@@ -184,7 +184,9 @@ public static class TrimSweep
                         float u = dist[k] + Vector3.Dot(res.Verts[ring[node, pi]] - pts[k], segD[k]);
                         if (s.UvFit)
                         {
-                            float across = 1f - pv[pi] / MathF.Max(1e-5f, pv[mpts - 1]), along = u / MathF.Max(0.05f, s.UvTile);
+                            // from the first visible point (the strip on the floor / against the opening is not drawn): the image's worn
+                            // bottom edge lands on the visible bottom of the board
+                            float p0 = mpts > 2 ? pv[1] : 0, across = 1f - Math.Clamp((pv[pi] - p0) / MathF.Max(1e-5f, pv[mpts - 1] - p0), 0, 1), along = u / MathF.Max(0.05f, s.UvTile);
                             return s.UvRotate ? new Vector2(across, along) : new Vector2(along, across);
                         }
                         return new Vector2(pv[pi] / s.UvScale, u / s.UvScale);
