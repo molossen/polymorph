@@ -40,7 +40,6 @@ public static class FurnitureSets
         ("apa_int_mp_stilts_a", "apa_mp_stilts_a_kitchen_dtl", 2, "hillside house, warm"),
         ("v_michael", "v_44_kitche_units", 1, "Rockford Hills house"),
         ("v_studio_lo", "v_16_low_ktn_mesh_units", 1, "studio apartment"),
-        ("v_franklins", "v_57_kitchstuff", 0, "South Los Santos house"),
     };
 
     static readonly Regex Skip = new("blend|_art|detail|decal|ovrly|overlay|proxy|reflect|shadow|dirt|cable|firegls|_plant|deca$|_deta$|_dtl|mesh_unit", RegexOptions.IgnoreCase | RegexOptions.Compiled);

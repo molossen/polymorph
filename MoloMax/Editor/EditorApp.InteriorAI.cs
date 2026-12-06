@@ -335,7 +335,8 @@ public sealed partial class EditorApp
                 float bySide = kfp.Y >= k.Depth + 0.9f ? k.Width + 0.4f : float.MaxValue, byEnd = kfp.Y >= k.Width + 0.4f ? k.Depth + 1.0f : float.MaxValue;
                 float need = MathF.Max(3.2f, MathF.Min(bySide, byEnd));
                 if (need > kfp.X * 0.5f) continue;
-                best = need; break;
+                // a metre more when the house has it: room to slide the kitchen clear of a back door
+                best = MathF.Min(need + 1.0f, kfp.X * 0.5f); break;
             }
             if (kreq != null && best > 0) { endKitchen = kreq; endL = best; down.Rooms.Remove(kreq); }
         }

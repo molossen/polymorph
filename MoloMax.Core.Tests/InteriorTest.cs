@@ -542,6 +542,18 @@ static class InteriorTest
                 Check("narrow house: stair across the row at its start, a door below and above", g3.Stair != null && g3.Stair.UX == 0 && up3.StairX == g3.StairX && l3.Count == 2 && l3.Any(l => l.Min(v => s3.Verts[v].Z) > 3.1f) && b3b.Warnings.Count == 0,
                     $"{string.Join(", ", g3.Rooms.Select(r => $"{r.Plan.Name}@{r.Plan.FloorZ} {r.Min}..{r.Max}"))}; {string.Join(" | ", b3b.Warnings)} {string.Join(" ", up3.Notes)}");
             }
+            // a game kitchen against a wall of a kitchen room, clear of its door
+            {
+                var ks = new FurnitureSet { Name = "t", Width = 3.8f, Depth = 4.1f, Height = 2.8f };
+                ks.Items.Add(new KitchenPiece("a", new Vector3(1, 1, 0), 0, new Vector3(-0.5f), new Vector3(0.5f)));
+                var kr = new LaidRoom { Request = new RoomRequest { Type = RoomTypes.Kitchen }, Plan = new PlanRoom { Name = "kitchen", X0 = 0, Y0 = 0, X1 = 6.2f, Y1 = 4.2f, Height = 2.85f } };
+                kr.Doors.Add((new Vector2(0.8f, 4.2f), -Vector2.UnitY, 0.95f));
+                float kg = 0.11f; var kmn = kr.Min + new Vector2(kg); var kmx = kr.Max - new Vector2(kg);
+                var kb = new List<(Vector2 Min, Vector2 Max)>();
+                foreach (var (at, inward, w) in kr.Doors) { var along = new Vector2(-inward.Y, inward.X); var qa = at - along * (w / 2 + 0.25f); var qb = at + along * (w / 2 + 0.25f) + inward * 1.15f; kb.Add((Vector2.Min(qa, qb), Vector2.Max(qa, qb))); }
+                var kp = FurnitureSets.Place(ks, kr, kmn, kmx, kb);
+                Check("game kitchen: placed on the wall away from the door", kp != null && kp[0].Position.X > 2, kp == null ? "null" : string.Join(" ", kp.Select(q => q.Position)));
+            }
             // a window of the facade with a reveal is lined out to it
             var plan2 = new RoomPlanData { Rooms = { new PlanRoom { Name = "r", X0 = 0, Y0 = 0, X1 = 4, Y1 = 4, Height = 3 } }, Openings = { new PlanOpening { X = 2, Y = 0, Width = 1.2f, Height = 1.3f, Sill = 0.9f, Reveal = 0.5f } } };
             var b2 = RoomPlanBuilder.Build(plan2);
