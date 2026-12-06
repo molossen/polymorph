@@ -25,6 +25,10 @@
 **The 3D editor made for GTA V and FiveM.** Model a prop, build an MLO interior or edit the game's map, then export a
 FiveM resource ready to `ensure`, in one free program.
 
+[![What Polymorph does](docs/img/overview.jpg)](docs/media/polymorph_overview.mp4)
+*What you can do with Polymorph, 1 min 40 s: the map, characters, modelling, sculpt, paint, MLO, Interior AI,
+modular interiors, the forges, GTA lights ([video](docs/media/polymorph_overview.mp4))*
+
 | | |
 |---|---|
 | ![MAP mode](docs/img/map.jpg) **The whole map** drawn like the game, every model clickable and editable | ![MLO Room Builder](docs/img/mlo.jpg) **MLO interiors** from a floor plan: closed rooms, portals, doors |
