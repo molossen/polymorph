@@ -319,6 +319,26 @@ public sealed partial class EditorApp
             var p0 = Tp(a, mir) + an0.RectMin; var p1 = Tp(b, mir) + an0.RectMin;
             return an0.CoverOf(level, Vector2.Min(p0, p1), Vector2.Max(p0, p1));
         }
+        // a home in a building: its kitchen one of the game's own, in a room across the whole depth at the far end, as long
+        // as the kitchen that suits the place needs
+        RoomRequest endKitchen = null; float endL = 0;
+        if (an0 != null && footprint is { } kfp && game != null && (brief.Style.Look ?? "") is "house" or "mansion" or "apartment" or "penthouse" or "")
+        {
+            iaKitchens ??= KitchenSets(game);
+            var kreq = down.Rooms.Skip(1).FirstOrDefault(r => r.Type == RoomTypes.Kitchen);
+            float lux = brief.Style.Luxury, dirt = iaCond?.Dirt ?? 0;
+            int want = dirt > 0.6f ? 0 : lux >= 0.6f ? 2 : 1;
+            float best = 0;
+            foreach (var k in iaKitchens.Where(k => dirt > 0.6f || k.Tier > 0).OrderBy(k => Math.Abs(k.Tier - want)))
+            {
+                // along a side wall (the room as long as the kitchen is wide) or along the end wall (as long as it is deep)
+                float bySide = kfp.Y >= k.Depth + 0.9f ? k.Width + 0.4f : float.MaxValue, byEnd = kfp.Y >= k.Width + 0.4f ? k.Depth + 1.0f : float.MaxValue;
+                float need = MathF.Max(3.2f, MathF.Min(bySide, byEnd));
+                if (need > kfp.X * 0.5f) continue;
+                best = need; break;
+            }
+            if (kreq != null && best > 0) { endKitchen = kreq; endL = best; down.Rooms.Remove(kreq); }
+        }
         // the wings beside the rooms (an L-shaped house): one room each on the floors that stand over them
         var annexReqs = new Dictionary<int, RoomRequest>();
         RoomRequest TakeAnnexRoom(InteriorBrief from, bool upstairs)
@@ -350,8 +370,9 @@ public sealed partial class EditorApp
                 float X = 0;
                 while (X + 0.2f <= footprint.Value.X + 0.01f && PlanCover(1, new Vector2(X, 0), new Vector2(X + 0.2f, footprint.Value.Y), mir) >= 0.9f) X += 0.2f;
                 if (X > footprint.Value.X - 0.2f) X = footprint.Value.X;
-                if (!atStart && X < footprint.Value.X - 0.01f) { stairWhy += $" [{tag}: the floor above stops at {X:0.0} m]"; continue; }
-                var gs = new FloorSpec { Rise = storey, StairHeight = storey + h, StairAtStart = atStart, StairRow = row, MaxMainW = atStart ? X - FloorSpec.StairWidth : null };
+                if (!atStart && X < footprint.Value.X - endL - 0.01f) { stairWhy += $" [{tag}: the floor above stops at {X:0.0} m]"; continue; }
+                if (endKitchen != null) X = MathF.Min(X, footprint.Value.X - endL);
+                var gs = new FloorSpec { Rise = storey, StairHeight = storey + h, StairAtStart = atStart, StairRow = row, MaxMainW = atStart ? X - FloorSpec.StairWidth : null, EndRoom = endKitchen, EndLength = endL };
                 var g = InteriorLayout.BuildFitted(d, footprint, seed, true, gs);
                 if (g.Stair == null) { stairWhy += $" [{tag}: no slot]"; continue; }
                 var sr = g.Rooms.First(r => r.Type == RoomTypes.Stairs);
@@ -367,7 +388,7 @@ public sealed partial class EditorApp
                 if (dropped.Count > 0)
                 {
                     var d2 = Copy(d); d2.Rooms.AddRange(dropped);
-                    var g2 = InteriorLayout.BuildFitted(d2, footprint, seed, true, new FloorSpec { Rise = storey, StairHeight = storey + h, StairAtStart = atStart, StairRow = row, MainW = g.MainW, Single = g.Single });
+                    var g2 = InteriorLayout.BuildFitted(d2, footprint, seed, true, new FloorSpec { Rise = storey, StairHeight = storey + h, StairAtStart = atStart, StairRow = row, MainW = g.MainW, Single = g.Single, EndRoom = endKitchen, EndLength = endL });
                     if (g2.Stair != null && MathF.Abs(g2.StairX - g.StairX) < 0.01f && g2.Single == g.Single && g2.StairRow == g.StairRow) { g = g2; d = d2; u.Notes.RemoveAll(n => dropped.Any(r => n.StartsWith(r.Name))); foreach (var r in dropped) u.Notes.Add($"{r.Name} downstairs: no room for it up there"); }
                 }
                 MergeFloor(g, ul);
@@ -385,7 +406,7 @@ public sealed partial class EditorApp
             else foreach (var n in up.Notes) if (!brief.Notes.Contains(n)) brief.Notes.Add(n + " (upstairs)");
         }
         else if (an0 != null && an0.HasAnnex) annexReqs[0] = TakeAnnexRoom(down, false);
-        lay ??= InteriorLayout.BuildFitted(down, footprint, seed, keepAxis: footprint != null);
+        lay ??= InteriorLayout.BuildFitted(down, footprint, seed, keepAxis: footprint != null, endKitchen != null ? new FloorSpec { EndRoom = endKitchen, EndLength = endL } : null);
         bool floorsUsed = lay.Stair != null;
         if (!ReferenceEquals(down, brief)) foreach (var n in down.Notes) if (!brief.Notes.Contains(n)) brief.Notes.Add(n);
         var facadeDoors = new List<DoorBox>(); var facadeWindows = new List<DoorBox>();
@@ -533,6 +554,13 @@ public sealed partial class EditorApp
         FinishSkirting = iaSkirtingOn; FinishFrames = iaFramesOn; FinishJoinDoors = true; FinishCornice = brief.Style.Luxury > 0.6f;
         FinishFloorDirt = iaCond.FloorDirt; FinishCeilingDirt = iaCond.CeilingDirt; FinishCornerWear = iaCond.Wear;
         FinishDirtWidth = iaCond.DirtWidth; FinishAo = iaCond.Ao; toolWearDamage = iaCond.WearDamage;
+        // the stair's treads in wood (a light floorboard of the game), its body in the walls' finish
+        StairTreadMaterial = -1;
+        if (lay.Plan.Stairs.Count > 0 && library != null)
+        {
+            var wood = InteriorMaterials.Pick(library.Materials, 0, "wood", null, iaCond?.Dirt ?? 0, new Random(seed * 31 + 5), MeanColour);
+            if (wood != null) StairTreadMaterial = LibraryMaterial(wood).Id;
+        }
         Do("Interior AI: " + Short(prompt), () => Scene.RemoveObjects(o => o.Folder == InteriorFolder));
         BuildPlan(false);
         // each room its own materials

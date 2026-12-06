@@ -42,12 +42,30 @@ public static class InteriorFurnisher
     }
 
     /// <summary>The game kitchens to try in a room, the best suited first (luxury: the apartments'; a squalid place: the trailer's).</summary>
-    static IEnumerable<FurnitureSet> KitchensFor(Options opt, LaidRoom room, Random rng)
+    static IEnumerable<FurnitureSet> KitchensFor(Options opt, InteriorLayoutResult lay, LaidRoom room, Random rng)
     {
         if (opt.Kitchens == null) return Enumerable.Empty<FurnitureSet>();
         int want = opt.Dirt > 0.6f ? 0 : opt.Luxury >= 0.6f ? 2 : 1;
-        return opt.Kitchens.Where(k => k.Height <= room.Plan.Height + 0.02f && (opt.Dirt > 0.6f || k.Tier > 0))
+        float head = Headroom(lay, room);
+        return opt.Kitchens.Where(k => k.Height <= head && (opt.Dirt > 0.6f || k.Tier > 0))
                            .OrderBy(k => Math.Abs(k.Tier - want)).ThenBy(_ => rng.Next());
+    }
+
+    /// <summary>
+    /// How high a piece may rise from a room's floor: its ceiling, or above it up to the floor of a room over it (what
+    /// stands above the ceiling is hidden by it: a kitchen's tall wall panels in a lower room). Nothing above: 1.6 m over
+    /// the ceiling (the roof space of a building).
+    /// </summary>
+    public static float Headroom(InteriorLayoutResult lay, LaidRoom room)
+    {
+        float head = room.Plan.Height + 1.6f;
+        foreach (var o in lay.Rooms)
+        {
+            if (o == room || o.Plan.FloorZ <= room.Plan.FloorZ + 0.5f) continue;
+            if (o.Min.X < room.Max.X - 0.05f && o.Max.X > room.Min.X + 0.05f && o.Min.Y < room.Max.Y - 0.05f && o.Max.Y > room.Min.Y + 0.05f)
+                head = MathF.Min(head, o.Plan.FloorZ - room.Plan.FloorZ - 0.05f);
+        }
+        return MathF.Max(room.Plan.Height, head);
     }
 
     // ---- doors in their frames. The room builder lines an inner doorway with boards 18 mm thick (the casing sits on them);
@@ -280,7 +298,7 @@ public static class InteriorFurnisher
             if (type == RoomTypes.Kitchen && opt.Kitchens != null)
             {
                 List<PropPlacement> kit = null; FurnitureSet chosen = null;
-                foreach (var k in KitchensFor(opt, room, rng)) { kit = FurnitureSets.Place(k, room, mn, mx, busy); if (kit != null) { chosen = k; break; } }
+                foreach (var k in KitchensFor(opt, layout, room, rng)) { kit = FurnitureSets.Place(k, room, mn, mx, busy); if (kit != null) { chosen = k; break; } }
                 if (kit != null)
                 {
                     res.AddRange(kit);

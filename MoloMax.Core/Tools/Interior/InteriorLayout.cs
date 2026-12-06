@@ -36,6 +36,10 @@ public sealed class FloorSpec
     /// <summary>The main room no wider than this (the stair after it must stand under the floor above).</summary>
     public float? MaxMainW;
     public bool? Single;
+    /// <summary>A room across the whole depth at the far end, this long (a big kitchen): the rest is laid out before it.</summary>
+    public RoomRequest EndRoom;
+    public float EndLength;
+    public FloorSpec Clone() => (FloorSpec)MemberwiseClone();
     public const float StairWidth = 2.4f, StairDoor = 0.7f, StairDoorOffset = 0.38f;
 }
 
@@ -66,6 +70,24 @@ public static class InteriorLayout
     /// </summary>
     public static InteriorLayoutResult BuildFitted(InteriorBrief brief, Vector2? footprint, int seed = 1, bool keepAxis = false, FloorSpec floor = null)
     {
+        // a room across the whole depth at the far end (a big kitchen): the rest is laid out before it
+        if (floor?.EndRoom is { } er && floor.EndLength > 2 && footprint is { } efp && efp.X - floor.EndLength > 6)
+        {
+            var spec = floor.Clone(); spec.EndRoom = null;
+            var lay0 = BuildFitted(brief, new Vector2(efp.X - floor.EndLength, efp.Y), seed, keepAxis, spec);
+            float x0 = efp.X - floor.EndLength, d = efp.Y, hh = lay0.Plan.Rooms.Count > 0 ? lay0.Plan.Rooms[0].Height : 3f;
+            var p = new PlanRoom { Name = Safe(er.Name), X0 = x0, Y0 = 0, X1 = efp.X, Y1 = d, Height = hh, FloorZ = floor.FloorZ };
+            var laid = new LaidRoom { Request = er, Plan = p };
+            var hall = lay0.Rooms.FirstOrDefault(r => r.Type == RoomTypes.Hall && MathF.Abs(r.Max.X - x0) < 0.05f);
+            var from = hall ?? lay0.Rooms[0];
+            var at = new Vector2(x0, hall != null ? (hall.Min.Y + hall.Max.Y) / 2 : d / 2);
+            float dw = MathF.Min(DoorWidth, (hall != null ? hall.Max.Y - hall.Min.Y : d) - 0.45f);
+            lay0.Plan.Rooms.Add(p); lay0.Rooms.Add(laid);
+            lay0.Plan.Openings.Add(new PlanOpening { X = at.X, Y = at.Y, Width = dw, Height = MathF.Min(DoorHeight, hh - 0.3f), FloorZ = floor.FloorZ });
+            from.Doors.Add((at, -Vector2.UnitX, dw)); laid.Doors.Add((at, Vector2.UnitX, dw));
+            lay0.Width = efp.X;
+            return lay0;
+        }
         var lay = Build(brief, footprint, seed, keepAxis, floor);
         if (footprint == null) return lay;
         while (brief.Rooms.Count > 1 && lay.Rooms.Any(r => r.Type != RoomTypes.Hall && MathF.Min(r.Max.X - r.Min.X, r.Max.Y - r.Min.Y) < MinWidthFor(r.Type) - 0.05f))

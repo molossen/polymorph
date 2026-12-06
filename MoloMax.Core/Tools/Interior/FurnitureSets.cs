@@ -36,8 +36,11 @@ public static class FurnitureSets
         ("apa_v_mp_h_07", "apa_mpa7__dining_kitchen", 2, "executive apartment, regal"),
         ("int_mp_apt_h_01", "v_16_main_kitchen", 2, "high-end apartment"),
         ("hei_dlc_apart_high2_new", "hei_int_high2_kitchen", 2, "high-end apartment, heists"),
+        ("apa_int_mp_stilts_b", "apa_mp_stilts_b_kitchen_dtl", 2, "hillside house"),
+        ("apa_int_mp_stilts_a", "apa_mp_stilts_a_kitchen_dtl", 2, "hillside house, warm"),
         ("v_michael", "v_44_kitche_units", 1, "Rockford Hills house"),
-        ("v_trailer", "v_26_kitchen", 0, "trailer"),
+        ("v_studio_lo", "v_16_low_ktn_mesh_units", 1, "studio apartment"),
+        ("v_franklins", "v_57_kitchstuff", 0, "South Los Santos house"),
     };
 
     static readonly Regex Skip = new("blend|_art|detail|decal|ovrly|overlay|proxy|reflect|shadow|dirt|cable|firegls|_plant|deca$|_deta$|_dtl|mesh_unit", RegexOptions.IgnoreCase | RegexOptions.Compiled);
