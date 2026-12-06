@@ -311,6 +311,8 @@ public sealed partial class EditorApp
                 room.Windows.Add((at, inward, 1.2f, sill, top));
             }
         }
+        // arches on the shared rooms' doorways (before the doors: an arched doorway gets none)
+        InteriorTrim.ShapeOpenings(lay, _ => false, brief.Style.Look ?? "", brief.Style.Luxury, seed);
         // one door for the interior, its doorways cut to its leaf so it sits in its frame
         iaDoor = null;
         if (iaDoors)
@@ -319,9 +321,8 @@ public sealed partial class EditorApp
             iaDoor = InteriorFurnisher.ChooseDoor(iaCatalogue, seed);
             iaDoorFor = iaDoor != null ? InteriorFurnisher.FitOpenings(lay, iaDoor, InteriorFurnisher.NarrowDoor(iaCatalogue)) : null;
         }
-        // varied trim: arches on the open doorways, skirting and casings from the look of the place
+        // varied trim: skirting and casings from the look of the place
         var look = brief.Style.Look ?? "";
-        InteriorTrim.ShapeOpenings(lay, op => iaDoorFor != null && iaDoorFor.TryGetValue(op, out var dd) && dd != null, look, brief.Style.Luxury, seed);
         (FinishSkirtingStyle, FinishFrameStyle) = InteriorTrim.Styles(look, brief.Style.Luxury, seed);
         FinishSkirtingHeight = brief.Style.Luxury > 0.7f ? 0.12f : 0.10f;
         lay.Plan.Heading = headingDeg;

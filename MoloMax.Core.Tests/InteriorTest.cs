@@ -420,6 +420,12 @@ static class InteriorTest
             var doored = InteriorLayout.Build(b, null, 5);
             InteriorTrim.ShapeOpenings(doored, _ => true, "mansion", 0.95f, 5);
             Check("trim: a doorway with a door stays straight", doored.Plan.Openings.All(o => o.Shape == MoloMax.Core.Modifiers.OpeningShape.Rectangle));
+            bool privDoor = lay.Plan.Openings.Where(o => o.Shape != MoloMax.Core.Modifiers.OpeningShape.Rectangle).All(o => !lay.Rooms.Any(r => r.Type is RoomTypes.Bedroom or RoomTypes.Bathroom && r.Doors.Any(d => Vector2.Distance(d.At, new Vector2(o.X, o.Y)) < 0.3f)));
+            Check("trim: bedrooms and bathrooms keep a straight doorway", privDoor);
+            var furn = InteriorFurnisher.Furnish(lay, cat, new InteriorFurnisher.Options { Seed = 5, Luxury = 0.95f });
+            bool noDoorInArch = lay.Plan.Openings.Where(o => o.Shape != MoloMax.Core.Modifiers.OpeningShape.Rectangle).All(o => !furn.Any(p => p.Door && Vector2.Distance(new Vector2(p.Position.X, p.Position.Y), new Vector2(o.X, o.Y)) < 0.8f));
+            Check("trim: no door leaf in an arch", noDoorInArch);
+            Check("trim: round arches spring above 1.7 m", lay.Plan.Openings.Where(o => o.Shape == MoloMax.Core.Modifiers.OpeningShape.Arch).All(o => o.Height - o.Width / 2 >= 1.69f));
         }
 
         Console.WriteLine(fails == 0 ? "ALL OK" : $"{fails} FAILED");

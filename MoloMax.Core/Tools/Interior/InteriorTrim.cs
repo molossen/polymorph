@@ -27,7 +27,7 @@ public static class InteriorTrim
     }
 
     /// <summary>
-    /// Curved heads on the inner doorways that get no door: the share and the shapes follow the look (a mansion has many
+    /// Curved heads on the open inner doorways (shared rooms; bedrooms and bathrooms keep their door): the share and the shapes follow the look (a mansion has many
     /// round arches, an office a few flat ones). The street door, windows and doorways with a leaf stay straight.
     /// Returns how many openings were shaped.
     /// </summary>
@@ -53,19 +53,29 @@ public static class InteriorTrim
             op.Shape = OpeningShape.Rectangle;
             if (op.Window || hasDoor(op) || !Inner(lay, op)) continue;
             if (op.Width < 0.8f || op.Height < 1.9f) continue;
+            var rooms = RoomsAt(lay, op);
+            // bedrooms, bathrooms, closets keep a door: arches open the shared rooms
+            if (rooms.Any(r => Private.Contains(r.Type))) continue;
             if (rng.NextDouble() >= share) continue;
             var s = mixed ? shapes[rng.Next(shapes.Length)] : main;
-            // a narrow doorway with a round head loses too much height: a flat arch instead
-            if (s == OpeningShape.Arch && op.Height - op.Width * 0.5f < 1.95f) s = OpeningShape.Segmental;
-            if (s == OpeningShape.Gothic && op.Height - op.Width * 0.866f < 1.95f) s = OpeningShape.Segmental;
-            op.Shape = s;
-            if (s == OpeningShape.Rectangle) continue;
             // a curved head stands a little higher than a door, under the ceiling
-            float ceil = lay.Rooms.Where(r => r.Doors.Any(d => Vector2.Distance(d.At, new Vector2(op.X, op.Y)) < 0.3f)).Select(r => r.Plan.Height).DefaultIfEmpty(3f).Min();
-            if (s != OpeningShape.Segmental) op.Height = MathF.Max(op.Height, MathF.Min(op.Height + 0.25f, ceil - 0.3f - op.Sill));
-            n++;
+            float ceil = rooms.Select(r => r.Plan.Height).DefaultIfEmpty(3f).Min();
+            float h = s == OpeningShape.Segmental ? op.Height : MathF.Max(op.Height, MathF.Min(op.Height + 0.3f, ceil - 0.3f - op.Sill));
+            // a head springing too low (a narrow doorway under a low ceiling): a flat arch instead
+            if (s == OpeningShape.Arch && h - op.Width * 0.5f < 1.7f) { s = OpeningShape.Segmental; h = op.Height; }
+            if (s == OpeningShape.Gothic && h - op.Width * 0.866f < 1.7f) { s = OpeningShape.Segmental; h = op.Height; }
+            op.Shape = s; op.Height = h;
+            if (s != OpeningShape.Rectangle) n++;
         }
         return n;
+    }
+
+    static readonly HashSet<string> Private = new() { RoomTypes.Bedroom, RoomTypes.Bathroom, RoomTypes.Toilet, RoomTypes.Closet, RoomTypes.Storage, RoomTypes.Laundry, RoomTypes.Fitting, RoomTypes.Vip, RoomTypes.Garage };
+
+    static List<LaidRoom> RoomsAt(InteriorLayoutResult lay, PlanOpening op)
+    {
+        var p = new Vector2(op.X, op.Y);
+        return lay.Rooms.Where(r => r.Doors.Any(d => Vector2.Distance(d.At, p) < 0.3f)).ToList();
     }
 
     /// <summary>A doorway between two rooms of the plan (not the street door).</summary>
