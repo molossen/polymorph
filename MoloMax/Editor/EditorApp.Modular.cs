@@ -283,8 +283,12 @@ public sealed partial class EditorApp
         var src = vi.Rooms[roomIndex];
         var all = vi.Entities.Where(e => e.Room == src.Name).ToList();
         var ents = all.Where(e => PropCategories.Reusable(e.Archetype, e.Size, null)).ToList();
-        // the vanilla room's floor: the lowest bottom of what stands in it
-        float floor = all.Count == 0 ? src.Min.Z : all.Min(e => e.Position.Z + e.BoxMin.Z);
+        // the vanilla room's floor: the level most of its furniture stands on (a room can span two storeys)
+        float floor = src.Min.Z;
+        var bottoms = ents.Where(e => e.Size.Z > 0.3f).GroupBy(e => MathF.Round((e.Position.Z + e.BoxMin.Z) * 10) / 10)
+            .Select(g => (Z: g.Key, W: g.Sum(e => e.Size.X * e.Size.Y))).OrderByDescending(g => g.W).ToList();
+        if (bottoms.Count > 0) floor = bottoms[0].Z;
+        else if (all.Count > 0) floor = all.Min(e => e.Position.Z + e.BoxMin.Z);
         // a piece standing on built-in furniture of that interior (a kettle on a counter melted into its shell) would
         // float in the new room: kept only on the floor, hung on a wall, or on another piece that comes along
         (Vector3 Min, Vector3 Max) Box(VanillaEntity e)
@@ -296,8 +300,8 @@ public sealed partial class EditorApp
         foreach (var e in ents.OrderBy(e => Box(e).Min.Z))
         {
             var b = Box(e);
-            bool onFloor = b.Min.Z - floor < 0.15f;
-            bool hung = (b.Max.X - b.Min.X < 0.15f || b.Max.Y - b.Min.Y < 0.15f) && b.Min.Z - floor > 0.8f;
+            bool onFloor = MathF.Abs(b.Min.Z - floor) < 0.15f;
+            bool hung = (b.Max.X - b.Min.X < 0.15f || b.Max.Y - b.Min.Y < 0.15f) && b.Min.Z - floor > 0.8f && b.Min.Z - floor < 2.6f;
             bool onKept = kept.Any(k => { var kb = Box(k); return MathF.Abs(kb.Max.Z - b.Min.Z) < 0.12f && b.Min.X < kb.Max.X && b.Max.X > kb.Min.X && b.Min.Y < kb.Max.Y && b.Max.Y > kb.Min.Y; });
             if (onFloor || hung || onKept) kept.Add(e); else dropped.Add(e.Archetype);
         }
