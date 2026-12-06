@@ -249,6 +249,15 @@ public sealed partial class EditorApp
             // the game's occluders over the rooms go at export
             Scene.Gta ??= new GtaProjectSettings();
             Scene.Gta.OccluderCut = iaCutOccluders ? OccluderCut.Make(an.RectMin, an.RectMax, an.Angle, an.GroundZ - 1f, an.GroundZ + brief.Style.CeilingHeight + 1.5f) : null;
+            // the street comes in through the building's own door (its model and collision opened there at export)
+            var entOp = bld.Entrance >= 0 && bld.Entrance < an.Openings.Count ? an.Openings[bld.Entrance] : null;
+            if (iaOpenEntrance && entOp != null && entOp.Source != "gap in the wall")
+            {
+                Scene.Gta.EntranceCut = new DoorBox(entOp.At, entOp.Inward, MathF.Min(entOp.Width, 3f), MathF.Min(entOp.Top, 3.2f)).ToArray();
+                Scene.Gta.EntranceModel = bld.Name; var m = bld.World;
+                Scene.Gta.EntranceModelWorld = new[] { m.M11, m.M12, m.M13, m.M14, m.M21, m.M22, m.M23, m.M24, m.M31, m.M32, m.M33, m.M34, m.M41, m.M42, m.M43, m.M44 };
+            }
+            else { Scene.Gta.EntranceCut = null; Scene.Gta.EntranceModel = null; Scene.Gta.EntranceModelWorld = null; }
         }
         // inside a GTA building its own facade has the windows: none cut in our walls but those picked on it
         if (footprint != null) brief.Style.Windows = 0;

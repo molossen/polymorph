@@ -87,10 +87,11 @@ public static class GtaExporter
     }
 
     /// <summary>
-    /// Set by the editor (it has the game files): the game's occluder maps with what stands over the area taken out,
-    /// as (file name, bytes, note). The area is <see cref="GtaProjectSettings.OccluderCut"/>.
+    /// Set by the editor (it has the game files): copies of game files changed for an interior in a game building, as
+    /// (file name, bytes, note): occluder maps with what stands over it taken out (<see cref="GtaProjectSettings.OccluderCut"/>),
+    /// the building's model and collision opened at its entrance (<see cref="GtaProjectSettings.EntranceCut"/>).
     /// </summary>
-    public static Func<float[], IEnumerable<(string Name, byte[] Bytes, string Note)>> GameMapPatches;
+    public static Func<GtaProjectSettings, IEnumerable<(string Name, byte[] Bytes, string Note)>> GameMapPatches;
 
     public static ExportReport Export(Scene scene, string outputFolder, Func<string, RgbaImage> imageLoader, IEnumerable<string> textureFolders = null, Action<string> progress = null)
     {
@@ -569,11 +570,11 @@ public static class GtaExporter
                 }
             }
             // game maps patched for this place (occluders over the interior taken out): same name, they replace the game's
-            if (GameMapPatches != null && st.OccluderCut is { Length: >= 10 })
+            if (GameMapPatches != null && (st.OccluderCut is { Length: >= 10 } || st.EntranceCut is { Length: >= 7 }))
             {
                 try
                 {
-                    foreach (var (name, bytes, note) in GameMapPatches(st.OccluderCut))
+                    foreach (var (name, bytes, note) in GameMapPatches(st))
                     {
                         Directory.CreateDirectory(extDir);
                         var path = Path.Combine(extDir, name);
@@ -582,7 +583,7 @@ public static class GtaExporter
                         if (!string.IsNullOrEmpty(note)) rep.Info.Add(note);
                     }
                 }
-                catch (Exception ex) { rep.Warnings.Add("Occluders over the interior not taken out: " + ex.Message); }
+                catch (Exception ex) { rep.Warnings.Add("Game files for the building (occluders, entrance) not written: " + ex.Message); }
             }
             // files written by the previous export but not by this one would still stream: remove them
             foreach (var rel in previous.Except(rep.Files))

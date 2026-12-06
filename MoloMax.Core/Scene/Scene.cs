@@ -212,7 +212,15 @@ public sealed class GtaProjectSettings
     /// (a copy of each map, same name). World corners x,y of the area (4) then its bottom and top: 10 numbers. Null: none.
     /// </summary>
     public float[] OccluderCut;
-    public GtaProjectSettings Clone() { var c = (GtaProjectSettings)MemberwiseClone(); c.OccluderCut = OccluderCut?.ToArray(); return c; }
+    /// <summary>
+    /// Interior entered through a game building's door: the doors (7 numbers each: x, y, z at the sill, inward x, y, width,
+    /// height) are opened at export in a copy of the building's model (<see cref="EntranceModel"/>, placed by
+    /// <see cref="EntranceModelWorld"/>) and of the game's collision files around them.
+    /// </summary>
+    public float[] EntranceCut;
+    public string EntranceModel;
+    public float[] EntranceModelWorld;
+    public GtaProjectSettings Clone() { var c = (GtaProjectSettings)MemberwiseClone(); c.OccluderCut = OccluderCut?.ToArray(); c.EntranceCut = EntranceCut?.ToArray(); c.EntranceModelWorld = EntranceModelWorld?.ToArray(); return c; }
 }
 
 /// <summary>How a splat capture is drawn (simple settings).</summary>

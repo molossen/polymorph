@@ -255,6 +255,20 @@ static class InteriorTest
             var flat = new[] { new Vector2(-5, 3), new Vector2(20, 3), new Vector2(20, 3) }; // a wall seen from above
             Check("occluder cut: a wall's triangle seen flat counts", MoloMax.Core.Gta.Map.OccluderCut.Overlap(poly, flat.Select(p => Vector2.Transform(p, Matrix3x2.CreateRotation(0.3f))).ToArray()));
         }
+        // ---- the entrance cut through a facade's collision: a big wall triangle loses the doorway, keeps the rest
+        {
+            var door = new MoloMax.Core.Gta.Map.DoorBox(new Vector3(10, 0, 30), new Vector2(0, 1), 1.5f, 2.4f);
+            Vector3 a = new(0, 0, 29), b = new(20, 0, 29), c = new(0, 0, 40);
+            var pieces = MoloMax.Core.Gta.Map.EntranceCut.Subtract(door, a, b, c);
+            float Area(Vector3 p, Vector3 q, Vector3 r) => Vector3.Cross(q - p, r - p).Length() / 2;
+            float left = pieces.Sum(t => Area(t[0], t[1], t[2]));
+            // the door's rectangle inside that triangle: 1.5 x (2.4 + 0.3 below the sill) minus nothing (it is all inside)
+            float expect = Area(a, b, c) - 1.5f * 2.7f;
+            bool clear = pieces.All(t => !(new[] { t[0], t[1], t[2], (t[0] + t[1] + t[2]) / 3 }).Any(p => MathF.Abs(p.X - 10) < 0.74f && p.Z > 29.71f && p.Z < 32.39f));
+            Check("entrance cut: the wall keeps all but the doorway", MathF.Abs(left - expect) < 0.05f && clear, $"{left:0.00} m² left, expected {expect:0.00}");
+            Check("entrance cut: the wall triangle is found across the door, a far one not", MoloMax.Core.Gta.Map.EntranceCut.Overlaps(door, a, b, c) && !MoloMax.Core.Gta.Map.EntranceCut.Overlaps(door, new(40, 0, 29), new(50, 0, 29), new(40, 0, 40)));
+            Check("entrance cut: the door's own quad is inside", door.Inside(new Vector3(9.4f, 0.05f, 30.1f), 0.15f) && door.Inside(new Vector3(10.6f, 0, 32.3f), 0.15f) && !door.Inside(new Vector3(12, 0, 31)));
+        }
         Console.WriteLine(fails == 0 ? "ALL OK" : $"{fails} FAILED");
         return fails == 0 ? 0 : 1;
     }

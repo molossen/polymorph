@@ -38,7 +38,7 @@ public sealed partial class EditorApp
     List<GameAsset> iaBldHits = new();
     /// <summary>0 none, 1 the next click on the building adds a door, 2 a window.</summary>
     int iaPick;
-    bool iaCutOccluders = true;
+    bool iaCutOccluders = true, iaOpenEntrance = true;
     const string BuildingFolder = "Building";
 
     // ---- scene <-> world: MAP works in the world, MODEL around its GTA origin turned by its heading
@@ -124,6 +124,8 @@ public sealed partial class EditorApp
         if (Theme.Toggle("Click a face: window", iaPick == 2, new Vector2(150, 0))) iaPick = iaPick == 2 ? 0 : 2;
         Theme.Tip("Then click on the building in the view, where the door (or window) is: it is added on that wall. Esc stops.");
         if (iaPick != 0) Ui.TextColored(new Vector4(0.4f, 0.8f, 1, 1), iaPick == 1 ? "Click on the building where the door is…" : "Click on the building where the window is…");
+        ImGui.Checkbox("Open the entrance in the building (model and collision)", ref iaOpenEntrance);
+        Theme.Tip("The building's door faces are taken out of a copy of its model, and the game's collision across the doorway is cut round it: you walk in from the street. The copies replace the game's files (same names).");
         ImGui.Checkbox("Take the game's occluders out over the interior", ref iaCutOccluders);
         Theme.Tip("Occluders are boxes and shapes that tell the game what it need not draw behind a building. Over an interior they would hide the inside: the export writes a copy of their maps without them (same name, it replaces the game's).");
     }
@@ -389,5 +391,15 @@ public sealed partial class EditorApp
         }
     }
     MapWorldIndex occIndexForExport;
+
+    /// <summary>Every game file an interior in a game building needs changed (export): occluders, the building's model and collision at the entrance.</summary>
+    IEnumerable<(string Name, byte[] Bytes, string Note)> BuildingPatches(GtaProjectSettings st)
+    {
+        if (st.OccluderCut is { Length: >= 10 }) foreach (var p in OccluderPatches(st.OccluderCut)) yield return p;
+        if (st.EntranceCut is { Length: >= 7 }) foreach (var p in EntrancePatches(st)) yield return p;
+    }
+
+    /// <summary>The building's model without its door's faces, and the game's collision files round it with the doorway cut out.</summary>
+    IEnumerable<(string Name, byte[] Bytes, string Note)> EntrancePatches(GtaProjectSettings st) => game == null ? Enumerable.Empty<(string, byte[], string)>() : EntranceCut.Patches(game, st);
     static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (Vector3 Min, Vector3 Max)> occBoundsCache = new();
 }

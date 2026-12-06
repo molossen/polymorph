@@ -236,7 +236,8 @@ public sealed partial class EditorApp
         var res = MapSafeName(Path.GetFileName(dir) + "_build");
         sc.Gta = (modelScene?.Gta ?? new GtaProjectSettings()).Clone();
         sc.Gta.ResourceName = res; sc.Gta.Heading = heading;
-        sc.Gta.OccluderCut = Scene.Gta?.OccluderCut ?? modelScene?.Gta?.OccluderCut; sc.Gta.SharedPivot = false; // models keep their own pivot: they stand where they were made
+        var bg = Scene.Gta?.OccluderCut != null || Scene.Gta?.EntranceCut != null ? Scene.Gta : modelScene?.Gta;
+        sc.Gta.OccluderCut = bg?.OccluderCut; sc.Gta.EntranceCut = bg?.EntranceCut; sc.Gta.EntranceModel = bg?.EntranceModel; sc.Gta.EntranceModelWorld = bg?.EntranceModelWorld; sc.Gta.SharedPivot = false; // models keep their own pivot: they stand where they were made
         var tmp = Path.Combine(Path.GetTempPath(), "polymorph_build_" + Guid.NewGuid().ToString("N"));
         try
         {

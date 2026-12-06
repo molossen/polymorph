@@ -400,6 +400,10 @@ public sealed class GameFiles
 
     /// <summary>A texture dictionary read straight from the archive.</summary>
     public YtdFile LoadYtd(GameAsset a) => RpfFile.GetFile<YtdFile>(a.Entry);
+    /// <summary>A model file of the game, read fresh (it can be changed and saved as a copy).</summary>
+    internal YdrFile LoadYdr(GameAsset a) => RpfFile.GetFile<YdrFile>(a.Entry);
+    /// <summary>A collision file of the game, read fresh (it can be changed and saved as a copy).</summary>
+    internal YbnFile LoadYbn(GameAsset a) => RpfFile.GetFile<YbnFile>(a.Entry);
 
     /// <summary>Every interior (MLO archetype) of the game: its name, the .ytyp it comes from and the archetypes placed in it
     /// (rooms and entity sets).</summary>

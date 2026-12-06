@@ -90,7 +90,7 @@ public sealed partial class EditorApp : IDisposable
         UpdateTitle();
         StartApi();
         // interiors in game buildings: the export takes the game's occluders over them out of their maps
-        MoloMax.Core.Gta.Export.GtaExporter.GameMapPatches = cut => OccluderPatches(cut).ToList();
+        MoloMax.Core.Gta.Export.GtaExporter.GameMapPatches = st => BuildingPatches(st).ToList();
     }
 
     /// <summary>The active object (last clicked): the one edit mode works on.</summary>
