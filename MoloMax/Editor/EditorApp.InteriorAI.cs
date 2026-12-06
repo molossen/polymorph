@@ -26,6 +26,18 @@ public sealed partial class EditorApp
     int iaSeed = 1;
     /// <summary>How kept the place is: 0 from the prompt, 1 very classy, 2 clean, 3 slightly dirty, 4 dirty.</summary>
     int iaCondition;
+    /// <summary>Trim asked for (0 = auto / from the prompt): doorway heads, how many arches, skirting, casings.</summary>
+    int iaHead, iaArchAmount, iaSkirting, iaFrame;
+    bool iaSkirtingOn = true, iaFramesOn = true;
+    /// <summary>Colours of the skirting and the casings: chosen here (custom on), else from the prompt, else off-white.</summary>
+    bool iaSkirtingCustom, iaFrameCustom;
+    Vector3 iaSkirtingColour = InteriorTrim.DefaultColour, iaFrameColour = InteriorTrim.DefaultColour;
+    public Vector3? InteriorAiSkirtingColour { get => iaSkirtingCustom ? iaSkirtingColour : null; set { iaSkirtingCustom = value != null; if (value is { } v) iaSkirtingColour = v; } }
+    public Vector3? InteriorAiFrameColour { get => iaFrameCustom ? iaFrameColour : null; set { iaFrameCustom = value != null; if (value is { } v) iaFrameColour = v; } }
+    public int InteriorAiHead { get => iaHead; set => iaHead = Math.Clamp(value, 0, InteriorTrim.HeadNames.Length - 1); }
+    public int InteriorAiArchAmount { get => iaArchAmount; set => iaArchAmount = Math.Clamp(value, 0, InteriorTrim.AmountNames.Length - 1); }
+    public int InteriorAiSkirting { get => iaSkirting; set => iaSkirting = Math.Clamp(value, 0, InteriorTrim.SkirtingNames.Length - 1); }
+    public int InteriorAiFrame { get => iaFrame; set => iaFrame = Math.Clamp(value, 0, InteriorTrim.FrameNames.Length - 1); }
     InteriorCondition iaCond = InteriorCondition.Clean;
     public int InteriorAiCondition { get => iaCondition; set => iaCondition = Math.Clamp(value, 0, InteriorCondition.Names.Length - 1); }
     bool iaProps = true, iaDoors = true, iaLights = true;
@@ -110,6 +122,15 @@ public sealed partial class EditorApp
         Theme.Tip("Another number gives another layout, other props and other materials for the same prompt.");
         ImGui.SetNextItemWidth(200); ImGui.Combo("Condition", ref iaCondition, InteriorCondition.Names, InteriorCondition.Names.Length);
         Theme.Tip("How kept the place is: very classy, clean, slightly dirty or dirty. It sets the dirt along the floor and under the ceiling, the worn corners, the soft dark corners (ambient occlusion), the shadows under the furniture, worn or clean materials, junk and the light. 'From the prompt' reads it from the words (\"dirty\", \"lived-in\", \"spotless\"...).");
+        ImGui.SetNextItemWidth(200); ImGui.Combo("Doorways", ref iaHead, InteriorTrim.HeadNames, InteriorTrim.HeadNames.Length);
+        Theme.Tip("Shape of the doorways between the shared rooms: straight with doors, round, flat or pointed arches. Auto picks from the place (many arches in a mansion, a few flat ones in an office) or from the prompt (\"arched doorways\", \"arcs surbaissés\", \"no arches\"...). Bedrooms and bathrooms keep their door unless 'Every doorway' is chosen.");
+        if (iaHead != 1) { ImGui.SetNextItemWidth(200); ImGui.Combo("Arches", ref iaArchAmount, InteriorTrim.AmountNames, InteriorTrim.AmountNames.Length); Theme.Tip("How many doorways become arches."); }
+        ImGui.SetNextItemWidth(200); ImGui.Combo("Skirting", ref iaSkirting, InteriorTrim.SkirtingNames, InteriorTrim.SkirtingNames.Length);
+        Theme.Tip("Skirting boards: one profile for the whole place, a different one in each room, or none. Auto picks from the place or the prompt (\"tall skirting\", \"plinthes fines\"...).");
+        TrimColour("Skirting colour", ref iaSkirtingCustom, ref iaSkirtingColour);
+        ImGui.SetNextItemWidth(200); ImGui.Combo("Door frames", ref iaFrame, InteriorTrim.FrameNames, InteriorTrim.FrameNames.Length);
+        Theme.Tip("Casing round the doors, arches and windows: one profile, a different one at each opening, or none. Auto picks from the place or the prompt (\"moulded door frames\", \"encadrements fins\"...).");
+        TrimColour("Frame colour", ref iaFrameCustom, ref iaFrameColour);
         ImGui.Checkbox("Game props", ref iaProps); ImGui.SameLine(); ImGui.Checkbox("Doors", ref iaDoors); ImGui.SameLine(); ImGui.Checkbox("Lights", ref iaLights);
         DrawBuildingSection();
         if (iaBld?.An == null) Ui.TextDisabled(MapMode ? "Without a building the interior is built at the 3D cursor." : "Built at the scene origin (the export puts it at the GTA origin of the scene).");
@@ -221,6 +242,17 @@ public sealed partial class EditorApp
     }
 
     /// <summary>Generates an interior from a prompt (rooms, materials, lights now; game props once they are read).</summary>
+    /// <summary>A colour for the trim: off = from the prompt ("black skirting", "plinthes en chêne") or off-white.</summary>
+    static void TrimColour(string label, ref bool custom, ref Vector3 colour)
+    {
+        ImGui.PushID(label);
+        ImGui.Checkbox("##own", ref custom); Theme.Tip("Off: the colour said in the prompt (\"black skirting\", \"plinthes en chêne\", \"walnut door frames\"...), else off-white.");
+        ImGui.SameLine();
+        if (custom) ImGui.ColorEdit3(label, ref colour, ImGuiColorEditFlags.NoInputs);
+        else { ImGui.AlignTextToFramePadding(); Ui.TextDisabled(label + ": from the prompt"); }
+        ImGui.PopID();
+    }
+
     public string InteriorAiGenerate(string prompt, int seed = 1)
     {
         if (string.IsNullOrWhiteSpace(prompt)) return iaStatus = "Write what the place is first.";
@@ -311,8 +343,11 @@ public sealed partial class EditorApp
                 room.Windows.Add((at, inward, 1.2f, sill, top));
             }
         }
-        // arches on the shared rooms' doorways (before the doors: an arched doorway gets none)
-        InteriorTrim.ShapeOpenings(lay, _ => false, brief.Style.Look ?? "", brief.Style.Luxury, seed);
+        // arches on the shared rooms' doorways (before the doors: an arched doorway gets none); what is chosen in the
+        // window wins over what the prompt says, which wins over the place's habits
+        var wish = InteriorTrim.ReadPrompt(prompt);
+        int head = iaHead != 0 ? iaHead : wish.Head, amount = iaArchAmount != 0 ? iaArchAmount : wish.Amount;
+        InteriorTrim.ShapeOpenings(lay, _ => false, brief.Style.Look ?? "", brief.Style.Luxury, seed, head, amount);
         // one door for the interior, its doorways cut to its leaf so it sits in its frame
         iaDoor = null;
         if (iaDoors)
@@ -323,7 +358,11 @@ public sealed partial class EditorApp
         }
         // varied trim: skirting and casings from the look of the place
         var look = brief.Style.Look ?? "";
-        (FinishSkirtingStyle, FinishFrameStyle) = InteriorTrim.Styles(look, brief.Style.Luxury, seed);
+        var (autoSk, autoFr) = InteriorTrim.Styles(look, brief.Style.Luxury, seed);
+        (iaSkirtingOn, FinishSkirtingStyle) = InteriorTrim.SkirtingSetting(iaSkirting != 0 ? iaSkirting : wish.Skirting, autoSk);
+        (iaFramesOn, FinishFrameStyle) = InteriorTrim.FrameSetting(iaFrame != 0 ? iaFrame : wish.Frame, autoFr);
+        FinishSkirtingColour = iaSkirtingCustom ? iaSkirtingColour : wish.SkirtingColour ?? InteriorTrim.DefaultColour;
+        FinishFrameColour = iaFrameCustom ? iaFrameColour : wish.FrameColour ?? InteriorTrim.DefaultColour;
         FinishSkirtingHeight = brief.Style.Luxury > 0.7f ? 0.12f : 0.10f;
         lay.Plan.Heading = headingDeg;
         lay.Plan.OriginX = origin.X; lay.Plan.OriginY = origin.Y; lay.Plan.OriginZ = origin.Z;
@@ -339,7 +378,8 @@ public sealed partial class EditorApp
         // builder options: the main room's materials on the passages, finishing on, dirt with the style
         var keep = (int[])RoomMat.Clone();
         if (mats.TryGetValue(lay.Rooms[0].Plan.Name, out var main)) for (int i = 0; i < 3; i++) RoomMat[i] = main[i];
-        FinishSkirting = true; FinishFrames = true; FinishJoinDoors = true; FinishCornice = brief.Style.Luxury > 0.6f;
+        if (iaSkirtingCustom || wish.SkirtingColour != null) RoomMat[3] = -1; // a colour asked for: the plain skirting material
+        FinishSkirting = iaSkirtingOn; FinishFrames = iaFramesOn; FinishJoinDoors = true; FinishCornice = brief.Style.Luxury > 0.6f;
         FinishFloorDirt = iaCond.FloorDirt; FinishCeilingDirt = iaCond.CeilingDirt; FinishCornerWear = iaCond.Wear;
         FinishDirtWidth = iaCond.DirtWidth; FinishAo = iaCond.Ao; toolWearDamage = iaCond.WearDamage;
         Do("Interior AI: " + Short(prompt), () => Scene.RemoveObjects(o => o.Folder == InteriorFolder));

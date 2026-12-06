@@ -425,6 +425,17 @@ static class InteriorTest
             var furn = InteriorFurnisher.Furnish(lay, cat, new InteriorFurnisher.Options { Seed = 5, Luxury = 0.95f });
             bool noDoorInArch = lay.Plan.Openings.Where(o => o.Shape != MoloMax.Core.Modifiers.OpeningShape.Rectangle).All(o => !furn.Any(p => p.Door && Vector2.Distance(new Vector2(p.Position.X, p.Position.Y), new Vector2(o.X, o.Y)) < 0.8f));
             Check("trim: no door leaf in an arch", noDoorInArch);
+            var w1 = InteriorTrim.ReadPrompt("a mansion with arched doorways, tall skirting and walnut door frames, plinthes noires");
+            Check("trim: prompt asks arches, tall skirting, colours", w1.Head == 2 && w1.Skirting == 7 && w1.FrameColour is { X: < 0.35f } && w1.SkirtingColour is { X: < 0.1f }, $"{w1}");
+            var w2 = InteriorTrim.ReadPrompt("une maison avec des arcs surbaissés, des plinthes fines et des encadrements moulurés");
+            Check("trim: French prompt", w2.Head == 3 && w2.Skirting == 3 && w2.Frame == 2, $"{w2}");
+            Check("trim: an arcade room is not an arch", InteriorTrim.ReadPrompt("a gaming arcade with neon").Head == 0);
+            var asked = InteriorLayout.Build(PromptParser.Parse("an office with an open space, a meeting room and a kitchen"), null, 2);
+            int nAsk = InteriorTrim.ShapeOpenings(asked, _ => false, "office", 0.4f, 2, head: 4, amount: 3);
+            Check("trim: asked pointed arches in an office", nAsk > 0 && asked.Plan.Openings.Where(o => o.Shape != MoloMax.Core.Modifiers.OpeningShape.Rectangle).All(o => o.Shape == MoloMax.Core.Modifiers.OpeningShape.Gothic), $"{nAsk}");
+            Check("trim: asked arches build", RoomPlanBuilder.Build(asked.Plan).Warnings.Count == 0, string.Join(" | ", RoomPlanBuilder.Build(asked.Plan).Warnings));
+            InteriorTrim.ShapeOpenings(asked, _ => false, "mansion", 0.9f, 2, head: 1);
+            Check("trim: 'straight' asked: no arch", asked.Plan.Openings.All(o => o.Shape == MoloMax.Core.Modifiers.OpeningShape.Rectangle));
             Check("trim: round arches spring above 1.7 m", lay.Plan.Openings.Where(o => o.Shape == MoloMax.Core.Modifiers.OpeningShape.Arch).All(o => o.Height - o.Width / 2 >= 1.69f));
         }
 

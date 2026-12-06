@@ -41,6 +41,8 @@ public sealed partial class EditorApp
     public float FinishSkirtingHeight = 0.10f, FinishDirtWidth = 0.18f;
     /// <summary>Skirting board profile (0 = varied: each room its own from the house's family).</summary>
     public int FinishSkirtingStyle;
+    /// <summary>Colour of the skirting boards and of the door / window casings (their own materials: the export makes a plain texture of it).</summary>
+    public Vector3 FinishSkirtingColour = new(0.85f, 0.83f, 0.8f), FinishFrameColour = new(0.85f, 0.83f, 0.8f);
     static readonly string[] SkirtingStyleNames = { "Varied", "Rounded", "Square", "Modern thin", "Chamfered", "Classic ogee", "Stepped", "Tall cove" };
 
     /// <summary>The skirting board of a style (1..7), its height scaled from <paramref name="h"/> (the usual 10 cm board).</summary>
@@ -118,6 +120,8 @@ public sealed partial class EditorApp
             ImGui.SetNextItemWidth(-90); ImGui.DragFloat("Skirting h.", ref FinishSkirtingHeight, 0.005f, 0.04f, 0.4f, "%.3f m");
             ImGui.SetNextItemWidth(-90); ImGui.Combo("Skirting style", ref FinishSkirtingStyle, SkirtingStyleNames, SkirtingStyleNames.Length);
             Theme.Tip("Varied: each room its own profile (rounded, square, modern, chamfered, classic, stepped, cove).");
+            if (RoomMat[3] < 0) { var sc = FinishSkirtingColour; ImGui.SetNextItemWidth(-90); if (ImGui.ColorEdit3("Skirting colour", ref sc, ImGuiColorEditFlags.NoInputs)) FinishSkirtingColour = sc; }
+            else Ui.TextDisabled("Skirting colour: from its material (Materials > Skirting).");
         }
         ImGui.Checkbox("Dirt along the floor", ref FinishFloorDirt);
         Theme.Tip("decal.sps strip at the bottom of the walls and on the floor next to them.");
@@ -127,7 +131,8 @@ public sealed partial class EditorApp
         ImGui.Checkbox("Cornice", ref FinishCornice);
         ImGui.Checkbox("Door & window frames", ref FinishFrames);
         Theme.Tip("A casing around every door and window, on each room side (no casing across the floor of a doorway).");
-        if (FinishFrames) { ImGui.SetNextItemWidth(-90); ImGui.Combo("Frame style", ref FinishFrameStyle, FrameStyleNames, FrameStyleNames.Length); Theme.Tip("Varied: each opening gets its own profile (flat, moulded, modern, classic, rounded).");
+        if (FinishFrames) { var fc = FinishFrameColour; ImGui.SetNextItemWidth(-90); if (ImGui.ColorEdit3("Frame colour", ref fc, ImGuiColorEditFlags.NoInputs)) FinishFrameColour = fc;
+            ImGui.SetNextItemWidth(-90); ImGui.Combo("Frame style", ref FinishFrameStyle, FrameStyleNames, FrameStyleNames.Length); Theme.Tip("Varied: each opening gets its own profile (flat, moulded, modern, classic, rounded).");
             ImGui.Checkbox("Connect the rooms (joined door frames)", ref FinishJoinDoors);
             Theme.Tip("At a door between two rooms, a lining runs through the gap and meets the casing of each side: one real door frame, same profile on both sides."); }
         if (FinishFloorDirt || FinishCeilingDirt || FinishCornerWear) { ImGui.SetNextItemWidth(-90); ImGui.DragFloat("Dirt width", ref FinishDirtWidth, 0.005f, 0.03f, 1f, "%.2f m"); }
@@ -146,7 +151,9 @@ public sealed partial class EditorApp
         if (!live) toolSeed++;
         GtaMaterial baseMat = !FinishSkirting ? null : RoomMat[3] >= 0 && Scene.Materials.Any(x => x.Id == RoomMat[3]) ? Scene.Material(RoomMat[3]) : ToolMaterial("molo_baseboard", "normal_spec", new Vector3(0.85f, 0.83f, 0.8f));
         GtaMaterial cornMat = FinishCornice ? ToolMaterial("molo_cornice", "normal_spec", new Vector3(0.85f, 0.83f, 0.8f)) : null;
-        GtaMaterial frameMat = FinishFrames ? ToolMaterial("molo_casing", "normal_spec", new Vector3(0.85f, 0.83f, 0.8f)) : null;
+        GtaMaterial frameMat = FinishFrames ? ToolMaterial("molo_casing", "normal_spec", FinishFrameColour) : null;
+        if (frameMat != null) frameMat.ViewportColour = FinishFrameColour;
+        if (baseMat != null && baseMat.Name == "molo_baseboard") baseMat.ViewportColour = FinishSkirtingColour;
         int made = 0;
         void Add(string name, PolyMesh m, SceneObject room, GtaMaterial mat, bool decal)
         {

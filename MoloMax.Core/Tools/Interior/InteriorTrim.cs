@@ -9,6 +9,84 @@ namespace MoloMax.Core.Tools.Interior;
 /// </summary>
 public static class InteriorTrim
 {
+    /// <summary>Doorway heads to ask for (0 = auto, from the place).</summary>
+    public static readonly string[] HeadNames = { "Auto (from the place)", "Straight (doors)", "Round arches", "Flat arches", "Pointed arches", "Mixed arches" };
+    /// <summary>How many doorways become arches (0 = auto).</summary>
+    public static readonly string[] AmountNames = { "Auto", "A few", "Half", "Every shared room", "Every doorway (no doors)" };
+    /// <summary>Skirting to ask for: 0 auto, 1..7 the finisher's styles, 8 varied per room, 9 none.</summary>
+    public static readonly string[] SkirtingNames = { "Auto (from the place)", "Rounded", "Square", "Modern thin", "Chamfered", "Classic ogee", "Stepped", "Tall cove", "Varied per room", "None" };
+    /// <summary>Door / window casing to ask for: 0 auto, 1..5 the finisher's styles, 6 varied per opening, 7 none.</summary>
+    public static readonly string[] FrameNames = { "Auto (from the place)", "Flat", "Moulded", "Modern thin", "Classic wide", "Rounded", "Varied per opening", "None" };
+
+    /// <summary>What the prompt asks for, in the same numbering as the lists above (0 = not said).</summary>
+    public sealed record Wish(int Head, int Amount, int Skirting, int Frame, Vector3? SkirtingColour = null, Vector3? FrameColour = null);
+
+    /// <summary>The usual off-white of skirting boards and casings.</summary>
+    public static readonly Vector3 DefaultColour = new(0.85f, 0.83f, 0.8f);
+
+    static readonly (string[] Words, Vector3 C)[] Colours =
+    {
+        (new[] { "white", "blanc", "blanche", "blanches", "blancs" }, new(0.93f, 0.92f, 0.9f)),
+        (new[] { "cream", "ivory", "crème", "ivoire" }, new(0.9f, 0.86f, 0.76f)),
+        (new[] { "black", "noir", "noire", "noires", "noirs" }, new(0.07f, 0.07f, 0.07f)),
+        (new[] { "grey", "gray", "gris", "grise", "grises" }, new(0.45f, 0.45f, 0.46f)),
+        (new[] { "dark grey", "anthracite", "gris foncé" }, new(0.2f, 0.2f, 0.21f)),
+        (new[] { "oak", "wood", "wooden", "chêne", "bois" }, new(0.55f, 0.38f, 0.22f)),
+        (new[] { "walnut", "dark wood", "noyer", "bois foncé" }, new(0.3f, 0.19f, 0.11f)),
+        (new[] { "gold", "golden", "doré", "dorée", "dorées", "dorés" }, new(0.75f, 0.6f, 0.3f)),
+        (new[] { "navy", "bleu marine" }, new(0.1f, 0.14f, 0.28f)),
+        (new[] { "green", "vert", "verte", "vertes", "verts" }, new(0.2f, 0.33f, 0.24f)),
+    };
+
+    /// <summary>A colour said next to one of the nouns ("black skirting", "plinthes noires", "walnut door frames").</summary>
+    static Vector3? ColourNear(string t, string[] nouns)
+    {
+        // longest words first so "dark grey" beats "grey"
+        foreach (var (words, c) in Colours.OrderByDescending(x => x.Words.Max(w => w.Length)))
+            foreach (var w in words)
+                foreach (var n in nouns)
+                    if (Has(t, w + " " + n) || Has(t, n + " " + w) || Has(t, n + " en " + w) || Has(t, n + " de couleur " + w)) return c;
+        return null;
+    }
+
+    static bool Has(string t, string w) => System.Text.RegularExpressions.Regex.IsMatch(t, @"(^|[\s,.;])" + System.Text.RegularExpressions.Regex.Escape(w) + @"([\s,.;]|$)");
+
+    /// <summary>Reads the trim from the prompt (English and French): "arched doorways", "flat arches", "gothic arches",
+    /// "no arches", "tall skirting", "plinthes fines", "moulded door frames"...</summary>
+    public static Wish ReadPrompt(string text)
+    {
+        var t = " " + (text ?? "").ToLowerInvariant() + " ";
+        bool Any(params string[] ws) => ws.Any(w => Has(t, w));
+        int head = 0;
+        if (Any("no arches", "no arch", "sans arc", "sans arcs", "pas d'arc", "pas d'arcs", "square doorways")) head = 1;
+        else if (Any("pointed arch", "pointed arches", "gothic arch", "gothic arches", "ogive", "ogives", "arc brisé", "arcs brisés", "arc gothique", "arcs gothiques", "en ogive")) head = 4;
+        else if (Any("flat arch", "flat arches", "segmental arch", "segmental arches", "arc surbaissé", "arcs surbaissés", "arc plat", "arcs plats")) head = 3;
+        else if (Any("mixed arches", "arcs variés", "arcs mélangés")) head = 5;
+        else if (Any("arch", "arches", "arched", "arched doorways", "archways", "archway", "round arch", "round arches", "arc", "arcs", "en arc", "arc rond", "arcs ronds", "voûte", "voûtes", "voutes")) head = 2;
+        int amount = 0;
+        if (Any("every doorway", "all doorways", "toutes les portes", "tous les passages", "partout")) amount = 4;
+        else if (Any("a few arches", "quelques arcs")) amount = 1;
+        int sk = 0;
+        if (Any("no skirting", "no baseboards", "sans plinthe", "sans plinthes")) sk = 9;
+        else if (Any("tall skirting", "high skirting", "plinthes hautes", "plinthe haute", "grandes plinthes")) sk = 7;
+        else if (Any("moulded skirting", "molded skirting", "classic skirting", "plinthes moulurées", "plinthe moulurée", "plinthes classiques")) sk = 5;
+        else if (Any("thin skirting", "modern skirting", "plinthes fines", "plinthe fine", "plinthes modernes")) sk = 3;
+        else if (Any("square skirting", "plinthes carrées", "plinthes droites")) sk = 2;
+        else if (Any("varied skirting", "plinthes variées")) sk = 8;
+        int fr = 0;
+        if (Any("no door frames", "no frames", "sans encadrement", "sans encadrements", "sans chambranle", "sans chambranles")) fr = 7;
+        else if (Any("classic frames", "classic door frames", "wide frames", "encadrements classiques", "chambranles classiques", "encadrements larges")) fr = 4;
+        else if (Any("moulded frames", "molded frames", "moulded door frames", "encadrements moulurés", "chambranles moulurés")) fr = 2;
+        else if (Any("thin frames", "modern frames", "modern door frames", "encadrements fins", "encadrements modernes")) fr = 3;
+        else if (Any("varied frames", "encadrements variés")) fr = 6;
+        var skC = ColourNear(t, new[] { "skirting", "skirting boards", "baseboards", "baseboard", "plinthes", "plinthe" });
+        var frC = ColourNear(t, new[] { "door frames", "frames", "door frame", "casings", "trim", "encadrements", "encadrement", "chambranles", "chambranle" });
+        return new Wish(head, amount, sk, fr, skC, frC);
+    }
+
+    /// <summary>The finisher's settings for a skirting / frame choice (auto = the place's style): (on, style 0 = varied).</summary>
+    public static (bool On, int Style) SkirtingSetting(int choice, int auto) => choice switch { 0 => (true, auto), 8 => (true, 0), 9 => (false, auto), _ => (true, choice) };
+    public static (bool On, int Style) FrameSetting(int choice, int auto) => choice switch { 0 => (true, auto), 6 => (true, 0), 7 => (false, auto), _ => (true, choice) };
     /// <summary>Skirting style (1..7, as the room finisher numbers them) and casing style (1..5) for a place.</summary>
     public static (int Skirting, int Frame) Styles(string look, float luxury, int seed)
     {
@@ -31,7 +109,7 @@ public static class InteriorTrim
     /// round arches, an office a few flat ones). The street door, windows and doorways with a leaf stay straight.
     /// Returns how many openings were shaped.
     /// </summary>
-    public static int ShapeOpenings(InteriorLayoutResult lay, Func<PlanOpening, bool> hasDoor, string look, float luxury, int seed)
+    public static int ShapeOpenings(InteriorLayoutResult lay, Func<PlanOpening, bool> hasDoor, string look, float luxury, int seed, int head = 0, int amount = 0)
     {
         var rng = new Random(seed * 104729 + 7);
         float share; OpeningShape[] shapes;
@@ -47,6 +125,19 @@ public static class InteriorTrim
         // one shape for the whole place most of the time (a house keeps its style), mixed now and then
         var main = shapes[rng.Next(shapes.Length)];
         bool mixed = rng.NextDouble() < 0.3;
+        // what was asked wins over the place's habits
+        switch (head)
+        {
+            case 1: foreach (var o in lay.Plan.Openings) o.Shape = OpeningShape.Rectangle; return 0;
+            case 2: main = OpeningShape.Arch; mixed = false; break;
+            case 3: main = OpeningShape.Segmental; mixed = false; break;
+            case 4: main = OpeningShape.Gothic; mixed = false; break;
+            case 5: shapes = new[] { OpeningShape.Arch, OpeningShape.Segmental, OpeningShape.Gothic }; mixed = true; break;
+        }
+        if (head >= 2 && amount == 0) share = MathF.Max(share, 0.75f);
+        share = amount switch { 1 => 0.3f, 2 => 0.5f, 3 or 4 => 1.01f, _ => share };
+        bool keepPrivate = amount != 4;
+        bool forced = head >= 2 && head <= 4;
         int n = 0;
         foreach (var op in lay.Plan.Openings)
         {
@@ -55,15 +146,17 @@ public static class InteriorTrim
             if (op.Width < 0.8f || op.Height < 1.9f) continue;
             var rooms = RoomsAt(lay, op);
             // bedrooms, bathrooms, closets keep a door: arches open the shared rooms
-            if (rooms.Any(r => Private.Contains(r.Type))) continue;
+            if (keepPrivate && rooms.Any(r => Private.Contains(r.Type))) continue;
             if (rng.NextDouble() >= share) continue;
             var s = mixed ? shapes[rng.Next(shapes.Length)] : main;
             // a curved head stands a little higher than a door, under the ceiling
             float ceil = rooms.Select(r => r.Plan.Height).DefaultIfEmpty(3f).Min();
             float h = s == OpeningShape.Segmental ? op.Height : MathF.Max(op.Height, MathF.Min(op.Height + 0.3f, ceil - 0.3f - op.Sill));
             // a head springing too low (a narrow doorway under a low ceiling): a flat arch instead
-            if (s == OpeningShape.Arch && h - op.Width * 0.5f < 1.7f) { s = OpeningShape.Segmental; h = op.Height; }
-            if (s == OpeningShape.Gothic && h - op.Width * 0.866f < 1.7f) { s = OpeningShape.Segmental; h = op.Height; }
+            // (asked for: kept, the head rises as high as the ceiling lets it)
+            if (forced && s != OpeningShape.Segmental) h = MathF.Max(h, MathF.Min(ceil - 0.2f - op.Sill, op.Height + 0.6f));
+            else if (s == OpeningShape.Arch && h - op.Width * 0.5f < 1.7f) { s = OpeningShape.Segmental; h = op.Height; }
+            else if (s == OpeningShape.Gothic && h - op.Width * 0.866f < 1.7f) { s = OpeningShape.Segmental; h = op.Height; }
             op.Shape = s; op.Height = h;
             if (s != OpeningShape.Rectangle) n++;
         }
