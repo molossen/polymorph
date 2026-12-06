@@ -345,18 +345,30 @@ public sealed partial class EditorApp
             foreach (var (atStart, row, mir) in new[] { (false, 1, false), (false, 0, false), (false, 1, true), (true, 1, false), (true, 0, false), (true, 1, true) })
             {
                 var d = Copy(down); var u = Copy(up);
-                var g = InteriorLayout.BuildFitted(d, footprint, seed, true, new FloorSpec { Rise = storey, StairHeight = storey + h, StairAtStart = atStart, StairRow = row });
-                if (g.Stair == null) { stairWhy += $" [{(atStart ? "start" : "end")} row {row}{(mir ? " mirrored" : "")}: no slot]"; continue; }
-                var sr = g.Rooms.First(r => r.Type == RoomTypes.Stairs);
-                float scov = PlanCover(1, sr.Min, sr.Max, mir);
-                if (scov < 0.95f) { stairWhy += $" [{(atStart ? "start" : "end")} row {row}{(mir ? " mirrored" : "")}: floor above over {scov * 100:0} % of the stair]"; continue; }
+                string tag = $"{(atStart ? "start" : "end")} row {row}{(mir ? " mirrored" : "")}";
                 // the floor above: from the entrance wall as far as it stands over the rooms
                 float X = footprint.Value.X;
                 while (X > 4 && PlanCover(1, Vector2.Zero, new Vector2(X, footprint.Value.Y), mir) < 0.93f) X -= 0.2f;
-                if (X < sr.Max.X - 0.01f) { stairWhy += $" [{(atStart ? "start" : "end")} row {row}{(mir ? " mirrored" : "")}: floor above reaches {X:0.0} m, stair to {sr.Max.X:0.0}]"; continue; }
+                if (!atStart && X < footprint.Value.X - 0.01f) { stairWhy += $" [{tag}: the floor above stops at {X:0.0} m]"; continue; }
+                var gs = new FloorSpec { Rise = storey, StairHeight = storey + h, StairAtStart = atStart, StairRow = row, MaxMainW = atStart ? X - FloorSpec.StairWidth : null };
+                var g = InteriorLayout.BuildFitted(d, footprint, seed, true, gs);
+                if (g.Stair == null) { stairWhy += $" [{tag}: no slot]"; continue; }
+                var sr = g.Rooms.First(r => r.Type == RoomTypes.Stairs);
+                float scov = PlanCover(1, sr.Min, sr.Max, mir);
+                if (scov < 0.95f) { stairWhy += $" [{tag}: floor above over {scov * 100:0} % of the stair]"; continue; }
+                if (X < sr.Max.X - 0.01f) { stairWhy += $" [{tag}: floor above reaches {X:0.0} m, stair to {sr.Max.X:0.0}]"; continue; }
+                var upRooms = u.Rooms.ToList();
                 var ul = InteriorLayout.BuildFitted(u, new Vector2(X, footprint.Value.Y), seed + 1, true,
                     new FloorSpec { FloorZ = storey, Rise = storey, Street = false, MakeStairRoom = false, StairAtStart = atStart, StairRow = g.StairRow, Single = g.Single, MainW = atStart ? g.MainW : null });
-                if (MathF.Abs(ul.StairX - g.StairX) > 0.01f || !ul.Rooms.Any(r => r.Type == RoomTypes.Hall)) { stairWhy += $" [{(atStart ? "start" : "end")} row {row}: upstairs does not meet the stair ({string.Join(" ", ul.Notes)})]"; continue; }
+                if (MathF.Abs(ul.StairX - g.StairX) > 0.01f || !ul.Rooms.Any(r => r.Type == RoomTypes.Hall)) { stairWhy += $" [{tag}: upstairs does not meet the stair ({string.Join(" ", ul.Notes)})]"; continue; }
+                // what found no room upstairs comes down again (the stair keeps its place: same main room)
+                var dropped = upRooms.Where(r => !ul.Rooms.Any(x => ReferenceEquals(x.Request, r))).ToList();
+                if (dropped.Count > 0)
+                {
+                    var d2 = Copy(d); d2.Rooms.AddRange(dropped);
+                    var g2 = InteriorLayout.BuildFitted(d2, footprint, seed, true, new FloorSpec { Rise = storey, StairHeight = storey + h, StairAtStart = atStart, StairRow = row, MainW = g.MainW, Single = g.Single });
+                    if (g2.Stair != null && MathF.Abs(g2.StairX - g.StairX) < 0.01f && g2.Single == g.Single && g2.StairRow == g.StairRow) { g = g2; d = d2; u.Notes.RemoveAll(n => dropped.Any(r => n.StartsWith(r.Name))); foreach (var r in dropped) u.Notes.Add($"{r.Name} downstairs: no room for it up there"); }
+                }
                 MergeFloor(g, ul);
                 lay = g; down = d; up = u; mirrorY = mir;
                 if (X < footprint.Value.X - 0.3f) brief.Notes.Add($"the floor above stands over {X:0.0} m of the {footprint.Value.X:0.0} m: its rooms stop there");

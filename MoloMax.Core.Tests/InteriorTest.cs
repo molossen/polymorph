@@ -525,6 +525,23 @@ static class InteriorTest
                 Check("wide house: stair along the corridor, a door below and above", l2.Stair != null && l2.Stair.UX == 1 && lp.Count == 2 && lp.Any(l => l.Min(v => sr.Verts[v].Z) > 3.2f) && bb.Warnings.Count == 0,
                     $"{string.Join(", ", l2.Rooms.Select(r => $"{r.Plan.Name}@{r.Plan.FloorZ} {r.Min}..{r.Max}"))}; {string.Join(" | ", bb.Warnings)}");
             }
+            // a narrow deep house: the stair across the row, at its start, the floor above shorter (it stops at 7 m)
+            {
+                var b3 = PromptParser.Parse("luxury apartment, living room with a pool table, three bedrooms, walk-in closet, kitchen");
+                var d3 = new InteriorBrief { Rooms = b3.Rooms.Where(r => r.Type is not (RoomTypes.Bedroom or RoomTypes.Bathroom or RoomTypes.Closet)).ToList(), Style = b3.Style };
+                var u3 = new InteriorBrief { Rooms = b3.Rooms.Where(r => r.Type is RoomTypes.Bedroom or RoomTypes.Bathroom or RoomTypes.Closet).ToList(), Style = b3.Style };
+                b3.Style.CeilingHeight = 2.85f;
+                var g3 = InteriorLayout.BuildFitted(d3, new Vector2(15, 6.2f), 1, true, new FloorSpec { Rise = 3.2f, StairHeight = 6.05f, StairAtStart = true, MaxMainW = 7 - FloorSpec.StairWidth });
+                var up3 = InteriorLayout.BuildFitted(u3, new Vector2(7, 6.2f), 2, true, new FloorSpec { FloorZ = 3.2f, Rise = 3.2f, Street = false, MakeStairRoom = false, StairAtStart = true, Single = g3.Single, StairRow = g3.StairRow, MainW = g3.MainW });
+                foreach (var r in up3.Rooms) { if (r.Type == RoomTypes.Hall) r.Plan.Name = "landing"; else if (g3.Plan.Rooms.Any(x => x.Name == r.Plan.Name)) r.Plan.Name += "_up"; g3.Rooms.Add(r); g3.Plan.Rooms.Add(r.Plan); }
+                g3.Plan.Openings.AddRange(up3.Plan.Openings);
+                if (g3.Stair != null) g3.Plan.Stairs.Add(g3.Stair);
+                var b3b = RoomPlanBuilder.Build(g3.Plan);
+                var s3 = b3b.Rooms.FirstOrDefault(r => r.Name == "stairs").Mesh;
+                var l3 = s3 == null ? new List<List<int>>() : MoloMax.Core.Gta.Export.MloLayout.BorderLoops(s3);
+                Check("narrow house: stair across the row at its start, a door below and above", g3.Stair != null && g3.Stair.UX == 0 && up3.StairX == g3.StairX && l3.Count == 2 && l3.Any(l => l.Min(v => s3.Verts[v].Z) > 3.1f) && b3b.Warnings.Count == 0,
+                    $"{string.Join(", ", g3.Rooms.Select(r => $"{r.Plan.Name}@{r.Plan.FloorZ} {r.Min}..{r.Max}"))}; {string.Join(" | ", b3b.Warnings)} {string.Join(" ", up3.Notes)}");
+            }
             // a window of the facade with a reveal is lined out to it
             var plan2 = new RoomPlanData { Rooms = { new PlanRoom { Name = "r", X0 = 0, Y0 = 0, X1 = 4, Y1 = 4, Height = 3 } }, Openings = { new PlanOpening { X = 2, Y = 0, Width = 1.2f, Height = 1.3f, Sill = 0.9f, Reveal = 0.5f } } };
             var b2 = RoomPlanBuilder.Build(plan2);
@@ -594,7 +611,17 @@ static class InteriorTest
         var an = BuildingAnalysis.Analyse(tris, i => tm[i] >= 0 && tm[i] < mats.Count ? mats[tm[i]] : ("", ""));
         Console.WriteLine($"{Path.GetFileNameWithoutExtension(file)}: {sw.ElapsedMilliseconds} ms, angle {an.Angle * 180 / MathF.PI:0.0}°, ground {an.GroundZ:0.00}, inside {an.InsideArea:0} m² (box {an.BoxArea:0}), rect {an.Size.X:0.0} x {an.Size.Y:0.0}; {string.Join(" ", an.Notes)}");
         foreach (var o in an.Openings) Console.WriteLine("   " + o + $" sill {o.Sill:0.0} top {o.Top:0.0} score {o.Score:0.0}");
-        for (int lv = 0; lv < 3; lv++)
+        for (int lv = 1; lv < 3 && an.LevelInside(lv) != null; lv++)
+        {
+            Console.WriteLine($"level {lv} over the rooms (rect frame, x across, y up):");
+            for (float y = an.Size.Y - 0.25f; y > 0; y -= 0.5f)
+            {
+                var sb = new System.Text.StringBuilder($"{y,5:0.0} ");
+                for (float x = 0.25f; x < an.Size.X; x += 0.5f) sb.Append(an.CoverOf(lv, an.RectMin + new System.Numerics.Vector2(x - 0.25f, y - 0.25f), an.RectMin + new System.Numerics.Vector2(x + 0.25f, y + 0.25f)) > 0.5f ? '#' : '.');
+                Console.WriteLine(sb.ToString());
+            }
+        }
+        for (int lv = 0; lv < 0; lv++)
         {
             var g = an.LevelInside(lv); if (g == null) break;
             Console.WriteLine($"level {lv}:");

@@ -33,6 +33,8 @@ public sealed class FloorSpec
     public int StairRow = 1;
     /// <summary>The floor above follows the one below: its main room as wide, one row or two the same.</summary>
     public float? MainW;
+    /// <summary>The main room no wider than this (the stair after it must stand under the floor above).</summary>
+    public float? MaxMainW;
     public bool? Single;
     public const float StairWidth = 2.4f, StairDoor = 0.7f, StairDoorOffset = 0.38f;
 }
@@ -93,8 +95,12 @@ public static class InteriorLayout
 
     public static InteriorLayoutResult Build(InteriorBrief brief, Vector2? footprint = null, int seed = 1, bool keepAxis = false, FloorSpec floor = null)
     {
-        const float stairLanding = 1.6f;
-        float stairL = floor != null && floor.Rise > 0 ? PlanStair.LengthFor(floor.Rise, stairLanding) : 0;
+        // a stair along its row (its doors on the corridor beside the bottom landing, a longer landing) or, when the row is
+        // deep enough, across it (its bottom landing on the corridor, the stair as wide as a room)
+        const float stairLanding = 1.6f, acrossLanding = 1.0f;
+        bool hasStair = floor != null && floor.Rise > 0;
+        float alongL = hasStair ? PlanStair.LengthFor(floor.Rise, stairLanding) : 0, acrossL = hasStair ? PlanStair.LengthFor(floor.Rise, acrossLanding) : 0;
+        float stairL = alongL; bool across = false;
         var res = new InteriorLayoutResult();
         var reqs = brief.Rooms.Where(r => r != null).ToList();
         if (reqs.Count == 0) reqs.Add(new RoomRequest { Type = RoomTypes.Living, Name = "living" });
@@ -120,6 +126,7 @@ public static class InteriorLayout
             // the floor above follows the one below (same corridor)
             if (floor?.Single is bool fs && others.Count > 0) { single = fs; rowDepth = fs ? depth - CorridorWidth : (depth - CorridorWidth) / 2; }
             mainW = am / depth; rowLen = others.Count == 0 ? 0 : ao / ((single ? 1 : 2) * MathF.Max(rowDepth, 1));
+            if (hasStair && others.Count > 0 && rowDepth >= acrossL + 0.05f) { across = true; stairL = FloorSpec.StairWidth; }
             // the stair's slot takes its length from its row (half the length when there are two rows to share it)
             float slotL = stairL > 0 && others.Count > 0 ? (single ? stairL : stairL / 2) : 0;
             float k = (f.X - slotL) / MathF.Max(0.1f, mainW + rowLen);
@@ -142,11 +149,13 @@ public static class InteriorLayout
         {
             // one room on this floor: a corridor and the stair beside it all the same
             single = true; rowDepth = depth - CorridorWidth;
+            if (rowDepth >= acrossL + 0.05f) { across = true; stairL = FloorSpec.StairWidth; }
             mainW = MathF.Max(3f, fxAll - stairL - 0.2f); rowLen = fxAll - mainW;
         }
+        if (stairL > 0 && floor.MaxMainW is float mm && mainW > mm) { mainW = MathF.Max(3f, mm); rowLen = MathF.Max(0, fxAll - mainW); }
         if (stairL > 0 && floor.MainW is float fm) { mainW = fm; rowLen = MathF.Max(0, fxAll - mainW); }
         int stairRow = single ? 1 : Math.Clamp(floor?.StairRow ?? 1, 0, 1);
-        if (stairL > 0 && (rowDepth < sw - 0.01f || rowLen < stairL + 0.01f)) { res.Notes.Add("No room for a stair: the floor above is not reached."); stairL = 0; }
+        if (stairL > 0 && (rowDepth < (across ? acrossL : sw) - 0.01f || rowLen < stairL - 0.01f)) { res.Notes.Add("No room for a stair: the floor above is not reached."); stairL = 0; }
         res.MainW = mainW; res.Single = single; res.StairRow = stairRow;
         float width = mainW + rowLen;
         res.Width = width; res.Depth = depth;
@@ -200,12 +209,13 @@ public static class InteriorLayout
             bool slot = stairL > 0 && ri == stairRow;
             float len = slot ? rowLen - stairL : rowLen;
             var w = row.Select(r => r.EffectiveArea / rowDepth).ToArray();
+            len = MathF.Max(0, len);
             for (int pass = 0; pass < 4; pass++)
             {
-                float sum = w.Sum(); for (int i = 0; i < w.Length; i++) w[i] *= len / sum;
+                float sum = w.Sum(); if (sum > 1e-4f) for (int i = 0; i < w.Length; i++) w[i] *= len / sum;
                 for (int i = 0; i < w.Length; i++) w[i] = MathF.Max(w[i], MathF.Min(MinRoomWidth, len / row.Count));
             }
-            { float sum = w.Sum(); for (int i = 0; i < w.Length; i++) w[i] *= len / sum; }
+            { float sum = w.Sum(); for (int i = 0; i < w.Length; i++) w[i] = sum > 1e-4f ? w[i] * len / sum : 0; }
             float x = slot && floor.StairAtStart ? mainW + stairL : mainW;
             for (int i = 0; i < row.Count; i++)
             {
@@ -228,6 +238,24 @@ public static class InteriorLayout
             bool up = stairRow == 1;
             float y0 = up ? cy1 : cy0 - sw, y1 = up ? cy1 + sw : cy0;
             LaidRoom sr = null;
+            if (across)
+            {
+                // across the row: the bottom landing on the corridor, the flights going away from it; the doors side by
+                // side on the corridor's wall, below on the first flight's side, above on the upper landing's
+                float ya = up ? cy1 : cy0, yb = up ? cy1 + acrossL : cy0 - acrossL;
+                LaidRoom sra = null;
+                if (floor.MakeStairRoom)
+                {
+                    var spa = Add(new RoomRequest { Name = "stairs", Type = RoomTypes.Stairs }, sx, MathF.Min(ya, yb), sx + sw, MathF.Max(ya, yb));
+                    spa.Height = floor.StairHeight > 0 ? floor.StairHeight : floor.Rise + h;
+                    sra = res.Rooms[^1];
+                    res.Stair = new PlanStair { X = sx + sw / 2, Y = ya, UX = 0, UY = up ? 1 : -1, VX = 1, VY = 0, Width = sw, Rise = floor.Rise, FloorZ = floor.FloorZ, Landing = acrossLanding };
+                }
+                float dxa = sx + sw / 2 + (floor.MakeStairRoom ? -0.6f : 0.6f);
+                Door(new Vector2(dxa, ya), 0.65f, hall, up ? -Vector2.UnitY : Vector2.UnitY, sra);
+                res.StairX = sx;
+                goto stairDone;
+            }
             if (floor.MakeStairRoom)
             {
                 var sp = Add(new RoomRequest { Name = "stairs", Type = RoomTypes.Stairs }, sx, y0, sx + stairL, y1);
@@ -242,6 +270,7 @@ public static class InteriorLayout
             Door(new Vector2(dx, up ? cy1 : cy0), 0.65f, hall, inw, sr);
             res.StairX = sx;
         }
+        stairDone:
         AddWindows(res, brief, width, depth, h, floor?.FloorZ);
         return res;
     }
