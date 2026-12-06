@@ -54,10 +54,17 @@ public static class InteriorFurnisher
     public static (float W, float H, float T) LeafSize(PropStat s) => (MathF.Max(s.Size.X, s.Size.Y), s.Size.Z, MathF.Min(s.Size.X, s.Size.Y));
 
     /// <summary>The door of the interior: one of the plain doors the game uses most (the seed picks among the first few).</summary>
-    public static PropStat ChooseDoor(PropCatalogue cat, int seed)
+    public static PropStat ChooseDoor(PropCatalogue cat, int seed, bool home = false)
     {
-        var ok = cat?.Doors.Where(ProperDoor).OrderByDescending(d => d.Count).Take(4).ToList();
-        if (ok == null || ok.Count == 0) return null;
+        var all = cat?.Doors.Where(ProperDoor).OrderByDescending(d => d.Count).ToList();
+        if (all == null || all.Count == 0) return null;
+        if (home)
+        {
+            var h = all.Where(d => System.Text.RegularExpressions.Regex.IsMatch(d.Name, "^(v_ilev_|apa_|hei_|v_res_|ex_mp_h|prop_door_0)")
+                                && !System.Text.RegularExpressions.Regex.IsMatch(d.Name, "(?i)(office|corp|med|hosp|police|sf_|ch_|vault|shop|store|garage|metal|steel|cell|jail|gate|bank)")).Take(4).ToList();
+            if (h.Count > 0) return h[Math.Abs(seed) % h.Count];
+        }
+        var ok = all.Take(4).ToList();
         return ok[Math.Abs(seed) % ok.Count];
     }
 
@@ -235,6 +242,7 @@ public static class InteriorFurnisher
 
     public static List<PropPlacement> Furnish(InteriorLayoutResult layout, PropCatalogue cat, Options opt, List<string> notes = null)
     {
+        if (opt.Book != null) opt.Book.Home = (opt.Look ?? "") is "house" or "mansion" or "" && layout.Rooms.Any(r => r.Type == RoomTypes.Bedroom);
         var res = new List<PropPlacement>();
         var rng = new Random(opt.Seed);
         float g = MathF.Max(0.02f, layout.Plan.Gap) * 0.5f + opt.Margin;

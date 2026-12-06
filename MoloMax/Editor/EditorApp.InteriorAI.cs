@@ -357,7 +357,7 @@ public sealed partial class EditorApp
         if (iaDoors)
         {
             EnsureCatalogue();
-            iaDoor = InteriorFurnisher.ChooseDoor(iaCatalogue, seed);
+            iaDoor = InteriorFurnisher.ChooseDoor(iaCatalogue, seed, (brief.Style.Look ?? "") is "house" or "mansion" or "" && brief.Rooms.Any(r => r.Type == RoomTypes.Bedroom));
             iaDoorFor = iaDoor != null ? InteriorFurnisher.FitOpenings(lay, iaDoor, InteriorFurnisher.NarrowDoor(iaCatalogue)) : null;
         }
         // varied trim: skirting and casings from the look of the place

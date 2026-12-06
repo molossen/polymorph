@@ -10,6 +10,11 @@ namespace MoloMax.Core.Tools.Interior;
 public sealed class RoleBook
 {
     public readonly Dictionary<string, List<PropStat>> ByRole = new();
+    /// <summary>A home (house, mansion, apartment): the game's home furniture first, never office, shop, hospital,
+    /// casino or yacht pieces.</summary>
+    public bool Home;
+    static readonly string[] HomePrefix = { "v_res_", "apa_mp_h_", "apa_p_h_", "hei_heist_", "ex_mp_h_", "ex_p_h_", "v_ilev_", "v_49_", "v_57_", "v_54_", "hei_v_", "apa_v_" };
+    static readonly Regex NotHome = new(@"^(v_corp_|ch_|prop_venice|v_med_|sf_|ex_prop_offchair|ex_prop_exec_bed|v_ret_|prop_ff_|v_ind_|gr_|bkr_|xm_|ba_|vw_|tr_|prop_bar_|imp_|prop_off|v_club|prop_yacht|h4_|prop_ld_farm|m2\d_|prop_chint|prop_ch_|ex_prop_|v_serv_|prop_cs_|prop_tool|prop_box)|offchair|office|chair_?office|_off_|swivel|steel|industrial|hospital|_med_|casino|yacht", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     sealed record Role(string Name, Regex Rx, Func<Vector3, bool> Size);
 
@@ -136,6 +141,7 @@ public sealed class RoleBook
             bool lux = LuxPrefix.Any(p => s.Name.StartsWith(p)), poor = PoorPrefix.Any(p => s.Name.StartsWith(p));
             if (luxury > 0.6f) k += lux ? 1.2f : poor ? -0.6f : 0;
             else if (luxury < 0.35f) k += poor ? 1f : lux ? -0.8f : 0;
+            if (Home) { if (NotHome.IsMatch(s.Name)) k -= 4f; else if (HomePrefix.Any(p => s.Name.StartsWith(p))) k += 1.6f; }
             return (s, k);
         }).OrderByDescending(t => t.k).FirstOrDefault();
         return c.s;
