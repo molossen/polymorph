@@ -261,7 +261,7 @@ public sealed partial class EditorApp
         }
         // inside a GTA building its own facade has the windows: none cut in our walls but those picked on it
         if (footprint != null) brief.Style.Windows = 0;
-        var lay = InteriorLayout.Build(brief, footprint, seed, keepAxis: footprint != null);
+        var lay = InteriorLayout.BuildFitted(brief, footprint, seed, keepAxis: footprint != null);
         if (footprint != null)
         {
             // local plan (entrance wall at x = 0) → building plan
@@ -308,7 +308,7 @@ public sealed partial class EditorApp
         {
             EnsureCatalogue();
             iaDoor = InteriorFurnisher.ChooseDoor(iaCatalogue, seed);
-            if (iaDoor != null) InteriorFurnisher.FitOpenings(lay, iaDoor);
+            iaDoorFor = iaDoor != null ? InteriorFurnisher.FitOpenings(lay, iaDoor, InteriorFurnisher.NarrowDoor(iaCatalogue)) : null;
         }
         lay.Plan.Heading = headingDeg;
         lay.Plan.OriginX = origin.X; lay.Plan.OriginY = origin.Y; lay.Plan.OriginZ = origin.Z;
@@ -358,6 +358,7 @@ public sealed partial class EditorApp
     }
     int iaPendingSeed;
     PropStat iaDoor;
+    Dictionary<PlanOpening, PropStat> iaDoorFor;
     /// <summary>The last check of the doors in their frames (empty: all fit).</summary>
     public List<string> InteriorAiDoorProblems { get; private set; } = new();
 
@@ -618,12 +619,12 @@ public sealed partial class EditorApp
             }
             var notes = new List<string>();
             var wanted = WantedProps(iaBrief, iaCatalogue, game, notes);
-            var place = InteriorFurnisher.Furnish(iaLayout, iaCatalogue, new InteriorFurnisher.Options { Seed = iaPendingSeed, Luxury = iaBrief?.Style.Luxury ?? 0.5f, Doors = iaDoors, Wanted = wanted, Book = iaBook, Profiles = iaProfiles, Door = iaDoor }, notes);
+            var place = InteriorFurnisher.Furnish(iaLayout, iaCatalogue, new InteriorFurnisher.Options { Seed = iaPendingSeed, Luxury = iaBrief?.Style.Luxury ?? 0.5f, Doors = iaDoors, Wanted = wanted, Book = iaBook, Profiles = iaProfiles, Door = iaDoor, DoorFor = iaDoorFor }, notes);
             // every door measured in its frame
             if (iaDoors)
             {
                 var cat = iaCatalogue;
-                InteriorAiDoorProblems = InteriorFurnisher.CheckDoors(iaLayout, place, n => cat.Doors.FirstOrDefault(d => d.Name == n));
+                InteriorAiDoorProblems = InteriorFurnisher.CheckDoors(iaLayout, place, n => cat.Doors.FirstOrDefault(d => d.Name == n), iaDoorFor);
                 notes.Add(InteriorAiDoorProblems.Count == 0 ? $"doors: {place.Count(p => p.Door)} in their frames" : "doors: " + string.Join("; ", InteriorAiDoorProblems.Take(4)));
             }
             if (notes.Count > 0) InteriorAiReport += " (" + string.Join("; ", notes.Take(12)) + ")";

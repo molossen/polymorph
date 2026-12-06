@@ -34,6 +34,25 @@ public static class InteriorLayout
     public const float CorridorWidth = 1.6f, DoorWidth = 0.95f, WideDoor = 1.6f, DoorHeight = 2.3f, MinRoomWidth = 2.0f;
 
     /// <param name="keepAxis">The footprint's X is the depth away from the entrance wall (the entrance was chosen): not turned to put the long side along X.</param>
+    /// <summary>
+    /// The layout in a given floor area: when the rooms asked for do not fit (a room narrower than a person and a door
+    /// need), the last ones of the brief (the least needed: they come after the main room and the larger ones) are left
+    /// out, one at a time, and said in the brief's notes.
+    /// </summary>
+    public static InteriorLayoutResult BuildFitted(InteriorBrief brief, Vector2? footprint, int seed = 1, bool keepAxis = false)
+    {
+        var lay = Build(brief, footprint, seed, keepAxis);
+        if (footprint == null) return lay;
+        while (brief.Rooms.Count > 1 && lay.Rooms.Any(r => r.Type != RoomTypes.Hall && MathF.Min(r.Max.X - r.Min.X, r.Max.Y - r.Min.Y) < MinRoomWidth - 0.05f))
+        {
+            var drop = brief.Rooms[^1];
+            brief.Rooms.RemoveAt(brief.Rooms.Count - 1);
+            brief.Notes.Add($"{drop.Name} left out: not enough room in the building");
+            lay = Build(brief, footprint, seed, keepAxis);
+        }
+        return lay;
+    }
+
     public static InteriorLayoutResult Build(InteriorBrief brief, Vector2? footprint = null, int seed = 1, bool keepAxis = false)
     {
         var res = new InteriorLayoutResult();

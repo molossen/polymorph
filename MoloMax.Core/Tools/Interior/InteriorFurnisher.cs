@@ -31,6 +31,8 @@ public static class InteriorFurnisher
         public int Attempts = 4;
         /// <summary>The door model of the interior (its openings were cut to its leaf, see <see cref="FitOpenings"/>).</summary>
         public PropStat Door;
+        /// <summary>The door each doorway was cut for (null: none, the doorway stays open).</summary>
+        public Dictionary<PlanOpening, PropStat> DoorFor;
     }
 
     // ---- doors in their frames. The room builder lines an inner doorway with boards 18 mm thick (the casing sits on them);
@@ -57,36 +59,73 @@ public static class InteriorFurnisher
         return ok[Math.Abs(seed) % ok.Count];
     }
 
+    /// <summary>The narrowest plain door of the game (for a doorway in a short wall).</summary>
+    public static PropStat NarrowDoor(PropCatalogue cat) => cat?.Doors.Where(ProperDoor).OrderBy(d => LeafSize(d).W).ThenByDescending(d => d.Count).FirstOrDefault();
+
     /// <summary>
-    /// The doorways of the plan cut to the door's leaf: an inner one (between two rooms, lined) its leaf plus the lining
-    /// and the play, a street one its leaf plus the play; their height the leaf's. A doorway that no longer fits its wall
-    /// slides along it. Wide openings (arches) stay as they are.
+    /// The doorways of the plan cut to a door's leaf: an inner one (between two rooms, lined) its leaf plus the lining
+    /// and the play, a street one its leaf plus the play; their height the leaf's. Each takes the interior's door, or the
+    /// narrow door when its wall is too short, and slides along its wall to stay 10 cm from the corners and clear of the
+    /// other doorways; one that fits neither stays a doorway without a door. Wide openings (arches) stay as they are.
+    /// Returns the door of each doorway.
     /// </summary>
-    public static void FitOpenings(InteriorLayoutResult lay, PropStat door)
+    public static Dictionary<PlanOpening, PropStat> FitOpenings(InteriorLayoutResult lay, PropStat door, PropStat narrow = null)
     {
-        var (w, h, _) = LeafSize(door);
-        foreach (var op in lay.Plan.Openings.Where(o => !o.Window && o.Width < InteriorLayout.WideDoor - 0.05f))
+        var res = new Dictionary<PlanOpening, PropStat>();
+        var done = new List<(PlanOpening Op, bool AlongY, float Line, float From, float To)>();
+        // what a doorway must keep clear of: the arches and the windows already in the walls
+        foreach (var o in lay.Plan.Openings.Where(o => o.Window || o.Width >= InteriorLayout.WideDoor - 0.05f))
+        {
+            var p = new Vector2(o.X, o.Y);
+            var r0 = lay.Rooms.FirstOrDefault(r => OnBorder(r, p));
+            if (r0 == null) continue;
+            bool ay = MathF.Abs(p.X - r0.Min.X) < 0.15f || MathF.Abs(p.X - r0.Max.X) < 0.15f;
+            float c0 = ay ? p.Y : p.X;
+            done.Add((o, ay, ay ? p.X : p.Y, c0 - o.Width / 2, c0 + o.Width / 2));
+        }
+        foreach (var op in lay.Plan.Openings.Where(o => !o.Window && o.Width < InteriorLayout.WideDoor - 0.05f).ToList())
         {
             var at = new Vector2(op.X, op.Y);
             var rooms = lay.Rooms.Where(r => r.Doors.Any(d => Vector2.Distance(d.At, at) < 0.05f)).ToList();
-            bool inner = rooms.Count >= 2 || lay.Rooms.Count(r => OnBorder(r, at)) >= 2;
-            float width = w + 2 * Play + (inner ? 2 * Lining : 0);
-            float height = h + Play + (inner ? Lining : 0);
-            float roomH = rooms.Count > 0 ? rooms.Min(r => r.Plan.Height) : 3f;
-            op.Width = width; op.Height = MathF.Min(height, roomH - 0.05f);
-            // keep the doorway inside every wall it goes through (10 cm from the corners)
-            foreach (var r in rooms.Count > 0 ? rooms : lay.Rooms.Where(r => OnBorder(r, at)).ToList())
+            if (rooms.Count == 0) rooms = lay.Rooms.Where(r => OnBorder(r, at)).ToList();
+            bool inner = rooms.Count >= 2;
+            bool alongY = rooms.Count > 0 && (MathF.Abs(at.X - rooms[0].Min.X) < 0.15f || MathF.Abs(at.X - rooms[0].Max.X) < 0.15f);
+            float line = alongY ? at.X : at.Y;
+            // the stretch of wall all its rooms share, 10 cm from their corners
+            float lo = float.MinValue, hi = float.MaxValue;
+            foreach (var r in rooms) { lo = MathF.Max(lo, (alongY ? r.Min.Y : r.Min.X) + 0.1f); hi = MathF.Min(hi, (alongY ? r.Max.Y : r.Max.X) - 0.1f); }
+            // less what the doorways already cut on that wall take
+            PropStat chosen = null; float width = 0, pos = alongY ? at.Y : at.X;
+            foreach (var cand in new[] { door, narrow }.Where(d => d != null).Distinct())
             {
-                bool alongY = MathF.Abs(at.X - r.Min.X) < 0.15f || MathF.Abs(at.X - r.Max.X) < 0.15f;
-                float lo = (alongY ? r.Min.Y : r.Min.X) + width / 2 + 0.1f, hi = (alongY ? r.Max.Y : r.Max.X) - width / 2 - 0.1f;
-                if (hi < lo) continue;
-                if (alongY) op.Y = Math.Clamp(op.Y, lo, hi); else op.X = Math.Clamp(op.X, lo, hi);
+                var (w, _, _) = LeafSize(cand);
+                float wd = w + 2 * Play + (inner ? 2 * Lining : 0);
+                if (hi - lo < wd) continue;
+                // the nearest free place on the stretch
+                float best = float.NaN;
+                for (float k = 0; k <= hi - lo && float.IsNaN(best); k += 0.05f)
+                    foreach (var c in new[] { pos + k, pos - k })
+                    {
+                        if (c - wd / 2 < lo || c + wd / 2 > hi) continue;
+                        if (done.Any(d => d.AlongY == alongY && MathF.Abs(d.Line - line) < 0.2f && c + wd / 2 + 0.1f > d.From && c - wd / 2 - 0.1f < d.To)) continue;
+                        best = c; break;
+                    }
+                if (float.IsNaN(best)) continue;
+                chosen = cand; width = wd; pos = best; break;
             }
+            if (chosen == null) { res[op] = null; continue; }
+            var (lw, lh, _) = LeafSize(chosen);
+            float roomH = rooms.Count > 0 ? rooms.Min(r => r.Plan.Height) : 3f;
+            op.Width = width; op.Height = MathF.Min(lh + Play + (inner ? Lining : 0), roomH - 0.05f);
+            if (alongY) op.Y = pos; else op.X = pos;
+            done.Add((op, alongY, line, pos - width / 2, pos + width / 2));
+            res[op] = chosen;
             var moved = new Vector2(op.X, op.Y);
             foreach (var r in lay.Rooms)
                 for (int i = 0; i < r.Doors.Count; i++)
                     if (Vector2.Distance(r.Doors[i].At, at) < 0.05f) r.Doors[i] = (moved, r.Doors[i].Inward, width);
         }
+        return res;
     }
 
     static bool OnBorder(LaidRoom r, Vector2 p) =>
@@ -97,7 +136,7 @@ public static class InteriorFurnisher
     /// Every door measured against its doorway: the gap at each jamb (0 to 3 cm, never into the frame), the leaf on the
     /// wall's line, standing on the floor, under the head. Returns what does not fit (empty: every door sits in its frame).
     /// </summary>
-    public static List<string> CheckDoors(InteriorLayoutResult lay, IEnumerable<PropPlacement> placed, Func<string, PropStat> stat)
+    public static List<string> CheckDoors(InteriorLayoutResult lay, IEnumerable<PropPlacement> placed, Func<string, PropStat> stat, Dictionary<PlanOpening, PropStat> doorFor = null)
     {
         var res = new List<string>();
         float floor = lay.Rooms.FirstOrDefault()?.Plan.FloorZ ?? 0;
@@ -135,8 +174,28 @@ public static class InteriorFurnisher
         }
         // doorways that should have a door and have none
         foreach (var op in lay.Plan.Openings.Where(o => !o.Window && o.Width < InteriorLayout.WideDoor - 0.05f))
+        {
+            if (doorFor != null && doorFor.TryGetValue(op, out var df) && df == null) continue; // left open on purpose (no door fits its wall)
             if (!placed.Any(x => x.Door && Vector2.Distance(new Vector2(x.Position.X, x.Position.Y), new Vector2(op.X, op.Y)) < 1.5f))
                 res.Add($"doorway at {op.X:0.0},{op.Y:0.0}: no door");
+        }
+        // two doorways overlapping on a wall
+        var ops = lay.Plan.Openings.Where(o => !o.Window).ToList();
+        bool? AlongY(PlanOpening o)
+        {
+            var p = new Vector2(o.X, o.Y); var r0 = lay.Rooms.FirstOrDefault(r => OnBorder(r, p));
+            return r0 == null ? null : MathF.Abs(p.X - r0.Min.X) < 0.15f || MathF.Abs(p.X - r0.Max.X) < 0.15f;
+        }
+        for (int i = 0; i < ops.Count; i++)
+            for (int j = i + 1; j < ops.Count; j++)
+            {
+                var a = ops[i]; var b = ops[j];
+                var ya = AlongY(a); if (ya == null || ya != AlongY(b)) continue;
+                // on the same wall line (a vertical wall: same x; a horizontal one: same y)
+                bool sameX = ya == true && MathF.Abs(a.X - b.X) < 0.2f, sameY = ya == false && MathF.Abs(a.Y - b.Y) < 0.2f;
+                float gap = sameX ? MathF.Abs(a.Y - b.Y) - (a.Width + b.Width) / 2 : sameY ? MathF.Abs(a.X - b.X) - (a.Width + b.Width) / 2 : 1;
+                if ((sameX || sameY) && gap < 0.05f) res.Add($"doorways at {a.X:0.0},{a.Y:0.0} (w {a.Width:0.00}) and {b.X:0.0},{b.Y:0.0} (w {b.Width:0.00}) overlap");
+            }
         return res;
     }
 
@@ -313,7 +372,7 @@ public static class InteriorFurnisher
                 if (p != null) { res.Add(p); hung++; }
             }
         }
-        if (opt.Doors && cat.Doors.Count > 0) PlaceDoors(layout, cat, res, opt.Door);
+        if (opt.Doors && cat.Doors.Count > 0) PlaceDoors(layout, cat, res, opt.Door, opt.DoorFor);
         return res;
     }
 
@@ -480,12 +539,14 @@ public static class InteriorFurnisher
     }
 
     /// <summary>A game door in every opening between two rooms (the street door too), in the middle of the gap.</summary>
-    static void PlaceDoors(InteriorLayoutResult layout, PropCatalogue cat, List<PropPlacement> res, PropStat chosen)
+    static void PlaceDoors(InteriorLayoutResult layout, PropCatalogue cat, List<PropPlacement> res, PropStat chosen, Dictionary<PlanOpening, PropStat> doorFor)
     {
         foreach (var op in layout.Plan.Openings.Where(o => !o.Window))
         {
-            // the interior's door (the doorways were cut to it), else the plain door closest to the doorway
-            var d = chosen ?? cat.Doors.Where(ProperDoor).OrderBy(s => MathF.Abs(LeafSize(s).W - op.Width)).ThenByDescending(s => s.Count).FirstOrDefault();
+            // the door the doorway was cut for, else the plain door closest to the doorway
+            PropStat d;
+            if (doorFor != null && doorFor.TryGetValue(op, out var df)) { if (df == null) continue; d = df; }
+            else d = chosen ?? cat.Doors.Where(ProperDoor).OrderBy(s => MathF.Abs(LeafSize(s).W - op.Width)).ThenByDescending(s => s.Count).FirstOrDefault();
             if (d == null) continue;
             if (LeafSize(d).W > op.Width - 0.004f) continue; // the leaf does not fit (arches, odd doorways stay open)
             if (op.Width - LeafSize(d).W > 0.12f) continue; // a wide passage, not a doorway for this door

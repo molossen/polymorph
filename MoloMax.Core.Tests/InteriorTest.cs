@@ -252,16 +252,21 @@ static class InteriorTest
             {
                 var gcat = PropCatalogue.FromJson(File.ReadAllText(path));
                 int doors = 0; var problems = new List<string>();
-                foreach (var pr in InteriorExamples.Prompts.Take(8))
+                var narrow = InteriorFurnisher.NarrowDoor(gcat);
+                var cases = InteriorExamples.Prompts.Take(8).Select(p => (p, (Vector2?)null))
+                    .Concat(new[] { ("clothing shop, fitting room, stock room", (Vector2?)new Vector2(8.4f, 6.6f)), ("apartment with 3 bedrooms, 2 bathrooms and an office", (Vector2?)new Vector2(12f, 9f)), ("small bar with a toilet and a storage", (Vector2?)new Vector2(6f, 7f)) });
+                int tight = 0;
+                foreach (var (pr, fp) in cases)
                     for (int sd = 1; sd <= 3; sd++)
                     {
-                        var lay = InteriorLayout.Build(PromptParser.Parse(pr), null, sd);
+                        var lay = fp == null ? InteriorLayout.Build(PromptParser.Parse(pr), null, sd) : InteriorLayout.BuildFitted(PromptParser.Parse(pr), fp, sd, true);
                         var door = InteriorFurnisher.ChooseDoor(gcat, sd);
                         if (door == null) { problems.Add("no plain door in the catalogue"); break; }
-                        InteriorFurnisher.FitOpenings(lay, door);
-                        var placed = InteriorFurnisher.Furnish(lay, gcat, new InteriorFurnisher.Options { Seed = sd, Door = door }, new List<string>());
+                        var df = InteriorFurnisher.FitOpenings(lay, door, narrow);
+                        var placed = InteriorFurnisher.Furnish(lay, gcat, new InteriorFurnisher.Options { Seed = sd, Door = door, DoorFor = df }, new List<string>());
                         doors += placed.Count(x => x.Door);
-                        problems.AddRange(InteriorFurnisher.CheckDoors(lay, placed, n => gcat.Doors.FirstOrDefault(d => d.Name == n)).Select(x => $"[{pr[..Math.Min(20, pr.Length)]} {sd}] {x}"));
+                        if (fp != null) { tight++; if (lay.Rooms.Any(r => r.Type != RoomTypes.Hall && MathF.Min(r.Max.X - r.Min.X, r.Max.Y - r.Min.Y) < 1.9f)) problems.Add($"[{pr} {sd}] a room narrower than 1.9 m in the building"); }
+                        problems.AddRange(InteriorFurnisher.CheckDoors(lay, placed, n => gcat.Doors.FirstOrDefault(d => d.Name == n), df).Select(x => $"[{pr[..Math.Min(20, pr.Length)]} {sd}] {x}"));
                     }
                 Check("doors: every door sits in its frame (jambs 0-3 cm, on the floor, under the head)", problems.Count == 0 && doors > 20, $"{doors} doors; " + string.Join(" | ", problems.Take(6)));
                 // the check sees a door that does not fit: a doorway left at its old width with a 1.3 m door forced in
