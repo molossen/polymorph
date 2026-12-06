@@ -153,7 +153,7 @@ public sealed partial class EditorApp
         string gen = null;
         foreach (var x in OffCamera(GenerateAndWait(prompt, 5, s => gen = s))) yield return x;
         interiorAiOpen = false;
-        var shell = Scene.Objects.Where(o => o.Folder == InteriorFolder && o.GtaType == GtaObjectType.MloRoom).ToList();
+        var shell = Scene.Objects.Where(o => o.GtaType == GtaObjectType.MloRoom && !o.Hidden).ToList();
         if (shell.Count > 0)
         {
             var mn = shell.Select(o => o.WorldBounds().Item1).Aggregate(Vector3.Min); var mx = shell.Select(o => o.WorldBounds().Item2).Aggregate(Vector3.Max);
@@ -272,6 +272,53 @@ public sealed partial class EditorApp
         Mark("stop");
         foreach (var x in EndFilm()) yield return x;
         Hour = hour0; ShowExplorer = exp0; ShowPanel = panel0; ShowStats = stats0; tutHideCursor = false; Maximized = false;
+    }
+
+    /// <summary>The Interior AI part of the overview on its own (filter "TUTO 41"; frames in video/41_overview_ia).</summary>
+    IEnumerable<object> TutOverviewIa()
+    {
+        var gtaFolder = SelfTestArgs.ElementAtOrDefault(0);
+        Fresh();
+        bool exp0 = ShowExplorer, panel0 = ShowPanel, stats0 = ShowStats;
+        Maximized = true; var vp = Viewports[ActiveViewport]; vp.Camera.Ortho = false; vp.Shading = ShadingMode.Realistic;
+        if (game == null && !string.IsNullOrEmpty(gtaFolder)) { Settings.GtaFolder = gtaFolder; if (gameTask == null || gameTask.IsCompleted) StartGameLoad(gtaFolder); }
+        yield return Until(() => game != null || gameError != null, 400);
+        ShowExplorer = false; ShowPanel = false; ShowStats = false; tutHideCursor = true;
+        var cam = vp.Camera;
+        InteriorAiCondition = 1; InteriorAiHead = 0; InteriorAiArchAmount = 0; InteriorAiSkirting = 0; InteriorAiFrame = 0; InteriorAiTrimTexture = 0;
+        InteriorAiSkirtingColour = null; InteriorAiFrameColour = null;
+        const string prompt = "a luxury mansion with a living room, a dining room, a kitchen and two bedrooms";
+        iaPrompt = prompt;
+        string gen = null;
+        foreach (var x in GenerateAndWait(prompt, 5, s => gen = s)) yield return x;
+        Note("interior AI: " + gen);
+        interiorAiOpen = false; ShowExplorer = false; ShowPanel = false;
+        var shell = Scene.Objects.Where(o => o.GtaType == GtaObjectType.MloRoom && !o.Hidden).ToList();
+        Expect(shell.Count > 0, $"interior rooms: {shell.Count}");
+        foreach (var x in StartFilm("41_overview_ia", 0)) yield return x;
+        tutCaption = null; ShowPanel = false; tutHideCursor = true;
+        if (shell.Count > 0)
+        {
+            var mn = shell.Select(o => o.WorldBounds().Item1).Aggregate(Vector3.Min); var mx = shell.Select(o => o.WorldBounds().Item2).Aggregate(Vector3.Max);
+            var c = new Vector3((mn.X + mx.X) / 2, (mn.Y + mx.Y) / 2, mn.Z + 0.3f); float R = MathF.Max(mx.X - mn.X, mx.Y - mn.Y) * 1.1f + 3f;
+            Mark("interior_ai");
+            for (int i = 0; i < 200; i++) { float t = Ease(i / 199f); cam.Target = c; cam.Distance = R; cam.Yaw = -1.25f + 0.8f * t; cam.Pitch = 0.95f - 0.12f * t; yield return Frames(1); }
+            Mark("arches");
+            var hall = Scene.Plan.Rooms.FirstOrDefault(r => r.Name == "hall");
+            if (hall != null)
+            {
+                float hy = (hall.Y0 + hall.Y1) / 2, x0 = hall.X0 + (hall.X1 - hall.X0) * 0.48f, x1 = hall.X0 + (hall.X1 - hall.X0) * 0.28f;
+                var o = new Vector3(Scene.Plan.OriginX, Scene.Plan.OriginY, Scene.Plan.OriginZ);
+                for (int i = 0; i < 150; i++) { float t = Ease(i / 149f); cam.Target = o + new Vector3(x0 + (x1 - x0) * t, hy, 1.45f); cam.Distance = 3.2f; cam.Yaw = 0; cam.Pitch = 0.03f; yield return Frames(1); }
+            }
+            Mark("ia_window");
+            interiorAiOpen = true;
+            for (int i = 0; i < 120; i++) { cam.Orbit(0.08f, 0); yield return Frames(1); }
+            interiorAiOpen = false;
+        }
+        Mark("stop");
+        foreach (var x in EndFilm()) yield return x;
+        ShowExplorer = exp0; ShowPanel = panel0; ShowStats = stats0; tutHideCursor = false; Maximized = false;
     }
 
     /// <summary>Interior AI from a script: generate, then wait for the furniture (the status names the props placed).</summary>
