@@ -64,7 +64,7 @@ public static class InteriorTrim
         else if (Any("mixed arches", "arcs variés", "arcs mélangés")) head = 5;
         else if (Any("arch", "arches", "arched", "arched doorways", "archways", "archway", "round arch", "round arches", "arc", "arcs", "en arc", "arc rond", "arcs ronds", "voûte", "voûtes", "voutes")) head = 2;
         int amount = 0;
-        if (Any("every doorway", "all doorways", "toutes les portes", "tous les passages", "partout")) amount = 4;
+        if (Any("every doorway", "all doorways", "everywhere", "toutes les portes", "tous les passages", "partout")) amount = 4;
         else if (Any("a few arches", "quelques arcs")) amount = 1;
         int sk = 0;
         if (Any("no skirting", "no baseboards", "sans plinthe", "sans plinthes")) sk = 9;
