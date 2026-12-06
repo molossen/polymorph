@@ -38,7 +38,7 @@ public sealed class RoomCheck
             Mark(blocked, mn, f.Min - new Vector2(Person), f.Max + new Vector2(Person), w, h);
         }
         // walls: a person cannot stand closer than their radius
-        int pr = (int)MathF.Ceiling(Person / Cell);
+        int pr = (int)MathF.Ceiling(Person / Cell - 0.5f); // cells whose centre is nearer the wall than a person's radius
         for (int x = 0; x < w; x++) for (int y = 0; y < h; y++) if (x < pr || y < pr || x >= w - pr || y >= h - pr) blocked[x, y] = true;
         // walk from each door
         var seen = new bool[w, h];
@@ -77,6 +77,8 @@ public sealed class RoomCheck
                 dirList.Add(fd);
                 // a sofa, a bed, a chair is also reached from its sides (round the coffee table, along the bed)
                 if (role is "sofa" or "armchair" or "bed" or "booth" or "dchair" or "ochair") { dirList.Add(new Vector2(-fd.Y, fd.X)); dirList.Add(new Vector2(fd.Y, -fd.X)); }
+                // a chair at a table or a desk faces it: it is pulled back to sit
+                if (role is "dchair" or "ochair") dirList.Add(-fd);
             }
             else dirList.AddRange(new[] { Vector2.UnitX, -Vector2.UnitX, Vector2.UnitY, -Vector2.UnitY });
             IEnumerable<Vector2> dirs = dirList;
@@ -101,8 +103,9 @@ public sealed class RoomCheck
 
     static void Mark(bool[,] g, Vector2 mn, Vector2 a, Vector2 b, int w, int h)
     {
-        int x0 = Math.Max(0, (int)((a.X - mn.X) / Cell)), y0 = Math.Max(0, (int)((a.Y - mn.Y) / Cell));
-        int x1 = Math.Min(w - 1, (int)((b.X - mn.X) / Cell)), y1 = Math.Min(h - 1, (int)((b.Y - mn.Y) / Cell));
+        // the cells whose centre is inside the box (a box edge on a cell line does not take the next cell)
+        int x0 = Math.Max(0, (int)MathF.Ceiling((a.X - mn.X) / Cell - 0.5f)), y0 = Math.Max(0, (int)MathF.Ceiling((a.Y - mn.Y) / Cell - 0.5f));
+        int x1 = Math.Min(w - 1, (int)MathF.Floor((b.X - mn.X) / Cell - 0.5f)), y1 = Math.Min(h - 1, (int)MathF.Floor((b.Y - mn.Y) / Cell - 0.5f));
         for (int x = x0; x <= x1; x++) for (int y = y0; y <= y1; y++) g[x, y] = true;
     }
 

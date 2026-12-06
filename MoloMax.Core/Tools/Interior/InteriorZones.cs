@@ -486,10 +486,24 @@ public sealed class RoomComposer
     {
         var zc = (zMin + zMax) / 2;
         float zw = zMax.X - zMin.X, zd = zMax.Y - zMin.Y;
-        var table = P("dtable", s => MathF.Max(s.Size.X, s.Size.Y) < MathF.Max(zw, zd) - 1.6f && MathF.Min(s.Size.X, s.Size.Y) < MathF.Min(zw, zd) - 1.4f)
+        // first a table that leaves a chair and a way behind it on both long sides (pulled back to sit)
+        var table = P("dtable", s => MathF.Max(s.Size.X, s.Size.Y) < MathF.Max(zw, zd) - 1.6f && MathF.Min(s.Size.X, s.Size.Y) < MathF.Min(zw, zd) + 0.4f - 2 * 1.15f)
+                    ?? P("dtable", s => MathF.Max(s.Size.X, s.Size.Y) < MathF.Max(zw, zd) - 1.6f && MathF.Min(s.Size.X, s.Size.Y) < MathF.Min(zw, zd) - 1.4f)
                     ?? P("dtable", s => MathF.Max(s.Size.X, s.Size.Y) < MathF.Max(zw, zd) - 1.2f && MathF.Min(s.Size.X, s.Size.Y) < MathF.Min(zw, zd) - 1.2f);
         if (table == null) return;
         var along = zw >= zd ? Vector2.UnitX : Vector2.UnitY;
+        // a door on a long side: the table slides along the room so the chairs on that side are not in its way
+        {
+            float tl = MathF.Max(table.Size.X, table.Size.Y), span = (along == Vector2.UnitX ? zw : zd);
+            float room = MathF.Max(0, (span - tl - 1.3f) / 2);
+            foreach (var dr in Room.Doors)
+            {
+                float u = Vector2.Dot(dr.At - zc, along), need = tl / 2 + 0.3f + dr.Width / 2;
+                if (MathF.Abs(Vector2.Dot(dr.Inward, along)) > 0.5f || MathF.Abs(u) >= need) continue;
+                float shift = MathF.Min(room, need - MathF.Abs(u));
+                zc -= along * MathF.Sign(u == 0 ? 1 : u) * shift;
+            }
+        }
         // the table's long side along the zone's long side
         var t = At(table, zc, new Vector2(-along.Y, along.X), surface: true, longAcross: false);
         if (t == null) return;
@@ -498,14 +512,24 @@ public sealed class RoomComposer
         var chair = P("dchair");
         if (chair != null)
         {
-            int n = Math.Max(1, (int)((tLen - 0.2f) / 0.6f));
+            float step = MathF.Max(0.6f, MathF.Max(chair.Size.X, chair.Size.Y) + 0.1f);
+            int n = Math.Max(1, (int)((tLen - 0.2f) / step));
             var across = new Vector2(-along.Y, along.X);
             foreach (var sd in new[] { -1, 1 })
                 for (int i = 0; i < n; i++)
                 {
-                    float o = (i - (n - 1) / 2f) * 0.6f;
-                    var at = zc + along * o + across * sd * (tW / 2 + 0.28f);
+                    float o = (i - (n - 1) / 2f) * step;
+                    // the seat just clear of the table's edge (its box is the chair's whole depth)
+                    float cd = MathF.Min(chair.Size.X, chair.Size.Y);
+                    var at = zc + along * o + across * sd * (tW / 2 + MathF.Max(0.28f, cd / 2 + 0.05f));
                     At(chair, at, -across * sd);
+                }
+            // a chair at each end of a long table (the head of a meeting table)
+            if (tLen > 1.6f)
+                foreach (var sd in new[] { -1, 1 })
+                {
+                    float cd = MathF.Min(chair.Size.X, chair.Size.Y);
+                    At(chair, zc + along * sd * (tLen / 2 + MathF.Max(0.28f, cd / 2 + 0.05f)), -along * sd);
                 }
         }
         var pend = P("ceiling", s => s.Name.Contains("pendant") || s.Name.Contains("chandelier"));

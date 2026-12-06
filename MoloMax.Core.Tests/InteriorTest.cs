@@ -277,6 +277,22 @@ static class InteriorTest
                 var placedBad = InteriorFurnisher.Furnish(layBad, gcat, new InteriorFurnisher.Options { Seed = 1, Door = big }, new List<string>());
                 var probBad = InteriorFurnisher.CheckDoors(layBad, placedBad, n => gcat.Doors.FirstOrDefault(d => d.Name == n));
                 Check("doors: the check sees a door with gaps at its jambs", probBad.Any(x => x.Contains("gap at the jamb")), string.Join(" | ", probBad.Take(3)));
+                // a meeting room gets its table and the chairs round it
+                {
+                    var c2 = PropCatalogue.FromJson(File.ReadAllText(path));
+                    if (!c2.ByType.TryGetValue("dining", out var dl)) c2.ByType["dining"] = dl = new();
+                    dl.Add(new PropStat { Name = "test_din_table_01", Type = "dining", Count = 50, Min = new[] { -1.2f, -0.55f, 0f }, Max = new[] { 1.2f, 0.55f, 0.78f } });
+                    var bk = RoleBook.Build(c2);
+                    var lm = InteriorLayout.Build(PromptParser.Parse("a bank with a meeting room"), null, 1);
+                    var mnotes = new List<string>();
+                    var pm = InteriorFurnisher.Furnish(lm, c2, new InteriorFurnisher.Options { Seed = 1, Book = bk }, mnotes);
+                    var inMeeting = pm.Where(x => x.Room == "meeting").ToList();
+                    int chairs = inMeeting.Count(x => RoleBook.RoleOf(x.Archetype, (bk.ByRole.Values.SelectMany(v => v).FirstOrDefault(q => q.Name == x.Archetype)?.Size) ?? Vector3.Zero) == "dchair");
+                    var mr = lm.Rooms.First(x => x.Type == RoomTypes.Meeting);
+                    var chs = bk.ByRole["dchair"].Where(q => inMeeting.Any(x => x.Archetype == q.Name)).Select(q => $"{q.Name} {q.Size}");
+                    Console.WriteLine($"   meeting room {mr.Min}..{mr.Max} doors {string.Join(";", mr.Doors.Select(d => d.At + "/" + d.Inward))}; chairs {string.Join(" ", chs)}; " + string.Join(" | ", inMeeting.Select(x => $"{x.Archetype} {x.Position.X:0.00},{x.Position.Y:0.00} yaw {x.Yaw * 57.3f:0}")));
+                    Check("meeting: a table with chairs round it", inMeeting.Any(x => x.Archetype == "test_din_table_01") && chairs >= 4, $"{chairs} chairs; " + string.Join(",", inMeeting.Select(x => x.Archetype)));
+                }
                 Check("doors: no shower screen or gate chosen as a door", gcat.Doors.Where(InteriorFurnisher.ProperDoor).All(d => !d.Name.Contains("shower")));
             }
         }
