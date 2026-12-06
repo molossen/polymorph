@@ -281,12 +281,31 @@ public sealed partial class EditorApp
     void CopyVanillaRoom(VanillaInterior vi, int roomIndex, SceneObject target)
     {
         var src = vi.Rooms[roomIndex];
-        var ents = vi.Entities.Where(e => e.Room == src.Name && PropCategories.Reusable(e.Archetype, e.Size, null)).ToList();
-        // the vanilla room's floor: the lowest bottom of its pieces standing on the ground
-        float floor = ents.Count == 0 ? src.Min.Z : ents.Min(e => e.Position.Z + e.BoxMin.Z);
+        var all = vi.Entities.Where(e => e.Room == src.Name).ToList();
+        var ents = all.Where(e => PropCategories.Reusable(e.Archetype, e.Size, null)).ToList();
+        // the vanilla room's floor: the lowest bottom of what stands in it
+        float floor = all.Count == 0 ? src.Min.Z : all.Min(e => e.Position.Z + e.BoxMin.Z);
+        // a piece standing on built-in furniture of that interior (a kettle on a counter melted into its shell) would
+        // float in the new room: kept only on the floor, hung on a wall, or on another piece that comes along
+        (Vector3 Min, Vector3 Max) Box(VanillaEntity e)
+        {
+            var pts = Enumerable.Range(0, 8).Select(k => e.Position + Vector3.Transform(new Vector3((k & 1) == 0 ? e.BoxMin.X : e.BoxMax.X, (k & 2) == 0 ? e.BoxMin.Y : e.BoxMax.Y, (k & 4) == 0 ? e.BoxMin.Z : e.BoxMax.Z), e.Rotation)).ToList();
+            return (pts.Aggregate(Vector3.Min), pts.Aggregate(Vector3.Max));
+        }
+        var kept = new List<VanillaEntity>(); var dropped = new List<string>();
+        foreach (var e in ents.OrderBy(e => Box(e).Min.Z))
+        {
+            var b = Box(e);
+            bool onFloor = b.Min.Z - floor < 0.15f;
+            bool hung = (b.Max.X - b.Min.X < 0.15f || b.Max.Y - b.Min.Y < 0.15f) && b.Min.Z - floor > 0.8f;
+            bool onKept = kept.Any(k => { var kb = Box(k); return MathF.Abs(kb.Max.Z - b.Min.Z) < 0.12f && b.Min.X < kb.Max.X && b.Max.X > kb.Min.X && b.Min.Y < kb.Max.Y && b.Max.Y > kb.Min.Y; });
+            if (onFloor || hung || onKept) kept.Add(e); else dropped.Add(e.Archetype);
+        }
+        ents = kept;
         var tpl = RoomTemplate.Capture(src.Name, new Vector2(src.Max.X - src.Min.X, src.Max.Y - src.Min.Y),
             ents.Select(e => (e.Archetype, new Vector3(e.Position.X - src.Min.X, e.Position.Y - src.Min.Y, e.Position.Z - floor), YawOf(e.Rotation), e.BoxMin, e.BoxMax, e.Set)));
         ApplyTemplate(tpl, target);
+        if (dropped.Count > 0) { modTplNotes.AddRange(dropped.Distinct().Select(d => d + ": stood on that interior's built-in furniture")); modStatus += $" {dropped.Count} left out: they stood on built-in furniture of {vi.Name}."; }
     }
 
     static float YawOf(Quaternion q)
