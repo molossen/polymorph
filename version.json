@@ -1,7 +1,7 @@
 {
-  "version": "2.2.0",
-  "setup": "https://molossen.github.io/polymorph/Polymorph-Setup-2.2.0.exe",
-  "size": 64413741,
-  "sha256": "2a002c1f420c6659418dce893ca2aa812dfe4e97dec0244efb414ff196859922",
-  "notes": "- MAP layers: parked cars (car generators), occlusion and navmesh around the camera; click to edit, saved in the map\n- Occluders: move, resize, delete, or make one from a selected building\n- Characters window (GTA menu): the game's peds and animals, their outfits and any animation, with the TaskPlayAnim line for scripts\n- A game map opened for editing shows all its models at once, textured\n- New website and README built around two workflow films: a model from zero to the game, and editing the game's map\n- No more flickering far away (since 2.1.3)\n- Polymorph Discord: https://discord.gg/RWB28mvJU9"
+  "version": "2.2.1",
+  "setup": "https://molossen.github.io/polymorph/Polymorph-Setup-2.2.1.exe",
+  "size": 64554154,
+  "sha256": "577deec3fd7f963e71d7223fdc57563db58bc469f107cb00405212eb6b1f2a18",
+  "notes": "- Interior AI (beta): describe a place, get a furnished MLO with the game's own props, also inside a real game building\n- Houses with floors: rooms upstairs, a designed stair, every facade door and window opened\n- Kitchens taken whole from the game's apartments and houses\n- Curtains hung at the window head, cleaner wall and skirting textures\n- Fixes: camera no longer drives away by itself, terrain paint and masks kept on save\n- Polymorph Discord: https://discord.gg/RWB28mvJU9"
 }
