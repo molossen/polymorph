@@ -27,6 +27,9 @@ public sealed partial class EditorApp
         /// <summary>MAP: the map object it is; MODEL: the reference object shown in the scene.</summary>
         public int ObjectId = -1;
         public bool Map;
+        public List<Vector3> Doors;
+        /// <summary>Ground floor height set by hand (null: read from the model).</summary>
+        public float? Ground;
     }
 
     IaBuilding iaBld;
@@ -88,6 +91,11 @@ public sealed partial class EditorApp
         if (!an.EntranceInRect && iaBld.Entrance >= 0) Ui.TextColored(new Vector4(1, 0.7f, 0.3f, 1), "The entrance opens on a small part of the building: the rooms take the largest part, their street door on its nearest side.");
         ImGui.SameLine();
         if (ImGui.SmallButton("Forget it")) ClearBuilding();
+        float gnd = an.GroundZ;
+        ImGui.SetNextItemWidth(160);
+        if (ImGui.DragFloat("Ground floor height", ref gnd, 0.05f, an.GroundZ - 20, an.GroundZ + 40, "%.2f m") ) iaGroundEdit = gnd;
+        if (iaGroundEdit is { } ge && !ImGui.IsItemActive()) { iaGroundEdit = null; ReadBuildingAgain(ge); }
+        Theme.Tip("Where the floor of the interior is (world height). Read from the facade; set it by hand when the building stands on a slope or a pedestal: its floor, doors and windows are read again at that height.");
         // the openings: entrance (one), the others ticked
         if (ImGui.BeginTable("##opens", 4, ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.RowBg | ImGuiTableFlags.ScrollY, new Vector2(-1, MathF.Min(170, 26 + an.Openings.Count * 22))))
         {
@@ -120,6 +128,16 @@ public sealed partial class EditorApp
         Theme.Tip("Occluders are boxes and shapes that tell the game what it need not draw behind a building. Over an interior they would hide the inside: the export writes a copy of their maps without them (same name, it replaces the game's).");
     }
     int iaHover = -1;
+    float? iaGroundEdit;
+
+    /// <summary>The same building read again with the ground floor at another height.</summary>
+    void ReadBuildingAgain(float ground)
+    {
+        var b = iaBld; if (b == null || iaBldTask != null) return;
+        var picked = b.An?.Openings.Where(o => o.Source == "picked").ToList() ?? new();
+        b.Ground = ground;
+        iaBldTask = System.Threading.Tasks.Task.Run(() => { Analyse(b); foreach (var o in picked) b.An.Openings.Add(o); return b; });
+    }
 
     void ClearBuilding()
     {
@@ -154,9 +172,13 @@ public sealed partial class EditorApp
     void PickBuildingModel(GameAsset a)
     {
         var g = game;
-        var pl = g.PlacementsOf(a);
-        var world = pl.Count > 0 ? Matrix4x4.CreateScale(pl[0].Scale) * Matrix4x4.CreateFromQuaternion(pl[0].Rotation) * Matrix4x4.CreateTranslation(pl[0].Position) : Matrix4x4.Identity;
-        iaBldTask = System.Threading.Tasks.Task.Run(() => ReadBuilding(g, a.Name, a.Hash, a, world, null, false, -1));
+        iaBldTask = System.Threading.Tasks.Task.Run(() =>
+        {
+            g.BuildMapIndex(); // where the map places each model (read once)
+            var pl = g.PlacementsOf(a);
+            var world = pl.Count > 0 ? Matrix4x4.CreateScale(pl[0].Scale) * Matrix4x4.CreateFromQuaternion(pl[0].Rotation) * Matrix4x4.CreateTranslation(pl[0].Position) : Matrix4x4.Identity;
+            return ReadBuilding(g, a.Name, a.Hash, a, world, null, false, -1);
+        });
     }
 
     /// <summary>MODEL: an object of the scene (imported or sent from MAP) used as the building, where it stands in the world.</summary>
@@ -176,7 +198,7 @@ public sealed partial class EditorApp
                     tm.Add(mi);
                 }
             b.Mats = mlist; b.TriMat = tm.ToArray();
-            Analyse(b, null);
+            Analyse(b);
             return b;
         });
     }
@@ -196,13 +218,14 @@ public sealed partial class EditorApp
             }
         b.TriMat = tm.ToArray();
         b.Mats = ld.R?.Materials.Select(m => (m.Name ?? "", m.Shader ?? "")).ToList() ?? new();
-        Analyse(b, doors);
+        b.Doors = doors;
+        Analyse(b);
         return b;
     }
 
-    static void Analyse(IaBuilding b, List<Vector3> doors)
+    static void Analyse(IaBuilding b)
     {
-        b.An = BuildingAnalysis.Analyse(b.Tris, i => b.TriMat[i] >= 0 && b.TriMat[i] < b.Mats.Count ? b.Mats[b.TriMat[i]] : ("", ""), null, doors);
+        b.An = BuildingAnalysis.Analyse(b.Tris, i => b.TriMat[i] >= 0 && b.TriMat[i] < b.Mats.Count ? b.Mats[b.TriMat[i]] : ("", ""), b.Ground, b.Doors);
         // the entrance: the best door the rooms can start from
         b.Entrance = -1; float best = float.MinValue;
         for (int i = 0; i < b.An.Openings.Count; i++)
@@ -219,6 +242,7 @@ public sealed partial class EditorApp
         var t = iaBldTask; iaBldTask = null;
         if (!t.IsCompletedSuccessfully) { iaStatus = "Building not read: " + (t.Exception?.InnerException?.Message ?? "?"); return; }
         if (iaBld != null && !iaBld.Map && iaBld.ObjectId >= 0 && iaBld.ObjectId != t.Result.ObjectId) { var old = iaBld.ObjectId; Scene.RemoveObjects(o => o.Id == old); }
+        bool fresh = !ReferenceEquals(iaBld, t.Result);
         iaBld = t.Result;
         // MODEL: the game building shown in the scene with its textures (a reference: not exported, the game has it)
         if (!MapMode && iaBld.ObjectId < 0 && iaBld.Load != null)
@@ -246,7 +270,7 @@ public sealed partial class EditorApp
         ApplyBuildingFrame();
         var an = iaBld.An;
         iaStatus = $"{iaBld.Name}: {an.Openings.Count(o => o.Door)} door(s), {an.Openings.Count(o => !o.Door)} window(s) found; rooms {an.Size.X:0.0} x {an.Size.Y:0.0} m. Tick the entrance, then Generate.";
-        if (!MapMode) FrameBuilding();
+        if (!MapMode && fresh) FrameBuilding();
     }
 
     /// <summary>MODEL: the scene's GTA origin goes to the rooms' corner, square to the building, and the building is shown there.</summary>

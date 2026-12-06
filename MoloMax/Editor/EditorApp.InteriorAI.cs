@@ -459,7 +459,7 @@ public sealed partial class EditorApp
     }
     /// <summary>MAP: the selected building of the map.</summary>
     public string InteriorAiUseSelectedBuilding() { if (Current == null || string.IsNullOrEmpty(Current.Gta.MapArchetype)) return "select a map building first"; PickBuildingFromMap(Current); return "reading " + Current.Gta.MapArchetype; }
-    public bool InteriorAiBuildingBusy => iaBldTask != null;
+    public bool InteriorAiBuildingBusy { get { PumpBuilding(); return iaBldTask != null; } }
     /// <summary>What was read: ground, rooms rectangle, openings (index, kind, world point, source).</summary>
     public string InteriorAiBuildingInfo
     {

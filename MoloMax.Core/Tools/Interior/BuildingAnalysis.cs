@@ -99,39 +99,44 @@ public sealed class BuildingAnalysis
         int W = (int)MathF.Ceiling((lmax.X - lmin.X + 3) / a.Cell) + 1, H = (int)MathF.Ceiling((lmax.Y - lmin.Y + 3) / a.Cell) + 1;
         if ((long)W * H > 4_000_000) { a.Cell = MathF.Sqrt((lmax.X - lmin.X + 3) * (lmax.Y - lmin.Y + 3) / 4_000_000f); W = (int)MathF.Ceiling((lmax.X - lmin.X + 3) / a.Cell) + 1; H = (int)MathF.Ceiling((lmax.Y - lmin.Y + 3) / a.Cell) + 1; }
 
-        // ---- the ground floor: the lowest slice whose walls close round a good part of the largest inside found
+        // ---- the ground floor. The roofs say where the building stands (cells under a face looking up or down, high up);
+        // the walls of its facade go down to the street: the low end of the upright faces along that outline is the ground.
         float gz;
         bool[,] inside = null; bool[,] walls = null; bool[,] outsideTrue = null; bool[,] closed = null;
-        if (ground is { } gk) { gz = gk; (inside, walls, outsideTrue, closed) = Slice(loc, gz + 1.1f, a.GridMin, a.Cell, W, H); }
+        if (ground is { } gk) gz = gk;
         else
         {
-            var tries = new List<(float Z, int Count, bool[,] In, bool[,] Wl, bool[,] Out, bool[,] Cl)>();
-            for (float z = zmin + 0.6f; z < MathF.Min(zmax, zmin + 14); z += 0.5f)
+            var roof = Covered(loc, zmin + 2.5f, a.GridMin, a.Cell, W, H);
+            var near = new bool[W, H];
+            if (Count(roof) * a.Cell * a.Cell > 10)
             {
-                var (ins, wl, ot, cl) = Slice(loc, z, a.GridMin, a.Cell, W, H);
-                tries.Add((z, Count(ins), ins, wl, ot, cl));
+                var toEdge = Distance(roof, W, H);           // inside the roof: cells to its edge
+                var toRoof = Distance(roof, W, H, invert: true); // outside it: cells to the roof
+                int k = Math.Max(1, (int)MathF.Round(1.2f / a.Cell));
+                for (int x = 0; x < W; x++) for (int y = 0; y < H; y++) near[x, y] = roof[x, y] ? toEdge[x, y] <= k : toRoof[x, y] <= k;
             }
-            int maxc = tries.Count > 0 ? tries.Max(t => t.Count) : 0;
-            var pick = tries.FirstOrDefault(t => t.Count >= maxc * 0.55f && t.Count > 0);
-            if (pick.In == null) { a.Notes.Add("no closed outline found"); gz = zmin; }
+            else for (int x = 0; x < W; x++) for (int y = 0; y < H; y++) near[x, y] = true;
+            var bottoms = new List<(float Z, float Area)>();
+            for (int t = 0; t < nt; t++)
+            {
+                var q0 = loc[t * 3]; var q1 = loc[t * 3 + 1]; var q2 = loc[t * 3 + 2];
+                var n = Vector3.Cross(q1 - q0, q2 - q0); float ar = n.Length() * 0.5f;
+                if (ar < 0.02f || MathF.Abs(n.Z) / (ar * 2) > 0.3f) continue;
+                var c = (q0 + q1 + q2) / 3;
+                int cx = (int)((c.X - a.GridMin.X) / a.Cell), cy = (int)((c.Y - a.GridMin.Y) / a.Cell);
+                if (cx < 0 || cy < 0 || cx >= W || cy >= H || !near[cx, cy]) continue;
+                bottoms.Add((MathF.Min(q0.Z, MathF.Min(q1.Z, q2.Z)), ar));
+            }
+            if (bottoms.Count == 0) gz = zmin;
             else
             {
-                (inside, walls, outsideTrue, closed) = (pick.In, pick.Wl, pick.Out, pick.Cl);
-                // where the walls of that floor start: the lowest bottoms of the upright faces cut by the slice
-                var bottoms = new List<float>();
-                for (int t = 0; t < nt; t++)
-                {
-                    var q0 = loc[t * 3]; var q1 = loc[t * 3 + 1]; var q2 = loc[t * 3 + 2];
-                    float lo = MathF.Min(q0.Z, MathF.Min(q1.Z, q2.Z)), hi = MathF.Max(q0.Z, MathF.Max(q1.Z, q2.Z));
-                    if (lo <= pick.Z && hi >= pick.Z) bottoms.Add(lo);
-                }
-                bottoms.Sort();
-                gz = bottoms.Count > 0 ? MathF.Max(bottoms[bottoms.Count / 10], pick.Z - 3f) : pick.Z - 1.1f;
-                // a slice at door height above that ground
-                (inside, walls, outsideTrue, closed) = Slice(loc, gz + 1.1f, a.GridMin, a.Cell, W, H);
-                if (Count(inside) < maxc * 0.4f) (inside, walls, outsideTrue, closed) = (pick.In, pick.Wl, pick.Out, pick.Cl);
+                // the low end: the height under which 4 % of the facade's area starts
+                bottoms.Sort((p, q) => p.Z.CompareTo(q.Z));
+                float total = bottoms.Sum(b => b.Area), acc = 0; gz = bottoms[0].Z;
+                foreach (var b in bottoms) { acc += b.Area; if (acc >= total * 0.04f) { gz = b.Z; break; } }
             }
         }
+        (inside, walls, outsideTrue, closed) = Slice(loc, gz + 1.1f, a.GridMin, a.Cell, W, H);
         // the doors of the facade stand on the ground: their sill is the ground (walls often go on under it)
         if (ground == null && inside != null)
         {
@@ -142,7 +147,7 @@ public sealed class BuildingAnalysis
                 if (string.IsNullOrEmpty(mname) || !DoorWords.IsMatch(mname)) continue;
                 var q0 = loc[t * 3]; var q1 = loc[t * 3 + 1]; var q2 = loc[t * 3 + 2];
                 float lo = MathF.Min(q0.Z, MathF.Min(q1.Z, q2.Z)), hi = MathF.Max(q0.Z, MathF.Max(q1.Z, q2.Z));
-                if (hi - lo < 1.8f || lo < gz - 0.6f || lo > gz + 2.5f) continue;
+                if (hi - lo < 1.8f || lo < gz - 0.6f || lo > gz + 5f) continue;
                 var nn = Vector3.Cross(q1 - q0, q2 - q0); if (nn.Length() < 1e-5f || MathF.Abs(Vector3.Normalize(nn).Z) > 0.35f) continue;
                 doorLo = MathF.Min(doorLo, lo);
             }
