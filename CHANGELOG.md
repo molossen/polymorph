@@ -6,7 +6,7 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 
 | Version | Highlights |
 |---|---|
-| [2.2.1](#221) | **Interior AI**: describe a place, get a furnished MLO with the game's own props. Fixes: camera no longer drives away by itself, terrain Paint keeps the ground, terrain mask kept on save and in .mmx files; Molo One Click in the right-click menu |
+| [2.2.1](#221) | **Interior AI (beta)**: describe a place, get a furnished MLO with the game's own props, also inside a real game building (city hall, bank, police station, office, shops...). Fixes: camera no longer drives away by itself, terrain Paint keeps the ground, terrain mask kept on save and in .mmx files; Molo One Click in the right-click menu |
 | [2.2.0](#220) | MAP layers: parked cars, occlusion and navmesh, edited and saved; Characters window (peds, animals, animations); workflow films |
 | [2.1.3](#213) | No more flickering far away: decals, night windows and props laid on other surfaces stay steady |
 | [2.1.2](#212) | A map resource opened in MAP mode shows its textures (no more white models); steadier clouds |
@@ -64,7 +64,12 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 - **Ready for the game**: the export opens the entrance (the door's faces taken out of a copy of the building's model, the game's collision across the doorway cut round it, lintels kept), takes the game's occluders over the interior out of their maps, and writes the MLO with its collision and lights. The copies keep the game's names: FiveM streams them in place of the originals.
 - **Doors sit in their frames**: one door for the interior, each doorway cut to its leaf (lining and 3 mm play included), the narrow door where a wall is short, doorways kept clear of corners, arches, windows and each other. Every door is measured after furnishing (jambs, wall line, floor, head) and the result is in the report.
 - **Places with their own look**: city hall, bank, police station, clinic, hotel lobby, offices, clothing / convenience / jewelry stores. Each has its rooms, its floors, walls and ceilings per room (a city hall's lobby in marble and stone under a 4.2 m ceiling, its offices in carpet), its light. What the prompt says still wins. Lobbies get a reception desk facing the entrance, waiting benches along the walls and plants; meeting rooms a table with its chairs.
-- **Shops**: "clothing shop", "boutique", "store"... make a sales floor (counter and till facing the entrance, shelves on the walls, clothes rails in rows), fitting rooms, stock room. In a small building, the rooms the prompt did not name are left out first.
+- **Shops** laid out by kind: a convenience store gets grocery or liquor shelves in aisles, a jeweller glass display cases, a clothing store clothes rails in rows; every shop has its counter and till facing the entrance (a desk or a sideboard when the game has no shop counter that fits), shelves on the walls, fitting rooms, a stock room. In a small building, the rooms the prompt did not name are left out first.
+- **Open-plan offices** ("open space office"): the open space is the main room, desks in rows each with its chair.
+- **Lobbies**: the reception desk stands free in the room, facing the street door (the game's own lobby desks are used).
+- **Meeting rooms** keep their chairs on both sides of the table and one at each end.
+- Never in an ordinary place: drug-lab tables, carcasses, casino pieces, telescopes, balustrades; rugs are never taken for a room's floor.
+- **Beta**: Interior AI works, with limits. Some rooms come out sparse, a few props can look out of place (empty clothes rails, a fast-food counter in a shop): look over the result before you ship it. [Video](docs/media/interior_ai_beta.mp4).
 - **Fly speed in MODEL mode** goes up to 600 m/s with the mouse wheel, like in MAP (it stopped at 80 m/s).
 - **Interior AI** (GTA menu, or search "Interior AI"): write what the place is ("luxury apartment, dark green walls,
   marble floors, three bedrooms, warm gold lighting", "nightclub with a dance floor, a bar and a vip room", in English or

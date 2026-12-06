@@ -57,6 +57,16 @@ Each one from start to finish, in the app as it is today.
 *GTA > Characters*: the game's 1,100 peds and animals, their outfits and the 20,000 animation dictionaries, played in
 a loop. One click copies the `TaskPlayAnim` line for your script.
 
+### 5 · Interior AI (beta)
+*GTA > Interior AI*: write what the place is ("city hall lobby with offices", "a bank", "open space office",
+"convenience store", "jewelry store"...) and **Generate**: rooms, finishes, lights, the game's own furniture and doors
+fitted to their frames. Pick a building of the game first (in MAP the selected one, in MODEL by name) and the interior
+is built inside it, the entrance cut, the occluders removed, the collision rebuilt, ready to stream.
+It is a beta: it works, with limits. Look over the result before you ship it.
+
+[![Interior AI](docs/img/interior_ai.jpg)](docs/media/interior_ai_beta.mp4)
+*Interior AI beta, 50 s ([video](docs/media/interior_ai_beta.mp4))*
+
 The films of workflows 1 and 2 are on the [website](https://molossen.github.io/polymorph/#workflows).
 
 ## What's inside
