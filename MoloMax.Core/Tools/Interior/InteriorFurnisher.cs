@@ -35,6 +35,19 @@ public static class InteriorFurnisher
         public Dictionary<PlanOpening, PropStat> DoorFor;
         /// <summary>The kind of place read from the prompt ("convenience store", "jewelry store"...): how a shop floor is laid out.</summary>
         public string Look = "";
+        /// <summary>The game's whole kitchens (apartments, houses): a kitchen room gets one when it fits, else it is composed.</summary>
+        public List<FurnitureSet> Kitchens;
+        /// <summary>How kept the place is (0 spotless .. 1 squalid): picks a modest or a luxury kitchen.</summary>
+        public float Dirt;
+    }
+
+    /// <summary>The game kitchens to try in a room, the best suited first (luxury: the apartments'; a squalid place: the trailer's).</summary>
+    static IEnumerable<FurnitureSet> KitchensFor(Options opt, LaidRoom room, Random rng)
+    {
+        if (opt.Kitchens == null) return Enumerable.Empty<FurnitureSet>();
+        int want = opt.Dirt > 0.6f ? 0 : opt.Luxury >= 0.6f ? 2 : 1;
+        return opt.Kitchens.Where(k => k.Height <= room.Plan.Height + 0.02f && (opt.Dirt > 0.6f || k.Tier > 0))
+                           .OrderBy(k => Math.Abs(k.Tier - want)).ThenBy(_ => rng.Next());
     }
 
     // ---- doors in their frames. The room builder lines an inner doorway with boards 18 mm thick (the casing sits on them);
@@ -262,6 +275,20 @@ public static class InteriorFurnisher
                 var along = new Vector2(-inward.Y, inward.X);
                 var a = at - along * (w / 2 + 0.25f); var b = at + along * (w / 2 + 0.25f) + inward * 1.15f;
                 busy.Add((Vector2.Min(a, b), Vector2.Max(a, b)));
+            }
+            // a kitchen: one of the game's own, whole, when one fits
+            if (type == RoomTypes.Kitchen && opt.Kitchens != null)
+            {
+                List<PropPlacement> kit = null; FurnitureSet chosen = null;
+                foreach (var k in KitchensFor(opt, room, rng)) { kit = FurnitureSets.Place(k, room, mn, mx, busy); if (kit != null) { chosen = k; break; } }
+                if (kit != null)
+                {
+                    res.AddRange(kit);
+                    notes?.Add($"{room.Plan.Name}: the {chosen.Name} kitchen ({chosen.Width:0.0} x {chosen.Depth:0.0} m)");
+                    if (opt.Book != null && opt.CeilingStep > 0) { var cl = new RoomComposer(room, mn, mx, opt.Book, rng, opt.Luxury, busy) { Profiles = opt.Profiles, Look = opt.Look ?? "" }; cl.CeilingGrid(opt.CeilingStep); res.AddRange(cl.Placed); }
+                    continue;
+                }
+                notes?.Add($"{room.Plan.Name}: no game kitchen fits ({(room.Max.X - room.Min.X):0.0} x {(room.Max.Y - room.Min.Y):0.0} m), composed");
             }
             RoomComposer composer = opt.Book != null ? new RoomComposer(room, mn, mx, opt.Book, rng, opt.Luxury, busy) { Profiles = opt.Profiles, Look = opt.Look ?? "" } : null;
             if (type == RoomTypes.Hall)

@@ -257,36 +257,79 @@ public static class RoomPlanBuilder
         return res;
     }
 
+    /// <summary>Material slots of a stair's faces: treads and landings, body (risers, sides, soffits), rails, glass.</summary>
+    public const int StairTread = 0, StairBody = 1, StairRail = 2, StairGlass = 3;
+
     /// <summary>
-    /// The stair's solid pieces round its bottom-wall point: steps of the first flight (V &lt; 0 side) on the floor, the half
-    /// landing, the steps of the second flight (V &gt; 0 side) as a sloped run of blocks, the upper landing's slab, the wall
-    /// between the flights and the guard along the upper landing. Faces look out; faces on the floor are left out.
+    /// A designed dog-leg stair round its bottom-wall point: each step a tread slab with a nosing over a closed riser,
+    /// the flights built up from the floor with a narrow well between them, a half landing at the far end, the upper
+    /// landing over the bottom one; glass balustrades with a top rail along the well and the upper landing, a wall handrail
+    /// on each flight. Faces look out (floor faces left out); <see cref="Face.MatId"/> holds the slot (tread, body, rail, glass).
     /// </summary>
     public static PolyMesh StairMesh(PlanStair st)
     {
         var m = new PolyMesh();
         var U = Vector2.Normalize(new Vector2(st.UX, st.UY)); var V = Vector2.Normalize(new Vector2(st.VX, st.VY));
         int n = PlanStair.Steps(st.Rise); float r = st.Rise / 2 / n, t = PlanStair.Tread;
-        float w = st.Width / 2, sp = PlanStair.Spine / 2, l0 = st.Landing, run = n * t;
-        void Box(float u0, float u1, float v0, float v1, float z0, float z1, bool bottom)
+        float w = st.Width / 2, sp = PlanStair.Spine / 2, l0 = st.Landing, run = n * t, ue = l0 + run, L = ue + PlanStair.TopLanding, R = st.Rise;
+        const float slab = 0.04f, nose = 0.03f, rail = 0.9f;
+        Vector3 P(float u, float v, float z) { var q = U * u + V * v; return new Vector3(q, z); }
+        void Box(float u0, float u1, float v0, float v1, float z0, float z1, bool bottom, int topSlot, int sideSlot)
         {
-            // (u, v) -> plan; the corners' min / max (U and V lie along the axes)
-            Vector2 P(float u, float v) => U * u + V * v;
-            var a = P(u0, v0); var b = P(u1, v1);
-            var mn = new Vector3(Vector2.Min(a, b), z0); var mx = new Vector3(Vector2.Max(a, b), z1);
-            AddBox(m, mn, mx, bottom);
+            var a = P(u0, v0, z0); var b = P(u1, v1, z1);
+            AddBox(m, Vector3.Min(a, b), Vector3.Max(a, b), bottom, topSlot, sideSlot);
         }
-        for (int i = 0; i < n; i++) Box(l0 + i * t, l0 + (i + 1) * t, -w, -sp, 0, (i + 1) * r, false);
-        Box(l0 + run, l0 + run + PlanStair.TopLanding, -w, w, 0, st.Rise / 2, false);
-        for (int j = 0; j < n; j++) Box(l0 + run - (j + 1) * t, l0 + run - j * t, sp, w, MathF.Max(0, st.Rise / 2 + j * r - 0.3f), st.Rise / 2 + (j + 1) * r, true);
-        Box(0, l0, sp, w, st.Rise - 0.25f, st.Rise, true);
-        Box(l0, l0 + run, -sp, sp, 0, st.Rise + 1.0f, false);
-        Box(0, l0, -sp, sp, st.Rise - 0.25f, st.Rise + 1.0f, true);
+        // a straight piece along a line (a0 -> a1 at its bottom), this high, this thick across V: glass panels, rails
+        void Bar(float u0, float z0, float u1, float z1, float v, float height, float thick, int slot)
+        {
+            var c = new Vector3[8];
+            var d = new Vector3(V, 0) * (thick / 2);
+            var b0 = P(u0, v, z0); var b1 = P(u1, v, z1);
+            c[0] = b0 - d; c[1] = b1 - d; c[2] = b1 + d; c[3] = b0 + d;
+            for (int k = 0; k < 4; k++) c[k + 4] = c[k] + Vector3.UnitZ * height;
+            var centre = c.Aggregate(Vector3.Zero, (x, y) => x + y) / 8;
+            void Q(int a, int b2, int c2, int e)
+            {
+                var f = m.AddFace(new[] { m.AddVertex(c[a]), m.AddVertex(c[b2]), m.AddVertex(c[c2]), m.AddVertex(c[e]) }, slot);
+                if (Vector3.Dot(m.FaceNormal(f), m.FaceCenter(f) - centre) < 0) f.Flip();
+            }
+            Q(0, 1, 2, 3); Q(4, 5, 6, 7); Q(0, 1, 5, 4); Q(1, 2, 6, 5); Q(2, 3, 7, 6); Q(3, 0, 4, 7);
+        }
+        // first flight (V < 0): each step its body from the floor and a tread slab with its nosing
+        for (int i = 0; i < n; i++)
+        {
+            float u0 = l0 + i * t, top = (i + 1) * r;
+            Box(u0, u0 + t, -w, -sp, 0, top - slab, false, StairBody, StairBody);
+            Box(u0 - nose, u0 + t, -w, -sp, top - slab, top, true, StairTread, StairTread);
+        }
+        // half landing across both flights at the far end
+        Box(ue, L, -w, w, 0, R / 2 - slab, false, StairBody, StairBody);
+        Box(ue - nose, L, -w, w, R / 2 - slab, R / 2, true, StairTread, StairTread);
+        // second flight (V > 0) back towards the start, up to the upper landing
+        for (int j = 0; j < n; j++)
+        {
+            float u1 = ue - j * t, top = R / 2 + (j + 1) * r;
+            Box(u1 - t, u1, sp, w, 0, top - slab, false, StairBody, StairBody);
+            Box(u1 - t, u1 + nose, sp, w, top - slab, top, true, StairTread, StairTread);
+        }
+        // upper landing over the bottom one (its underside a ceiling), on the second flight's side
+        Box(0, l0, sp, w, R - 0.3f, R - slab, true, StairBody, StairBody);
+        Box(0, l0 + nose, sp, w, R - slab, R, true, StairTread, StairTread);
+        // glass along the well and the upper landing's edge, a rail on top; a handrail on each flight's wall
+        float gv = sp + 0.03f;
+        Bar(l0 - nose, r, ue, R / 2, -gv, rail, 0.012f, StairGlass);
+        Bar(l0 - nose, r + rail, ue, R / 2 + rail, -gv, 0.05f, 0.05f, StairRail);
+        Bar(ue, R / 2, l0, R, gv, rail, 0.012f, StairGlass);
+        Bar(ue, R / 2 + rail, l0, R + rail, gv, 0.05f, 0.05f, StairRail);
+        Bar(0, R, l0, R, gv, rail + 0.1f, 0.012f, StairGlass);
+        Bar(0, R + rail + 0.1f, l0, R + rail + 0.1f, gv, 0.05f, 0.05f, StairRail);
+        Bar(l0, r + rail, ue, R / 2 + rail, -w + 0.07f, 0.045f, 0.045f, StairRail);
+        Bar(ue, R / 2 + rail, l0, R + rail, w - 0.07f, 0.045f, 0.045f, StairRail);
         MeshOps.WeldByDistance(m, 1e-5f);
         return m;
     }
 
-    static void AddBox(PolyMesh m, Vector3 mn, Vector3 mx, bool bottom)
+    static void AddBox(PolyMesh m, Vector3 mn, Vector3 mx, bool bottom, int topSlot = 0, int sideSlot = 0)
     {
         var c = new[]
         {
@@ -294,9 +337,9 @@ public static class RoomPlanBuilder
             new Vector3(mn.X, mn.Y, mx.Z), new Vector3(mx.X, mn.Y, mx.Z), new Vector3(mx.X, mx.Y, mx.Z), new Vector3(mn.X, mx.Y, mx.Z),
         };
         int[] V(params int[] k) => k.Select(i => m.AddVertex(c[i])).ToArray();
-        m.AddFace(V(4, 5, 6, 7));                 // top
-        if (bottom) m.AddFace(V(0, 3, 2, 1));      // bottom
-        m.AddFace(V(0, 1, 5, 4)); m.AddFace(V(1, 2, 6, 5)); m.AddFace(V(2, 3, 7, 6)); m.AddFace(V(3, 0, 4, 7));
+        m.AddFace(V(4, 5, 6, 7), topSlot);                 // top
+        if (bottom) m.AddFace(V(0, 3, 2, 1), sideSlot);      // bottom
+        m.AddFace(V(0, 1, 5, 4), sideSlot); m.AddFace(V(1, 2, 6, 5), sideSlot); m.AddFace(V(2, 3, 7, 6), sideSlot); m.AddFace(V(3, 0, 4, 7), sideSlot);
     }
 
     static float HalfLen(PolyMesh m, int fi, Vector3 along)

@@ -507,7 +507,7 @@ static class InteriorTest
             Check("house: no warnings building it", built.Warnings.Count == 0, string.Join(" | ", built.Warnings));
             // the stair reaches the floor above: the top of the second flight is at the rise, by the upper door
             var sm = built.Solids[0].Mesh; float top = sm.Verts.Max(v => v.Z);
-            Check("house: stair up to the floor above (and its guard)", MathF.Abs(top - (storey + 1.0f)) < 0.01f);
+            Check("house: stair up to the floor above (and its guard)", top > storey + 0.9f && top < storey + 1.2f, $"{top:0.00}");
             // a wide house: the stair along the corridor between the two rows
             {
                 var bw = PromptParser.Parse("a house with a living room, a kitchen, a dining room, an office, two bedrooms and two bathrooms");

@@ -324,7 +324,7 @@ public sealed partial class EditorApp
         RoomRequest TakeAnnexRoom(InteriorBrief from, bool upstairs)
         {
             var asz = an0.AnnexMax - an0.AnnexMin; float aa = asz.X * asz.Y;
-            var r = from.Rooms.Skip(1).Where(r => MathF.Min(asz.X, asz.Y) >= InteriorLayout.MinWidthFor(r.Type) - 0.05f).OrderBy(r => MathF.Abs(r.EffectiveArea - aa)).FirstOrDefault();
+            var r = from.Rooms.Skip(1).Where(r => MathF.Min(asz.X, asz.Y) >= InteriorLayout.MinWidthFor(r.Type) - 0.05f && !(r.Type == RoomTypes.Kitchen && MathF.Min(asz.X, asz.Y) < 4.7f)).OrderBy(r => MathF.Abs(r.EffectiveArea - aa)).FirstOrDefault();
             if (r != null) { from.Rooms.Remove(r); return r; }
             bool small = MathF.Min(asz.X, asz.Y) < 2.7f;
             return upstairs ? new RoomRequest { Name = small ? "closet" : "bedroom", Type = small ? RoomTypes.Closet : RoomTypes.Bedroom }
@@ -653,6 +653,103 @@ public sealed partial class EditorApp
         }
     }
 
+    List<FurnitureSet> iaKitchens;
+
+    /// <summary>The game's whole kitchens (apartments, houses, trailer), read once from the game files.</summary>
+    static List<FurnitureSet> KitchenSets(GameFiles g)
+    {
+        var res = new List<FurnitureSet>();
+        if (g == null) return res;
+        var names = g.InteriorNames();
+        foreach (var (inter, anchor, tier, name) in FurnitureSets.Kitchens)
+        {
+            try
+            {
+                var full = names.FirstOrDefault(n => n == inter || n.StartsWith(inter + " ")) ?? inter;
+                var set = FurnitureSets.Extract(g.ReadInterior(full), anchor, tier, name);
+                if (set != null && set.Items.Count > 0) res.Add(set);
+            }
+            catch { }
+        }
+        return res;
+    }
+
+    /// <summary>
+    /// The interior's game props that have no collision of their own get one in the MLO's .ybn: big standing pieces
+    /// (a kitchen run, a bar) their own shape, the others a fitted box. Hung and small things stay without.
+    /// </summary>
+    int PropCollisions()
+    {
+        if (game == null) return 0;
+        int n = 0;
+        var props = Scene.Objects.Where(o => o.Folder == InteriorFolder && o.Gta.GameArchetype != null && o.Gta.Role == GtaRole.Prop && o.GtaType != GtaObjectType.Collision).ToList();
+        Do("Interior AI collisions", () =>
+        {
+            foreach (var o in props)
+            {
+                if (o.Mesh == null || o.Mesh.Verts.Count == 0) continue;
+                var (a, b) = o.Mesh.Bounds(); var sz = (b - a) * o.Scale;
+                var wb = o.WorldBounds();
+                float floorZ = iaOrigin.Z + (iaLayout?.Rooms.Where(r => true).Select(r => r.Plan.FloorZ).Where(z => z <= wb.Min.Z - iaOrigin.Z + 0.3f).DefaultIfEmpty(0).Max() ?? 0);
+                if (wb.Min.Z > floorZ + 0.4f || sz.Z < 0.3f || MathF.Max(sz.X, sz.Y) < 0.35f) continue; // hung, flat or small
+                if (OwnCollision(o) != false) continue;
+                SceneObject c;
+                if (MathF.Max(sz.X, sz.Y) > 2.0f)
+                {
+                    c = Scene.Add(o.Name + "_col", o.Mesh.Clone(), o.Position, GtaObjectType.Collision);
+                    c.Rotation = o.Rotation; c.Scale = o.Scale;
+                }
+                else
+                {
+                    var basePt = Vector3.Transform(new Vector3((a.X + b.X) / 2, (a.Y + b.Y) / 2, a.Z), o.World);
+                    c = Scene.Add(o.Name + "_col", Primitives.Box(sz.X, sz.Y, sz.Z), basePt, GtaObjectType.Collision);
+                    c.Rotation = o.Rotation;
+                }
+                c.Name = o.Name + "_col"; c.Folder = InteriorFolder; c.Touch();
+                n++;
+            }
+        });
+        return n;
+    }
+
+    /// <summary>Every game kitchen laid out side by side at the origin (to look at them).</summary>
+    public string InteriorAiShowKitchens()
+    {
+        if (game == null) return "game files not open";
+        iaKitchens ??= KitchenSets(game);
+        float x = 0; var pl = new List<PropPlacement>();
+        foreach (var k in iaKitchens)
+        {
+            foreach (var it in k.Items) pl.Add(new PropPlacement(it.Archetype, new Vector3(x + it.Position.X, it.Position.Y, it.Position.Z), it.Yaw, k.Name));
+            x += k.Width + 2;
+        }
+        var loads = new Dictionary<string, ArchLoad>();
+        foreach (var nme in pl.Select(p => p.Archetype).Distinct())
+        {
+            try { uint h = MapDocument.Hash(nme); var ld = LoadArchetype(game, h, game.FindModel(h)); if (ld?.Mesh != null) loads[nme] = ld; } catch { }
+        }
+        Do("Game kitchens", () =>
+        {
+            foreach (var p in pl)
+            {
+                if (!loads.TryGetValue(p.Archetype, out var ld)) continue;
+                var mesh = ld.Mesh.Clone();
+                var map = new int[ld.R.Materials.Count];
+                for (int i = 0; i < map.Length; i++)
+                {
+                    var src = ld.R.Materials[i];
+                    var ex = Scene.Materials.FirstOrDefault(m => m.Name == src.Name && m.Shader == src.Shader);
+                    if (ex == null) { ex = src.Clone(); ex.Id = Scene.NextMaterialId++; Scene.Materials.Add(ex); }
+                    map[i] = ex.Id;
+                }
+                foreach (var f in mesh.Faces) f.MatId = f.MatId >= 0 && f.MatId < map.Length ? map[f.MatId] : (map.Length > 0 ? map[0] : 0);
+                var o = Scene.Add(p.Archetype, mesh, p.Position);
+                o.Name = NextName(p.Archetype); o.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, p.Yaw);
+            }
+        });
+        return string.Join("; ", iaKitchens.Select(k => $"{k.Name}: {k.Width:0.0} x {k.Depth:0.0} x {k.Height:0.0} m, {k.Items.Count} pieces ({string.Join(" ", k.Items.Select(i => i.Archetype).Distinct().Take(6))})"));
+    }
+
     int iaPendingSeed;
     PropStat iaDoor;
     Dictionary<PlanOpening, PropStat> iaDoorFor;
@@ -916,7 +1013,8 @@ public sealed partial class EditorApp
             }
             var notes = new List<string>();
             var wanted = WantedProps(iaBrief, iaCatalogue, game, notes);
-            var place = InteriorFurnisher.Furnish(iaLayout, iaCatalogue, new InteriorFurnisher.Options { Seed = iaPendingSeed, Luxury = iaBrief?.Style.Luxury ?? 0.5f, Doors = iaDoors, Wanted = wanted, Book = iaBook, Profiles = iaProfiles, Door = iaDoor, DoorFor = iaDoorFor, Look = iaBrief?.Style.Look ?? "" }, notes);
+            iaKitchens ??= KitchenSets(game);
+            var place = InteriorFurnisher.Furnish(iaLayout, iaCatalogue, new InteriorFurnisher.Options { Seed = iaPendingSeed, Luxury = iaBrief?.Style.Luxury ?? 0.5f, Doors = iaDoors, Wanted = wanted, Book = iaBook, Profiles = iaProfiles, Door = iaDoor, DoorFor = iaDoorFor, Look = iaBrief?.Style.Look ?? "", Kitchens = iaKitchens, Dirt = iaCond?.Dirt ?? 0 }, notes);
             // every door measured in its frame
             if (iaDoors)
             {
@@ -980,8 +1078,9 @@ public sealed partial class EditorApp
                 made++;
             }
         });
+        int cols = PropCollisions();
         int shadows = iaCond.Shadow > 0.01f ? ContactShadows(pl, iaCond.Shadow) : 0;
-        InteriorAiReport += $"; {made} game props ({pl.Count(p => p.Door)} doors)" + (shadows > 0 ? $", {shadows} contact shadows, condition {iaCond.Name.ToLowerInvariant()}" : "") + (missing > 0 ? $", {missing} not found in the game files" : "");
+        InteriorAiReport += $"; {made} game props ({pl.Count(p => p.Door)} doors, {cols} given a collision)" + (shadows > 0 ? $", {shadows} contact shadows, condition {iaCond.Name.ToLowerInvariant()}" : "") + (missing > 0 ? $", {missing} not found in the game files" : "");
         iaStatus = InteriorAiReport + ".";
     }
 

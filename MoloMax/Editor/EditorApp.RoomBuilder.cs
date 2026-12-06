@@ -307,6 +307,29 @@ public sealed partial class EditorApp
 
     void BuildPlan() => BuildPlan(false);
 
+    /// <summary>A stair's slots (tread, body, rail, glass): the treads in the floor's material, the body in the walls', a dark
+    /// metal rail and clear glass. <see cref="StairTreadMaterial"/> picks another tread (wood...) when set.</summary>
+    void ApplyStairMaterials(SceneObject o)
+    {
+        var m = o.Mesh;
+        int tread = StairTreadMaterial >= 0 ? StairTreadMaterial : RoomMat[0], body = RoomMat[1];
+        int rail = ToolMaterial("stair_rail", "normal_spec", new Vector3(0.07f, 0.07f, 0.08f)).Id;
+        var glass = ToolMaterial("stair_glass", "glass", new Vector3(0.82f, 0.9f, 0.9f)); glass.ViewportColour = new Vector3(0.82f, 0.9f, 0.9f);
+        var sets = new[] { new HashSet<int>(), new HashSet<int>(), new HashSet<int>(), new HashSet<int>() };
+        for (int f = 0; f < m.Faces.Count; f++)
+        {
+            int slot = Math.Clamp(m.Faces[f].MatId, 0, 3);
+            sets[slot].Add(f);
+            m.Faces[f].MatId = slot switch { RoomPlanBuilder.StairTread => tread, RoomPlanBuilder.StairBody => body, RoomPlanBuilder.StairRail => rail, _ => glass.Id };
+            if (m.Faces[f].MatId < 0) m.Faces[f].MatId = 0;
+        }
+        for (int i = 0; i < 2; i++) if (sets[i].Count > 0) MeshOps.BoxMap(m, sets[i], MathF.Max(RoomMatTile[i == 0 ? 0 : 1], 0.05f));
+        for (int i = 2; i < 4; i++) if (sets[i].Count > 0) MeshOps.BoxMap(m, sets[i], 1f);
+        o.Touch();
+    }
+    /// <summary>The stairs' tread material (-1: the floor's).</summary>
+    public int StairTreadMaterial = -1;
+
     /// <summary>Builds the plan in the scene. Live = while editing the plan: no undo step of its own, no framing, materials reused.</summary>
     void BuildPlan(bool live)
     {
@@ -320,7 +343,7 @@ public sealed partial class EditorApp
             if (!Scene.Folders.Contains(PlanFolder)) Scene.Folders.Add(PlanFolder);
             foreach (var (n, m, p) in built.Rooms) { var o = Scene.Add(n, m, p, GtaObjectType.MloRoom); o.Name = n; o.Folder = PlanFolder; }
             foreach (var (n, m, p) in built.Links) { var o = Scene.Add(n, m, p); o.Name = n; o.Folder = PlanFolder; o.Gta.Role = GtaRole.Shell; ApplyRoomMaterials(o); }
-            foreach (var (n, m, p) in built.Solids) { var o = Scene.Add(n, m, p); o.Name = n; o.Folder = PlanFolder; o.Gta.Role = GtaRole.Shell; ApplyRoomMaterials(o); }
+            foreach (var (n, m, p) in built.Solids) { var o = Scene.Add(n, m, p); o.Name = n; o.Folder = PlanFolder; o.Gta.Role = GtaRole.Shell; ApplyStairMaterials(o); }
             foreach (var pp in plan.Props)
             {
                 var rf = PlanReferences.Of(pp.Kind);
