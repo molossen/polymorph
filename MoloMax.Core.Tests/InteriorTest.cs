@@ -327,6 +327,24 @@ static class InteriorTest
             var hall = InteriorLayout.Build(PromptParser.Parse("city hall"), null, 1);
             Check("look: a city hall's lobby is a big high hall", hall.Rooms[0].Type == RoomTypes.Reception && (hall.Rooms[0].Max - hall.Rooms[0].Min) is var sz && sz.X * sz.Y > 60 && hall.Rooms[0].Plan.Height >= 4f, $"{(hall.Rooms[0].Max - hall.Rooms[0].Min)} h {hall.Rooms[0].Plan.Height}");
         }
+        // ---- how kept the place is: read from the prompt or chosen; a house and a mansion have their own look
+        {
+            InteriorCondition C(string pr, int choice = 0) => InteriorCondition.Resolve(choice, PromptParser.Parse(pr).Style);
+            Check("condition: a slightly dirty flat is lived-in", C("slightly dirty apartment") == InteriorCondition.LivedIn, C("slightly dirty apartment").Name);
+            Check("condition: un appartement un peu sale is lived-in", C("appartement un peu sale") == InteriorCondition.LivedIn, C("appartement un peu sale").Name);
+            Check("condition: a trap house is dirty", C("trap house") == InteriorCondition.Dirty && PromptParser.Parse("trap house").Kind == "trap house", C("trap house").Name + " " + PromptParser.Parse("trap house").Kind);
+            Check("condition: a spotless penthouse is very classy", C("spotless luxury penthouse") == InteriorCondition.Pristine, C("spotless luxury penthouse").Name);
+            Check("condition: chosen wins over the prompt", C("spotless luxury penthouse", 4) == InteriorCondition.Dirty);
+            var st = PromptParser.Parse("a bank").Style; InteriorCondition.Dirty.ApplyTo(st);
+            Check("condition: a dirty place is not luxurious and gets junk", st.Dirt >= 0.9f && st.Luxury <= 0.3f, $"dirt {st.Dirt} lux {st.Luxury}");
+            Check("condition: very classy has no dirt under the ceiling, dirty has", !InteriorCondition.Pristine.CeilingDirt && InteriorCondition.Dirty.CeilingDirt && InteriorCondition.Dirty.Ao > InteriorCondition.Pristine.Ao && InteriorCondition.Dirty.DirtWidth > InteriorCondition.Pristine.DirtWidth);
+            var mb = PromptParser.Parse("a mansion");
+            Check("look: a mansion: big marble living room, bedrooms, bathrooms, office, high ceiling", mb.Style.Look == "mansion" && mb.Rooms[0].Type == RoomTypes.Living && mb.Rooms[0].EffectiveArea >= 55 && mb.Rooms.Count(r => r.Type == RoomTypes.Bedroom) >= 3 && mb.Rooms.Count(r => r.Type == RoomTypes.Bathroom) >= 2 && mb.Style.CeilingHeight >= 3.5f && InteriorMaterials.Read(mb.Style.For(RoomTypes.Living, 0)).Finish == "marble",
+                $"{mb.Style.Look} {string.Join(",", mb.Rooms.Select(r => r.Type))} h {mb.Style.CeilingHeight}");
+            var hb = PromptParser.Parse("a family house");
+            Check("look: a house: living room first, bedrooms, kitchen", hb.Style.Look == "house" && hb.Rooms[0].Type == RoomTypes.Living && hb.Rooms.Any(r => r.Type == RoomTypes.Kitchen) && hb.Rooms.Count(r => r.Type == RoomTypes.Bedroom) >= 2, $"{hb.Style.Look} {string.Join(",", hb.Rooms.Select(r => r.Type))}");
+            Check("look: a manoir is a mansion", PromptParser.Parse("un manoir").Style.Look == "mansion");
+        }
         // ---- each kind of place furnished as itself: desks in rows in an open space, a till on the counter of every shop
         {
             var kpath = "/mnt/user-data/uploads/MoloMax/ia_shots/interior_props.json";

@@ -365,7 +365,7 @@ public sealed partial class EditorApp
     static string PlanJson(RoomPlanData p) => System.Text.Json.JsonSerializer.Serialize(p);
     /// <summary>The builder options outside the plan (materials and their tiling, finishing): a change rebuilds live too.</summary>
     string PlanOptions() => string.Join(",", RoomMat) + "|" + string.Join(",", RoomMatTile.Select(t => t.ToString("0.###"))) + "|"
-        + $"{FinishSkirting}{FinishFloorDirt}{FinishCeilingDirt}{FinishCornerWear}{FinishCornice}{FinishFrames}{FinishFrameStyle}{FinishJoinDoors}|{FinishSkirtingHeight:0.####}|{FinishDirtWidth:0.####}";
+        + $"{FinishSkirting}{FinishFloorDirt}{FinishCeilingDirt}{FinishCornerWear}{FinishCornice}{FinishFrames}{FinishFrameStyle}{FinishJoinDoors}|{FinishSkirtingHeight:0.####}|{FinishDirtWidth:0.####}|{FinishAo:0.##}";
     string planBuiltOpts;
 
     void PlanLiveUpdate(RoomPlanData plan)

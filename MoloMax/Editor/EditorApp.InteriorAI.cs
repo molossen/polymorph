@@ -24,6 +24,10 @@ public sealed partial class EditorApp
     bool interiorAiOpen;
     string iaPrompt = "luxury apartment, dark green walls, marble floors, living room with a pool table, three bedrooms, walk-in closet, warm gold lighting";
     int iaSeed = 1;
+    /// <summary>How kept the place is: 0 from the prompt, 1 very classy, 2 clean, 3 slightly dirty, 4 dirty.</summary>
+    int iaCondition;
+    InteriorCondition iaCond = InteriorCondition.Clean;
+    public int InteriorAiCondition { get => iaCondition; set => iaCondition = Math.Clamp(value, 0, InteriorCondition.Names.Length - 1); }
     bool iaProps = true, iaDoors = true, iaLights = true;
     string iaStatus = "";
     InteriorBrief iaBrief;
@@ -104,6 +108,8 @@ public sealed partial class EditorApp
         ImGui.SetNextItemWidth(120); ImGui.InputInt("Variation", ref iaSeed); ImGui.SameLine();
         if (ImGui.SmallButton("New")) iaSeed = Environment.TickCount & 0xFFFF;
         Theme.Tip("Another number gives another layout, other props and other materials for the same prompt.");
+        ImGui.SetNextItemWidth(200); ImGui.Combo("Condition", ref iaCondition, InteriorCondition.Names, InteriorCondition.Names.Length);
+        Theme.Tip("How kept the place is: very classy, clean, slightly dirty or dirty. It sets the dirt along the floor and under the ceiling, the worn corners, the soft dark corners (ambient occlusion), the shadows under the furniture, worn or clean materials, junk and the light. 'From the prompt' reads it from the words (\"dirty\", \"lived-in\", \"spotless\"...).");
         ImGui.Checkbox("Game props", ref iaProps); ImGui.SameLine(); ImGui.Checkbox("Doors", ref iaDoors); ImGui.SameLine(); ImGui.Checkbox("Lights", ref iaLights);
         DrawBuildingSection();
         if (iaBld?.An == null) Ui.TextDisabled(MapMode ? "Without a building the interior is built at the 3D cursor." : "Built at the scene origin (the export puts it at the GTA origin of the scene).");
@@ -220,6 +226,9 @@ public sealed partial class EditorApp
         if (string.IsNullOrWhiteSpace(prompt)) return iaStatus = "Write what the place is first.";
         EnsureLibrary();
         var brief = PromptParser.Parse(prompt);
+        // how kept the place is: dirt, worn corners, dark corners, shadows under the furniture, materials, junk, light
+        iaCond = InteriorCondition.Resolve(iaCondition, brief.Style);
+        iaCond.ApplyTo(brief.Style);
         iaBrief = brief;
         var rng = new Random(seed);
         // where: in the building read (square to its walls, from its entrance), else at the 3D cursor (MAP) / the origin
@@ -325,7 +334,8 @@ public sealed partial class EditorApp
         var keep = (int[])RoomMat.Clone();
         if (mats.TryGetValue(lay.Rooms[0].Plan.Name, out var main)) for (int i = 0; i < 3; i++) RoomMat[i] = main[i];
         FinishSkirting = true; FinishFrames = true; FinishJoinDoors = true; FinishCornice = brief.Style.Luxury > 0.6f;
-        FinishFloorDirt = brief.Style.Dirt > 0.4f; FinishCeilingDirt = brief.Style.Dirt > 0.6f; FinishCornerWear = brief.Style.Dirt > 0.5f;
+        FinishFloorDirt = iaCond.FloorDirt; FinishCeilingDirt = iaCond.CeilingDirt; FinishCornerWear = iaCond.Wear;
+        FinishDirtWidth = iaCond.DirtWidth; FinishAo = iaCond.Ao; toolWearDamage = iaCond.WearDamage;
         Do("Interior AI: " + Short(prompt), () => Scene.RemoveObjects(o => o.Folder == InteriorFolder));
         BuildPlan(false);
         // each room its own materials
@@ -457,7 +467,7 @@ public sealed partial class EditorApp
                     var l = Scene.Add("light_" + r.Plan.Name, new PolyMesh(), p, GtaObjectType.Light);
                     l.Name = NextName("light_" + r.Plan.Name); l.Folder = InteriorFolder;
                     float range = MathF.Max(size.X / nx, size.Y / ny) * 0.9f + 1.5f;
-                    var gl = new GtaLight { Kind = GtaLightKind.Point, Range = range, Intensity = b.Style.Dirt > 0.6f ? 3f : 4f + 4f * b.Style.Luxury, InteriorOnly = true, CastShadows = nx * ny <= 2 };
+                    var gl = new GtaLight { Kind = GtaLightKind.Point, Range = range, Intensity = (b.Style.Dirt > 0.6f ? 3f : 4f + 4f * b.Style.Luxury) * iaCond.Light, InteriorOnly = true, CastShadows = nx * ny <= 2 };
                     // a club gets its colour in the main rooms, the rest stays white
                     if (colour is { } c && r.Type is RoomTypes.Club or RoomTypes.Vip or RoomTypes.Bar) gl.Colour = (ci++ % 2 == 0) ? c : Vector3.Lerp(c, new Vector3(0.1f, 0.3f, 1f), 0.6f);
                     else { gl.UseTemperature = true; gl.Temperature = b.Style.LightKelvin; }
@@ -683,7 +693,41 @@ public sealed partial class EditorApp
                 made++;
             }
         });
-        InteriorAiReport += $"; {made} game props ({pl.Count(p => p.Door)} doors)" + (missing > 0 ? $", {missing} not found in the game files" : "");
+        int shadows = iaCond.Shadow > 0.01f ? ContactShadows(pl, iaCond.Shadow) : 0;
+        InteriorAiReport += $"; {made} game props ({pl.Count(p => p.Door)} doors)" + (shadows > 0 ? $", {shadows} contact shadows, condition {iaCond.Name.ToLowerInvariant()}" : "") + (missing > 0 ? $", {missing} not found in the game files" : "");
         iaStatus = InteriorAiReport + ".";
+    }
+
+    /// <summary>
+    /// A soft shadow under each piece standing on the floor (its footprint and a little more, a blob decal on the floor):
+    /// the furniture sits on the floor instead of floating over it. Part of the shell, so it goes in the MLO.
+    /// </summary>
+    int ContactShadows(List<PropPlacement> placed, float opacity)
+    {
+        var set = new ShadowSettings { Opacity = opacity, Softness = 0.55f, Roundness = 3f, Margin = 0.08f };
+        var key = $"molo_shadow_{(int)(set.Opacity * 100)}_{(int)(set.Softness * 100)}_{(int)(set.Roundness * 10)}";
+        var path = SaveGenerated(key, ProcTextures.BlobShadow(set.Opacity, set.Softness, set.Roundness));
+        var mat = ToolMaterial(key, "decal", Vector3.Zero); mat.DiffuseTexture = path;
+        int n = 0;
+        Do("Interior AI contact shadows", () =>
+        {
+            var objs = Scene.Objects.Where(o => o.Folder == InteriorFolder && o.Gta.GameArchetype != null && o.Gta.Role == GtaRole.Prop).ToList();
+            foreach (var o in objs)
+            {
+                if (o.Mesh == null || o.Mesh.Faces.Count == 0) continue;
+                var (mn, mx) = o.WorldBounds();
+                // on the floor and big enough to cast one (not a lamp on a table, not a frame on a wall)
+                float floorZ = iaOrigin.Z + (iaLayout?.Rooms.Select(r => r.Plan.FloorZ).DefaultIfEmpty(0).Min() ?? 0);
+                if (mn.Z > floorZ + 0.12f) continue;
+                if ((mx.X - mn.X) * (mx.Y - mn.Y) < 0.04f || mx.Z - mn.Z < 0.25f) continue;
+                var r2 = DecalTools.FakeShadow(mn, mx, set);
+                r2.Mesh.SetAllMaterial(mat.Id);
+                var s = Scene.Add("shadow", r2.Mesh, new Vector3(r2.Position.X, r2.Position.Y, floorZ + 0.004f));
+                s.Name = NextName("contact_shadow"); s.Folder = InteriorFolder;
+                s.Gta.NoAutoCollision = true; s.Gta.Role = GtaRole.Shell;
+                n++;
+            }
+        });
+        return n;
     }
 }

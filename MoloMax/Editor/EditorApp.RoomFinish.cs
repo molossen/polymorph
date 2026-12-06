@@ -39,6 +39,8 @@ public sealed partial class EditorApp
         };
     }
     public float FinishSkirtingHeight = 0.10f, FinishDirtWidth = 0.18f;
+    /// <summary>Soft dark corners (fake ambient occlusion strips) along the floor, under the ceiling and in the corners: darkness 0..1, 0 = none.</summary>
+    public float FinishAo;
     int finishMade;
     /// <summary>Room materials: floor, walls, ceiling, skirting (-1 = keep the default), and their tile size in metres.</summary>
     public readonly int[] RoomMat = { -1, -1, -1, -1 };
@@ -107,10 +109,12 @@ public sealed partial class EditorApp
     int FinishRooms(List<SceneObject> rooms, string folder, bool live = false)
     {
         if (rooms.Count == 0) return 0;
-        bool any = FinishSkirting || FinishFloorDirt || FinishCeilingDirt || FinishCornerWear || FinishCornice || FinishFrames;
+        bool any = FinishSkirting || FinishFloorDirt || FinishCeilingDirt || FinishCornerWear || FinishCornice || FinishFrames || FinishAo > 0.01f;
         if (!any) { foreach (var r in rooms) ApplyRoomMaterials(r); return 0; }
         GtaMaterial dirtMat = FinishFloorDirt || FinishCeilingDirt ? StripMaterial("edge_dirt") : null;
         GtaMaterial wearMat = FinishCornerWear ? StripMaterial("edge_wear") : null;
+        GtaMaterial aoMat = null;
+        if (FinishAo > 0.01f) { float keepC = toolAoCenter, keepO = toolAoOuter; toolAoCenter = Math.Clamp(FinishAo, 0, 1); toolAoOuter = 0; aoMat = StripMaterial("fake_ao"); toolAoCenter = keepC; toolAoOuter = keepO; }
         if (!live) toolSeed++;
         GtaMaterial baseMat = !FinishSkirting ? null : RoomMat[3] >= 0 && Scene.Materials.Any(x => x.Id == RoomMat[3]) ? Scene.Material(RoomMat[3]) : ToolMaterial("molo_baseboard", "normal_spec", new Vector3(0.85f, 0.83f, 0.8f));
         GtaMaterial cornMat = FinishCornice ? ToolMaterial("molo_cornice", "normal_spec", new Vector3(0.85f, 0.83f, 0.8f)) : null;
@@ -147,6 +151,13 @@ public sealed partial class EditorApp
             }
             if (FinishCeilingDirt && e.CeilingWall.Count > 0)
                 Add("ceiling_dirt", EdgeStrips.Build(room.Mesh, e.CeilingWall, st, dirtMat.Id), room, dirtMat, true);
+            if (aoMat != null)
+            {
+                // soft dark corners: wide along the floor, narrower under the ceiling and up the corners
+                if (e.FloorWall.Count > 0) Add("floor_ao", EdgeStrips.Build(room.Mesh, e.FloorWall, new StripSettings { Width = 0.35f, Offset = 0.001f }, aoMat.Id), room, aoMat, true);
+                if (e.CeilingWall.Count > 0) Add("ceiling_ao", EdgeStrips.Build(room.Mesh, e.CeilingWall, new StripSettings { Width = 0.28f, Offset = 0.001f }, aoMat.Id), room, aoMat, true);
+                if (e.Corners.Count > 0) Add("corner_ao", EdgeStrips.Build(room.Mesh, e.Corners, new StripSettings { Width = 0.22f, Offset = 0.001f }, aoMat.Id), room, aoMat, true);
+            }
             if (FinishCornerWear && e.Corners.Count > 0)
                 Add("corner_wear", EdgeStrips.Build(room.Mesh, e.Corners, new StripSettings { Width = MathF.Min(FinishDirtWidth, 0.08f), Offset = 0.002f }, wearMat.Id), room, wearMat, true);
         }

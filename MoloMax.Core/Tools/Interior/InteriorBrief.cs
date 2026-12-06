@@ -136,6 +136,18 @@ public static class PlaceLooks
             new[] { RoomTypes.Shop, RoomTypes.Storage, RoomTypes.Office, RoomTypes.Toilet }, RoomTypes.Shop,
             R((RoomTypes.Shop, "white tile", "white plaster", "panel"), ("*", "concrete", "white plaster", "panel")),
             0.3f, 3f, 5000, 1),
+        new("mansion", new[] { "mansion", "manor", "manoir", "villa", "château", "chateau", "estate", "vinewood hills house" },
+            new[] { RoomTypes.Living, RoomTypes.Dining, RoomTypes.Kitchen, RoomTypes.Lounge, RoomTypes.Office, RoomTypes.Bedroom, RoomTypes.Bedroom, RoomTypes.Bedroom, RoomTypes.Bathroom, RoomTypes.Bathroom, RoomTypes.Closet }, RoomTypes.Living,
+            R((RoomTypes.Living, "white marble", "cream plaster", "white plaster"), (RoomTypes.Dining, "white marble", "cream plaster", "white plaster"),
+              (RoomTypes.Lounge, "dark wood", "wood panel", "white plaster"), (RoomTypes.Office, "dark wood", "wood panel", "white plaster"),
+              (RoomTypes.Bedroom, "light wood", "beige plaster", "white plaster"), (RoomTypes.Bathroom, "marble", "marble", "white plaster"),
+              (RoomTypes.Kitchen, "stone tile", "white plaster", "white plaster"), ("*", "", "", "")),
+            0.95f, 3.6f, 3000, 2),
+        new("house", new[] { "house", "maison", "family home", "bungalow", "suburban house", "pavillon" },
+            new[] { RoomTypes.Living, RoomTypes.Kitchen, RoomTypes.Dining, RoomTypes.Bedroom, RoomTypes.Bedroom, RoomTypes.Bathroom, RoomTypes.Toilet }, RoomTypes.Living,
+            R((RoomTypes.Living, "wood", "beige plaster", "white plaster"), (RoomTypes.Bedroom, "carpet", "plaster", "white plaster"),
+              (RoomTypes.Kitchen, "tile", "white plaster", "white plaster"), (RoomTypes.Bathroom, "tile", "tile", "white plaster"), ("*", "", "", "")),
+            0.5f, 2.8f, 3200, 1),
         new("clothing store", new[] { "clothing", "clothes", "fashion", "boutique", "vêtements", "vetements", "sneaker", "shoe store", "magasin", "shop", "store" },
             new[] { RoomTypes.Shop, RoomTypes.Fitting, RoomTypes.Storage, RoomTypes.Office, RoomTypes.Toilet }, RoomTypes.Shop,
             R((RoomTypes.Shop, "light wood", "white plaster", "white plaster"), (RoomTypes.Fitting, "light wood", "white plaster", "white plaster"), ("*", "", "", "")),
@@ -252,6 +264,8 @@ public static class PromptParser
 
         // the kind of place
         var look = PlaceLooks.Find(t, Has);
+        // a trap house is not a family house
+        if (look?.Name == "house" && (Has(t, "trap") || Has(t, "squat") || Has(t, "crack house"))) look = null;
         (string Kind, string[] Words, string[] Rooms) kind = look != null ? (look.Name, look.Words, look.Rooms) : Kinds.FirstOrDefault(k => k.Words.Any(w => Has(t, w)));
         b.Kind = kind.Kind ?? "apartment";
 
@@ -312,15 +326,21 @@ public static class PromptParser
         st.Ceiling = Phrase(t, Array.Empty<string>(), new[] { "ceiling", "ceilings", "plafond" });
         bool lux = Has(t, "luxury") || Has(t, "luxurious") || Has(t, "luxe") || Has(t, "penthouse") || Has(t, "mansion") || Has(t, "high-end") || Has(t, "haut de gamme");
         bool poor = Has(t, "dirty") || Has(t, "trap") || Has(t, "squat") || Has(t, "abandoned") || Has(t, "sale") || Has(t, "abandonné") || Has(t, "old") || Has(t, "run-down");
+        // how kept the place is: "slightly dirty" / "lived-in" is not a squat, "spotless" is the cleanest
+        bool slight = Has(t, "slightly dirty") || Has(t, "a bit dirty") || Has(t, "lived-in") || Has(t, "lived in") || Has(t, "worn") || Has(t, "un peu sale") || Has(t, "légèrement sale") || Has(t, "legerement sale") || Has(t, "usé");
+        bool spotless = Has(t, "spotless") || Has(t, "pristine") || Has(t, "immaculate") || Has(t, "impeccable") || Has(t, "très classe") || Has(t, "tres classe") || Has(t, "very classy");
+        if (slight) poor = false;
         st.Luxury = lux ? 0.9f : poor ? 0.1f : 0.5f;
         st.Dirt = poor ? 0.9f : lux ? 0.05f : 0.25f;
+        if (slight) st.Dirt = 0.45f;
+        if (spotless) { st.Dirt = 0f; st.Luxury = MathF.Max(st.Luxury, 0.8f); }
         st.CeilingHeight = lux ? 3.4f : b.Kind == "nightclub" ? 4.5f : b.Kind is "garage" or "gym" ? 4f : 3f;
         if (look != null)
         {
             // the place's own look where the prompt says nothing
             st.Look = look.Name;
             st.ByRoom = look.ByRoom.ToDictionary(k => k.Key, k => k.Value.ToArray());
-            if (!lux && !poor) { st.Luxury = look.Luxury; st.Dirt = look.Luxury > 0.7f ? 0.05f : 0.2f; }
+            if (!lux && !poor) { st.Luxury = spotless ? MathF.Max(look.Luxury, 0.8f) : look.Luxury; st.Dirt = spotless ? 0f : slight ? 0.45f : look.Luxury > 0.7f ? 0.05f : 0.2f; }
             st.CeilingHeight = MathF.Max(st.CeilingHeight, look.Ceiling);
             st.LightKelvin = look.Kelvin;
         }
@@ -340,7 +360,7 @@ public static class PromptParser
         // a public place's main room is its hall: a city hall's lobby is not a flat's entrance
         if (openPlan) b.Rooms[0].Area = scale * 70;
         else if (look != null && b.Rooms.Count > 0 && b.Rooms[0].Type == look.MainRoom)
-            b.Rooms[0].Area = scale * (look.Name switch { "city hall" => 90, "bank" => 70, "hotel" => 75, "police station" => 45, "clinic" => 35, "office" => 30, "convenience store" => 55, "jewelry store" => 45, _ => b.Rooms[0].Area / scale });
+            b.Rooms[0].Area = scale * (look.Name switch { "city hall" => 90, "bank" => 70, "hotel" => 75, "police station" => 45, "clinic" => 35, "office" => 30, "convenience store" => 55, "jewelry store" => 45, "mansion" => 60, "house" => 26, _ => b.Rooms[0].Area / scale });
         foreach (Match m in Regex.Matches(t, @"(\d{2,4})\s*(m2|m²|sqm|square met)")) { float total = float.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture); float k = total / b.TotalArea; foreach (var r in b.Rooms) r.Area *= k; }
         return b;
     }
