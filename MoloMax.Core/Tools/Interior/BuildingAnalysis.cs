@@ -153,6 +153,17 @@ public sealed class BuildingAnalysis
         if (ground == null && inside != null)
         {
             float doorLo = float.MaxValue;
+            // the boxes of the door faces wider than a person's door (garage doors)
+            var wideDoors = new List<(Vector2 Min, Vector2 Max)>();
+            for (int t = 0; t < nt; t++)
+            {
+                var (mname, _) = material(t);
+                if (string.IsNullOrEmpty(mname) || !DoorWords.IsMatch(mname)) continue;
+                var q0 = loc[t * 3]; var q1 = loc[t * 3 + 1]; var q2 = loc[t * 3 + 2];
+                var bmn = Vector2.Min(new Vector2(q0.X, q0.Y), Vector2.Min(new Vector2(q1.X, q1.Y), new Vector2(q2.X, q2.Y)));
+                var bmx = Vector2.Max(new Vector2(q0.X, q0.Y), Vector2.Max(new Vector2(q1.X, q1.Y), new Vector2(q2.X, q2.Y)));
+                if (MathF.Max(bmx.X - bmn.X, bmx.Y - bmn.Y) > 2.2f) wideDoors.Add((bmn, bmx));
+            }
             for (int t = 0; t < nt; t++)
             {
                 var (mname, _) = material(t);
@@ -160,6 +171,9 @@ public sealed class BuildingAnalysis
                 var q0 = loc[t * 3]; var q1 = loc[t * 3 + 1]; var q2 = loc[t * 3 + 2];
                 float lo = MathF.Min(q0.Z, MathF.Min(q1.Z, q2.Z)), hi = MathF.Max(q0.Z, MathF.Max(q1.Z, q2.Z));
                 if (hi - lo < 1.8f || lo < gz - 0.6f || lo > gz + 5f) continue;
+                // a garage door (wider than a person's door) stands lower than the house's floor: the front door says where it is
+                var cc = (q0 + q1 + q2) / 3;
+                if (wideDoors.Any(b => cc.X > b.Min.X - 0.3f && cc.X < b.Max.X + 0.3f && cc.Y > b.Min.Y - 0.3f && cc.Y < b.Max.Y + 0.3f)) continue;
                 var nn = Vector3.Cross(q1 - q0, q2 - q0); if (nn.Length() < 1e-5f || MathF.Abs(Vector3.Normalize(nn).Z) > 0.35f) continue;
                 doorLo = MathF.Min(doorLo, lo);
             }
@@ -246,12 +260,14 @@ public sealed class BuildingAnalysis
             if (MathF.Abs(n.X) > MathF.Abs(n.Y)) { side = n.X > 0 ? 1 : 0; d = c.X; u0 = MathF.Min(q0.Y, MathF.Min(q1.Y, q2.Y)); u1 = MathF.Max(q0.Y, MathF.Max(q1.Y, q2.Y)); }
             else { side = n.Y > 0 ? 3 : 2; d = c.Y; u0 = MathF.Min(q0.X, MathF.Min(q1.X, q2.X)); u1 = MathF.Max(q0.X, MathF.Max(q1.X, q2.X)); }
             // faces of the game are seen from outside, but which side is out is read from the outline (not trusted from the normal)
-            if (!OnOutline(a, insideL, outsideL, new Vector2(c.X, c.Y), side))
+            // a door set back in a porch: the street is further out than a wall's thickness
+            float reach = doorTex ? 3f : 1.6f;
+            if (!OnOutline(a, insideL, outsideL, new Vector2(c.X, c.Y), side, reach))
             {
                 side ^= 1;
-                if (!OnOutline(a, insideL, outsideL, new Vector2(c.X, c.Y), side)) continue;
+                if (!OnOutline(a, insideL, outsideL, new Vector2(c.X, c.Y), side, reach)) continue;
             }
-            cand.Add((side, u0, u1, MathF.Max(lo, lz0), MathF.Min(hi, lz0 + 4.5f), d, doorTex ? "door texture" : shader.Contains("glass", StringComparison.OrdinalIgnoreCase) ? "glass" : "window texture", doorTex));
+            cand.Add((side, u0, u1, MathF.Max(lo, lz0 - (doorTex ? 1f : 0)), MathF.Min(hi, lz0 + 4.5f), d, doorTex ? "door texture" : shader.Contains("glass", StringComparison.OrdinalIgnoreCase) ? "glass" : "window texture", doorTex));
         }
         // faces of one opening joined: same wall side, same plane (within 0.6 m), touching along the wall and in height
         var used = new bool[cand.Count];
@@ -275,7 +291,7 @@ public sealed class BuildingAnalysis
             }
             float width = g.U1 - g.U0, sill = g.Z0 - lz0, top = g.Z1 - lz0;
             if (width < 0.5f || top - sill < 0.5f) continue;
-            bool isDoor = sill < 0.35f && top - sill >= 1.8f && width >= 0.7f;
+            bool isDoor = (sill < 0.35f || doorTex && sill < 0.8f && lv == 0) && top - sill >= 1.8f && width >= 0.7f;
             if (isDoor && lv > 0) continue; // a door up there opens on a balcony: not a way in
             if (!isDoor && (sill < 0.3f || sill > 3.2f)) continue;
             bool garage = isDoor && doorTex && width >= 2.2f;
@@ -285,7 +301,8 @@ public sealed class BuildingAnalysis
             float u = (g.U0 + g.U1) / 2;
             var made = Make(a, g.Side, g.D, u, width, isDoor ? 0 : sill, MathF.Min(top, isDoor ? 3.5f : 4f), isDoor, src, (isDoor ? (doorTex ? 3f : 2f) : 1f) + MathF.Min(width, 3) * 0.1f, a.Levels[lv]);
             made.Level = lv;
-            if (garage) { made.Garage = true; made.Score = 1.5f; made.Use = false; made.Source = "garage door"; }
+            // a garage door going down below the floor (the drive lower than the house): its box from its real bottom
+            if (garage) { made.Garage = true; made.Score = 1.5f; made.Use = false; made.Source = "garage door"; if (sill < 0) { made.At = made.At with { Z = made.At.Z + sill }; made.Top = top - sill; } }
             opens.Add(made);
         }
         }
@@ -453,12 +470,12 @@ public sealed class BuildingAnalysis
         return new FacadeOpening { Door = door, At = w, Inward = a.DirToWorld(inward), Width = width, Sill = sill, Top = top, Source = src, Score = score };
     }
 
-    static bool OnOutline(BuildingAnalysis a, bool[,] inside, bool[,] outside, Vector2 p, int side)
+    static bool OnOutline(BuildingAnalysis a, bool[,] inside, bool[,] outside, Vector2 p, int side, float reach = 1.6f)
     {
         int W = inside.GetLength(0), H = inside.GetLength(1);
         var outDir = side switch { 0 => -Vector2.UnitX, 1 => Vector2.UnitX, 2 => -Vector2.UnitY, _ => Vector2.UnitY };
         bool outFound = false, inFound = false;
-        for (float k = 0.1f; k <= 1.6f; k += a.Cell)
+        for (float k = 0.1f; k <= reach; k += a.Cell)
         {
             var po = p + outDir * k; var pi = p - outDir * k;
             int ox = (int)((po.X - a.GridMin.X) / a.Cell), oy = (int)((po.Y - a.GridMin.Y) / a.Cell);

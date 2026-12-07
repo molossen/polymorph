@@ -260,6 +260,26 @@ static class InteriorTest
                 Check("building: rectangle starts at the chosen door", dl.X > an.RectMin.X && dl.X < an.RectMax.X && dl.Y > an.RectMin.Y && dl.Y < an.RectMax.Y && an.RectMin.Y - inner.Y < 0.8f && an.RectMin.Y - inner.Y > 0.2f, $"rect {an.RectMin} .. {an.RectMax}");
             }
         }
+        // ---- a real house of the game (lf_house_08_, Mirror Park): a garage beside a front door up a step
+        {
+            var path = "/mnt/user-data/uploads/MoloMax/ia_shots/lf_house_08.txt";
+            if (File.Exists(path))
+            {
+                var lines = File.ReadAllLines(path);
+                var mats = lines[0].Split('|').Select(x => { var k = x.Split('~'); return (k[0], k.Length > 1 ? k[1] : ""); }).ToList();
+                var tris = new List<Vector3>(); var tm = new List<int>();
+                foreach (var l in lines.Skip(1))
+                {
+                    var f = l.Split(' '); if (f.Length < 10) continue;
+                    tm.Add(int.Parse(f[0]));
+                    for (int k = 0; k < 3; k++) tris.Add(new Vector3(float.Parse(f[1 + k * 3], System.Globalization.CultureInfo.InvariantCulture), float.Parse(f[2 + k * 3], System.Globalization.CultureInfo.InvariantCulture), float.Parse(f[3 + k * 3], System.Globalization.CultureInfo.InvariantCulture)));
+                }
+                var an = BuildingAnalysis.Analyse(tris, i => tm[i] >= 0 && tm[i] < mats.Count ? mats[tm[i]] : ("", ""));
+                Console.WriteLine("   lf_house_08: ground " + an.GroundZ.ToString("0.00") + "\n   " + string.Join("\n   ", an.Openings));
+                Check("lf_house_08: garage door found and not the entrance", an.Openings.Count(o => o.Garage) == 1);
+                Check("lf_house_08: its 3 doors (the front one up its step, in the porch) and the floor at their sill", an.Openings.Count(o => o.Door && !o.Garage) == 3 && MathF.Abs(an.GroundZ - 59.63f) < 0.05f, $"ground {an.GroundZ:0.00}");
+            }
+        }
         // ---- doors in their frames: the doorways cut to the interior's door, every door measured (game catalogue when there is one)
         {
             var path = "/mnt/user-data/uploads/MoloMax/ia_shots/interior_props.json";

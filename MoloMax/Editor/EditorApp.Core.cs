@@ -95,6 +95,10 @@ public sealed partial class EditorApp : IDisposable
         MoloMax.Core.Gta.Export.GtaExporter.GameMapPatches = st => BuildingPatches(st).ToList();
     }
 
+    /// <summary>Run at the start of the next frame, outside every window.</summary>
+    Action nextFrame;
+    void NextFrame(Action a) => nextFrame += a;
+
     /// <summary>The active object (last clicked): the one edit mode works on.</summary>
     public int ActiveId = -1;
 
@@ -133,6 +137,9 @@ public sealed partial class EditorApp : IDisposable
         if (recordDir != null) dt = 1f / 30f; // recording a video: every frame is 1/30 s of the film, however long the capture takes
         Input.BeginFrame();
         imgui.NewFrame(gpu.Width, gpu.Height, dt);
+        // changes of selection / edit level asked from inside a window: done here, before any window is drawn
+        // (in the middle of the panels they change which windows open and close in the same frame)
+        if (nextFrame != null) { var nf = nextFrame; nextFrame = null; nf(); }
 
         try
         {

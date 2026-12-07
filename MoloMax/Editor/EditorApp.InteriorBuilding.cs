@@ -154,13 +154,14 @@ public sealed partial class EditorApp
         if (!editing)
         {
             if (ImGui.Button("Mark doors and windows on the building", new Vector2(300, 0)))
-            {
-                bo.Frozen = false; bo.Hidden = false;
-                Selected.Clear(); Selected.Add(bo.Id); ActiveId = bo.Id; SelectionChanged();
-                SubSel(bo).Clear();
-                SetLevelDirect(SubObject.Polygon);
-                SetStatus("Select the faces of a door or a window on the building, then say what they are.");
-            }
+                NextFrame(() =>
+                {
+                    bo.Frozen = false; bo.Hidden = false;
+                    Selected.Clear(); Selected.Add(bo.Id); ActiveId = bo.Id; SelectionChanged();
+                    SubSel(bo).Clear();
+                    SetLevelDirect(SubObject.Polygon);
+                    SetStatus("Select the faces of a door or a window on the building, then say what they are.");
+                });
             Theme.Tip("Edit mode on the building: select the faces of a window, a door or a garage door (click, Ctrl+click, box), then tell what they are. Its box on the facade is added to the list.");
             return;
         }
@@ -194,7 +195,7 @@ public sealed partial class EditorApp
                 }
             }
         }
-        if (ImGui.SmallButton("Done marking")) { Level = SubObject.Object; bo.Frozen = true; }
+        if (ImGui.SmallButton("Done marking")) NextFrame(() => { Level = SubObject.Object; bo.Frozen = true; });
     }
 
     int iaHover = -1;
