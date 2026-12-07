@@ -216,6 +216,13 @@ static class InteriorTest
                     Quad(W(10.2f, 0, 0), W(9, 0, 0), W(9, 0, 2.5f), W(10.2f, 0, 2.5f), "bld_shopdoor", "normal_spec");
                     Wall(9, 0, 4.4f, 0, -1, 9); Wall(4.4f, 0, 3, 0, 2.5f, 9); Wall(3, 0, p.X, p.Y, -1, 9);
                 }
+                else if (i == 5)
+                {
+                    // the side (x = 0, y 12 -> 0): a garage door 4..8 (door texture, 2.4 m high)
+                    Wall(0, 12, 0, 8, -1, 9); Wall(0, 8, 0, 4, 2.4f, 9);
+                    Quad(W(0, 8, 0), W(0, 4, 0), W(0, 4, 2.4f), W(0, 8, 2.4f), "lf_xrefdoors", "normal_spec");
+                    Wall(0, 4, 0, 0, -1, 9);
+                }
                 else Wall(q.X, q.Y, p.X, p.Y, -1, 9);
             }
             // first floor slab and the roof
@@ -235,7 +242,15 @@ static class InteriorTest
             Check("building: open doorway found", doors.Any(d => MathF.Abs(L(d.At).X - 3.7f) < 0.5f && MathF.Abs(L(d.At).Y) < 0.5f), string.Join(" | ", an.Openings.Select(o => $"{o.Source} {L(o.At).X:0.0},{L(o.At).Y:0.0} w{o.Width:0.0}")));
             Check("building: shop door found", doors.Any(d => MathF.Abs(L(d.At).X - 9.6f) < 0.5f && d.Source == "door texture"));
             Check("building: window found, not a door", wins.Any(w => MathF.Abs(L(w.At).X - 15f) < 0.6f && MathF.Abs(w.Sill - 1f) < 0.3f) && !doors.Any(d => MathF.Abs(L(d.At).X - 15f) < 1f));
-            Check("building: inward points into the building", an.Openings.All(o => Vector2.Dot(an.DirToLocal(o.Inward), Vector2.UnitY) > 0.9f));
+            Check("building: inward points into the building", an.Openings.Where(o => !o.Garage).All(o => Vector2.Dot(an.DirToLocal(o.Inward), Vector2.UnitY) > 0.9f));
+            var gar = an.Openings.FirstOrDefault(o => o.Garage);
+            Check("building: garage door found, left closed, never the entrance", gar != null && gar.Door && !gar.Use && MathF.Abs(gar.Width - 4) < 0.4f && MathF.Abs(L(gar.At).Y - 6) < 0.5f
+                  && an.Openings.Where(o => o.Door).OrderByDescending(o => o.Score).First() != gar, string.Join(" | ", an.Openings));
+            // faces marked by hand (edit mode): the window's glass corners give the window
+            var marked = an.OpeningFromFaces(new[] { W(16, 0.02f, 1), W(14, 0.02f, 1), W(14, 0.02f, 2.6f), W(16, 0.02f, 2.6f) }, 0);
+            Check("building: faces marked as a window give its box", marked != null && !marked.Door && MathF.Abs(marked.Width - 2) < 0.1f && MathF.Abs(marked.Sill - 1) < 0.1f && MathF.Abs(marked.Top - 2.6f) < 0.1f && MathF.Abs(L(marked.At).X - 15) < 0.1f, marked?.ToString());
+            var markedG = an.OpeningFromFaces(new[] { W(0, 8, 0), W(0, 4, 0), W(0, 4, 2.4f), W(0, 8, 2.4f) }, 2);
+            Check("building: faces marked as a garage door", markedG != null && markedG.Garage && markedG.Door && markedG.Sill == 0 && MathF.Abs(markedG.Width - 4) < 0.1f, markedG?.ToString());
             // the rectangle holds the door chosen
             var ent = doors.FirstOrDefault(d => d.Source == "door texture");
             if (ent != null)

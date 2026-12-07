@@ -7,6 +7,8 @@ namespace MoloMax.Core.Tools.Interior;
 public sealed class FacadeOpening
 {
     public bool Door;
+    /// <summary>A garage door (a door wider than a person's): never the entrance, left closed unless ticked.</summary>
+    public bool Garage;
     /// <summary>Middle of the opening on the facade, at its sill (the ground for a door).</summary>
     public Vector3 At;
     /// <summary>Into the building, horizontal.</summary>
@@ -18,7 +20,7 @@ public sealed class FacadeOpening
     public bool Use = true;
     /// <summary>Floor of the building it is on (0 the ground floor); <see cref="Sill"/> and <see cref="Top"/> are above that floor.</summary>
     public int Level;
-    public override string ToString() => $"{(Door ? "door" : "window")} {Width:0.0} m at {At.X:0.0},{At.Y:0.0},{At.Z:0.0} ({Source})";
+    public override string ToString() => $"{(Garage ? "garage door" : Door ? "door" : "window")} {Width:0.0} m at {At.X:0.0},{At.Y:0.0},{At.Z:0.0} ({Source})";
 }
 
 /// <summary>
@@ -276,12 +278,14 @@ public sealed class BuildingAnalysis
             bool isDoor = sill < 0.35f && top - sill >= 1.8f && width >= 0.7f;
             if (isDoor && lv > 0) continue; // a door up there opens on a balcony: not a way in
             if (!isDoor && (sill < 0.3f || sill > 3.2f)) continue;
+            bool garage = isDoor && doorTex && width >= 2.2f;
             if (isDoor && !doorTex && width > 4.5f) { /* a shop window down to the ground: its middle is the door */ width = 2.0f; var mid = (g.U0 + g.U1) / 2; g.U0 = mid - 1; g.U1 = mid + 1; }
-            if (isDoor) width = MathF.Min(width, 4.5f);
+            if (isDoor) width = MathF.Min(width, garage ? 7f : 4.5f);
             if (!isDoor && width > 8) width = 8;
             float u = (g.U0 + g.U1) / 2;
             var made = Make(a, g.Side, g.D, u, width, isDoor ? 0 : sill, MathF.Min(top, isDoor ? 3.5f : 4f), isDoor, src, (isDoor ? (doorTex ? 3f : 2f) : 1f) + MathF.Min(width, 3) * 0.1f, a.Levels[lv]);
             made.Level = lv;
+            if (garage) { made.Garage = true; made.Score = 1.5f; made.Use = false; made.Source = "garage door"; }
             opens.Add(made);
         }
         }
@@ -306,13 +310,13 @@ public sealed class BuildingAnalysis
         a.Openings.AddRange(kept);
 
         // ---- the largest rectangle inside, 0.35 m in from the facade, holding the chosen entrance when there is one
-        var entrance = entranceHint is { } eh ? a.Openings.Where(o => o.Door).OrderBy(o => Vector3.Distance(o.At, eh)).FirstOrDefault() : a.Openings.Where(o => o.Door).OrderByDescending(o => o.Score).FirstOrDefault();
+        var entrance = entranceHint is { } eh ? a.Openings.Where(o => o.Door && !o.Garage).OrderBy(o => Vector3.Distance(o.At, eh)).FirstOrDefault() : a.Openings.Where(o => o.Door && !o.Garage).OrderByDescending(o => o.Score).FirstOrDefault();
         a.FitRect(entrance);
         // a floor above that does not stand over the rooms (a single-storey wing): not used
         for (int lv = a.Levels.Count - 1; lv >= 1; lv--)
             if (a.Cover(lv) is var cv && cv < 0.5f) { a.Notes.Add($"floor {lv} stands over {cv * 100:0} % of the rooms: left out"); a.Levels.RemoveRange(lv, a.Levels.Count - lv); a.Openings.RemoveAll(o => o.Level >= lv); }
         if (a.Levels.Count > 1) a.Notes.Add($"{a.Levels.Count} floors, {a.Levels[1]:0.0} m apart (read from the windows)");
-        if (a.Openings.Count(o => o.Door) == 0) a.Notes.Add("no door found: pick the entrance on the facade");
+        if (a.Openings.Count(o => o.Door && !o.Garage) == 0) a.Notes.Add("no door found: pick the entrance on the facade");
         return a;
     }
 
@@ -412,6 +416,31 @@ public sealed class BuildingAnalysis
         float sill = door ? 0 : Math.Clamp(l.Z - Levels[lv] - 0.7f, 0.4f, 2.5f);
         var o = Make(this, side, d, u, door ? 1.2f : 1.4f, sill, door ? 2.4f : sill + 1.4f, door, "picked", 5, Levels[lv]);
         o.Level = lv;
+        return o;
+    }
+
+    /// <summary>
+    /// An opening from faces the user selected on the building (edit mode): their box on the wall they stand on.
+    /// <paramref name="kind"/>: 0 window, 1 door, 2 garage door. Null when they are not on the facade.
+    /// </summary>
+    public FacadeOpening OpeningFromFaces(IReadOnlyList<Vector3> world, int kind)
+    {
+        if (Inside == null || world.Count == 0) return null;
+        var loc = world.Select(ToLocal).ToList();
+        var mn = loc.Aggregate(new Vector3(float.MaxValue), Vector3.Min); var mx = loc.Aggregate(new Vector3(float.MinValue), Vector3.Max);
+        var c = (mn + mx) / 2;
+        var (side, d, _, dist) = NearestWall(this, Inside, new Vector2(c.X, c.Y));
+        if (dist > 1.5f) return null;
+        float u0 = side < 2 ? mn.Y : mn.X, u1 = side < 2 ? mx.Y : mx.X;
+        float width = u1 - u0;
+        if (width < 0.3f || mx.Z - mn.Z < 0.3f) return null;
+        bool door = kind != 0;
+        int lv = 0;
+        for (int k = 1; k < Levels.Count; k++) if (mn.Z >= Levels[k] - 0.3f) lv = k;
+        if (door) lv = 0;
+        float sill = door ? 0 : MathF.Max(0, mn.Z - Levels[lv]), top = mx.Z - Levels[lv];
+        var o = Make(this, side, d, (u0 + u1) / 2, width, sill, top, door, kind == 2 ? "garage door (picked)" : "picked", kind == 1 ? 5 : 1.5f, Levels[lv]);
+        o.Level = lv; o.Garage = kind == 2;
         return o;
     }
 

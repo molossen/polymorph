@@ -30,6 +30,8 @@ public sealed partial class EditorApp
         public List<Vector3> Doors;
         /// <summary>Ground floor height set by hand (null: read from the model).</summary>
         public float? Ground;
+        /// <summary>MODEL: the building's mesh as the game has it (the shown one loses its opened doors and windows).</summary>
+        public PolyMesh Shown;
     }
 
     IaBuilding iaBld;
@@ -107,11 +109,11 @@ public sealed partial class EditorApp
                 ImGui.PushID(i);
                 ImGui.TableNextRow();
                 ImGui.TableNextColumn();
-                if (o.Door) { if (ImGui.RadioButton("##ent", iaBld.Entrance == i)) SetEntrance(i); } else ImGui.TextDisabled("-");
+                if (o.Door && !o.Garage) { if (ImGui.RadioButton("##ent", iaBld.Entrance == i)) SetEntrance(i); } else ImGui.TextDisabled("-");
                 ImGui.TableNextColumn();
                 ImGui.Checkbox("##use", ref o.Use);
                 ImGui.TableNextColumn();
-                Ui.Text($"{(o.Door ? "Door" : "Window")} {o.Width:0.0} m" + (o.Door ? "" : $", sill {o.Sill:0.0} m") + $"  ({o.Source})");
+                Ui.Text($"{(o.Garage ? "Garage door" : o.Door ? "Door" : "Window")} {o.Width:0.0} m" + (o.Door ? "" : $", sill {o.Sill:0.0} m") + $"  ({o.Source})");
                 if (ImGui.IsItemHovered()) iaHover = i;
                 ImGui.TableNextColumn();
                 if (ImGui.SmallButton("x")) { an.Openings.RemoveAt(i); if (iaBld.Entrance == i) iaBld.Entrance = -1; else if (iaBld.Entrance > i) iaBld.Entrance--; ImGui.PopID(); break; }
@@ -119,11 +121,7 @@ public sealed partial class EditorApp
             }
             ImGui.EndTable();
         }
-        if (Theme.Toggle("Click a face: door", iaPick == 1, new Vector2(150, 0))) iaPick = iaPick == 1 ? 0 : 1;
-        ImGui.SameLine();
-        if (Theme.Toggle("Click a face: window", iaPick == 2, new Vector2(150, 0))) iaPick = iaPick == 2 ? 0 : 2;
-        Theme.Tip("Then click on the building in the view, where the door (or window) is: it is added on that wall. Esc stops.");
-        if (iaPick != 0) Ui.TextColored(new Vector4(0.4f, 0.8f, 1, 1), iaPick == 1 ? "Click on the building where the door is…" : "Click on the building where the window is…");
+        DrawFaceMarking();
         ImGui.Checkbox("Open the doors and windows in the building", ref iaOpenEntrance);
         Theme.Tip("The building's door and window faces are taken out of a copy of its model, and the game's collision across its doorways is cut round them: you walk in from the street and see in through the windows. The copies replace the game's files (same names).");
         if (iaBld.An.Levels.Count > 1)
@@ -134,6 +132,71 @@ public sealed partial class EditorApp
         ImGui.Checkbox("Take the game's occluders out over the interior", ref iaCutOccluders);
         Theme.Tip("Occluders are boxes and shapes that tell the game what it need not draw behind a building. Over an interior they would hide the inside: the export writes a copy of their maps without them (same name, it replaces the game's).");
     }
+    /// <summary>
+    /// The doors and windows the reading missed, marked by hand: in edit mode, faces of the building selected, then
+    /// "these faces are a window / door / garage door" (MODEL). In MAP, a click on the building's wall.
+    /// </summary>
+    void DrawFaceMarking()
+    {
+        var bo = MapMode ? null : Scene.Find(iaBld.ObjectId);
+        if (bo == null)
+        {
+            if (Theme.Toggle("Click a face: door", iaPick == 1, new Vector2(150, 0))) iaPick = iaPick == 1 ? 0 : 1;
+            ImGui.SameLine();
+            if (Theme.Toggle("Click a face: window", iaPick == 2, new Vector2(150, 0))) iaPick = iaPick == 2 ? 0 : 2;
+            Theme.Tip("Then click on the building in the view, where the door (or window) is: it is added on that wall. Esc stops.");
+            if (iaPick != 0) Ui.TextColored(new Vector4(0.4f, 0.8f, 1, 1), iaPick == 1 ? "Click on the building where the door is…" : "Click on the building where the window is…");
+            return;
+        }
+        bool editing = Current == bo && Level != SubObject.Object;
+        // the building stays frozen (not moved by mistake) except while its faces are being marked
+        if (!editing && !bo.Frozen) bo.Frozen = true;
+        if (!editing)
+        {
+            if (ImGui.Button("Mark doors and windows on the building", new Vector2(300, 0)))
+            {
+                bo.Frozen = false; bo.Hidden = false;
+                Selected.Clear(); Selected.Add(bo.Id); ActiveId = bo.Id; SelectionChanged();
+                SubSel(bo).Clear();
+                SetLevelDirect(SubObject.Polygon);
+                SetStatus("Select the faces of a door or a window on the building, then say what they are.");
+            }
+            Theme.Tip("Edit mode on the building: select the faces of a window, a door or a garage door (click, Ctrl+click, box), then tell what they are. Its box on the facade is added to the list.");
+            return;
+        }
+        var faces = SubSel(bo).Faces;
+        if (faces.Count == 0 || Level is not (SubObject.Polygon or SubObject.Element)) { Ui.TextColored(new Vector4(0.4f, 0.8f, 1, 1), "Select the faces of a door or a window on the building…"); }
+        else
+        {
+            Ui.Text($"{faces.Count} face(s) selected:");
+            int kind = -1;
+            ImGui.SameLine(); if (ImGui.SmallButton("Window")) kind = 0;
+            ImGui.SameLine(); if (ImGui.SmallButton("Door")) kind = 1;
+            ImGui.SameLine(); if (ImGui.SmallButton("Garage door")) kind = 2;
+            if (kind >= 0)
+            {
+                var w = bo.World;
+                var pts = faces.Where(f => f >= 0 && f < bo.Mesh.Faces.Count).SelectMany(f => bo.Mesh.Faces[f].V).Distinct()
+                               .Select(v => IaSceneToWorld(Vector3.Transform(bo.Mesh.Verts[v], w))).ToList();
+                var op = iaBld.An.OpeningFromFaces(pts, kind);
+                if (op == null) SetStatus("Those faces are not on a wall of the facade.");
+                else
+                {
+                    // what the reading found at the same place goes: the faces marked win
+                    var ops = iaBld.An.Openings;
+                    var ent = iaBld.Entrance >= 0 && iaBld.Entrance < ops.Count ? ops[iaBld.Entrance] : null;
+                    ops.RemoveAll(x => x.Level == op.Level && Vector3.Distance(x.At, op.At) < MathF.Max(0.8f, op.Width * 0.5f));
+                    ops.Add(op);
+                    iaBld.Entrance = ent != null ? ops.IndexOf(ent) : -1;
+                    if (kind == 1 && iaBld.Entrance < 0) SetEntrance(ops.Count - 1);
+                    faces.Clear();
+                    SetStatus($"{(kind == 2 ? "Garage door" : kind == 1 ? "Door" : "Window")} {op.Width:0.0} m added on the facade.");
+                }
+            }
+        }
+        if (ImGui.SmallButton("Done marking")) { Level = SubObject.Object; bo.Frozen = true; }
+    }
+
     int iaHover = -1;
     float? iaGroundEdit;
 
@@ -245,7 +308,7 @@ public sealed partial class EditorApp
         b.Entrance = -1; float best = float.MinValue;
         for (int i = 0; i < b.An.Openings.Count; i++)
         {
-            var o = b.An.Openings[i]; if (!o.Door) continue;
+            var o = b.An.Openings[i]; if (!o.Door || o.Garage) continue;
             if (o.Score > best) { best = o.Score; b.Entrance = i; }
         }
         if (b.Entrance >= 0) b.An.FitRect(b.An.Openings[b.Entrance]);
@@ -276,6 +339,7 @@ public sealed partial class EditorApp
                 }
                 foreach (var f in mesh.Faces) f.MatId = f.MatId >= 0 && f.MatId < map.Length ? map[f.MatId] : (map.Length > 0 ? map[0] : 0);
                 if (!Scene.Folders.Contains(BuildingFolder)) Scene.Folders.Add(BuildingFolder);
+                iaBld.Shown = mesh.Clone();
                 var o = Scene.Add(iaBld.Name, mesh, Vector3.Zero);
                 o.Name = iaBld.Name; o.Folder = BuildingFolder; o.Frozen = true;
                 o.Gta.Role = GtaRole.Ignore; o.Gta.NoAutoCollision = true;
@@ -286,6 +350,24 @@ public sealed partial class EditorApp
         var an = iaBld.An;
         iaStatus = $"{iaBld.Name}: {an.Openings.Count(o => o.Door)} door(s), {an.Openings.Count(o => !o.Door)} window(s) found; rooms {an.Size.X:0.0} x {an.Size.Y:0.0} m. Tick the entrance, then Generate.";
         if (!MapMode && fresh) FrameBuilding();
+    }
+
+    /// <summary>
+    /// MODEL: the building shown as the export leaves it: the faces of the doors and windows it opens taken out (the same
+    /// rule as the export's: every corner in the opening), so the holes are seen before going in game.
+    /// </summary>
+    void ShowBuildingCut()
+    {
+        if (MapMode || iaBld?.Shown == null || Scene.Find(iaBld.ObjectId) is not { } o) return;
+        var boxes = iaOpenEntrance && Scene.Gta != null ? DoorBox.FromArray(Scene.Gta.EntranceCut).Concat(DoorBox.FromArray(Scene.Gta.WindowCut)).ToList() : new List<DoorBox>();
+        var mesh = iaBld.Shown.Clone();
+        var w = o.World;
+        var wv = mesh.Verts.Select(v => IaSceneToWorld(Vector3.Transform(v, w))).ToArray();
+        var cut = new HashSet<int>();
+        for (int f = 0; f < mesh.Faces.Count && boxes.Count > 0; f++)
+            if (boxes.Any(b => mesh.Faces[f].V.All(v => b.Inside(wv[v], 0.15f)))) cut.Add(f);
+        if (cut.Count > 0) MeshOps.DeleteFaces(mesh, cut);
+        o.Mesh = mesh; o.Touch();
     }
 
     /// <summary>MODEL: the scene's GTA origin goes to the rooms' corner, square to the building, and the building is shown there.</summary>
@@ -361,7 +443,7 @@ public sealed partial class EditorApp
             {
                 var o = an.Openings[i];
                 bool ent = i == iaBld.Entrance;
-                uint col = !o.Use ? 0x80808080 : ent ? 0xFF40E040 : o.Door ? 0xFFFFA040 : 0xFF70E0FF;
+                uint col = !o.Use ? 0x80808080 : ent ? 0xFF40E040 : o.Garage ? 0xFFFF60C0 : o.Door ? 0xFFFFA040 : 0xFF70E0FF;
                 var side = new Vector3(-o.Inward.Y, o.Inward.X, 0) * o.Width / 2;
                 var p0 = o.At - side + new Vector3(0, 0, o.Door ? 0 : 0); var p1 = o.At + side;
                 var q0 = p0 + new Vector3(0, 0, o.Top - o.Sill); var q1 = p1 + new Vector3(0, 0, o.Top - o.Sill);

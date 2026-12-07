@@ -514,6 +514,7 @@ public sealed partial class EditorApp
                 }
             }
         }
+        ShowBuildingCut();
         // arches on the shared rooms' doorways (before the doors: an arched doorway gets none); what is chosen in the
         // window wins over what the prompt says, which wins over the place's habits
         var wish = InteriorTrim.ReadPrompt(prompt);
