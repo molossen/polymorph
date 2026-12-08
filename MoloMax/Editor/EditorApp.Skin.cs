@@ -137,6 +137,44 @@ public sealed partial class EditorApp
         return c;
     }
 
+    /// <summary>Paint panel: weight painting in one click (Blender's Weight Paint). Adds and binds a Skin modifier when the
+    /// model has none (automatic weights from the scene's bones), then paints the chosen bone.</summary>
+    void WeightPaintButton(SceneObject o)
+    {
+        if (o == null) return;
+        var sk = o.Modifiers.OfType<SkinModifier>().FirstOrDefault();
+        bool painting = modal.Kind == ModalKind.WeightPaint && wpObj == o;
+        if (Theme.Toggle(painting ? "PAINTING WEIGHTS  -  Esc to stop" : "PAINT WEIGHTS", painting, new Vector2(-1, 32)))
+        {
+            if (painting) { modal.Kind = ModalKind.None; return; }
+            StartWeightPaint(o);
+        }
+        Theme.Tip("Weights of a bone, blue 0 ... red 1: left adds, Ctrl removes, Shift smooths. The model gets a Skin modifier bound to the scene's bones when it has none (Create > Bone first).");
+        if (sk != null && sk.BoneIds.Count > 0)
+        {
+            var names = sk.BoneIds.Select(id => Scene.Find(id)?.Name ?? $"#{id}").ToArray();
+            wpBone = Math.Clamp(wpBone, 0, Math.Max(0, names.Length - 1));
+            ImGui.SetNextItemWidth(-90); ImGui.Combo(MoloMax.L.TL("Bone##wpb"), ref wpBone, names, names.Length);
+            ImGui.SetNextItemWidth(-90); ImGui.DragFloat(MoloMax.L.TL("Radius##wpr"), ref wpRadius, 0.005f, 0.01f, 10, "%.3f m");
+            ImGui.SetNextItemWidth(-90); ImGui.SliderFloat(MoloMax.L.TL("Strength##wps"), ref wpStrength, 0.01f, 1);
+            float w3 = (ImGui.GetContentRegionAvail().X - 4) / 3;
+            string[] mn = { "Add", "Remove", "Smooth" };
+            for (int i = 0; i < 3; i++) { if (i > 0) ImGui.SameLine(0, 2); if (Theme.Toggle(mn[i] + "##wpm", wpMode == i, new Vector2(w3, 0))) wpMode = i; }
+        }
+    }
+
+    public void StartWeightPaint(SceneObject o)
+    {
+        if (o == null || o.Mesh == null || o.Mesh.Faces.Count == 0) { SetStatus("Select one model to paint its weights."); return; }
+        if (MapMode && MapGameModel(o)) { if (!EditInPlace(o)) return; o = Current ?? o; }
+        if (!SceneBones().Any()) { SetStatus("No bone in the scene: Create > Bone first, then Paint weights."); return; }
+        paintMode = false;
+        var sk = o.Modifiers.OfType<SkinModifier>().FirstOrDefault();
+        if (sk == null) { Do("Add Skin", () => { sk = new SkinModifier(); o.Modifiers.Add(sk); o.Touch(); }); }
+        if (sk.BoneIds.Count == 0) BindSkin(o, sk);
+        if (sk.BoneIds.Count > 0) BeginWeightPaint(o, sk);
+    }
+
     public void BeginWeightPaint(SceneObject o, SkinModifier m)
     {
         if (o == null || m == null || m.BoneIds.Count == 0) return;

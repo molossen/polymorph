@@ -78,6 +78,8 @@ public sealed partial class EditorApp
                 Ui.TextDisabled("Polymorph makes your own copy of the model first: it is saved as a new model with the map.");
                 ImGui.Separator();
             }
+            if (Theme.Toggle("PAINT VERTEX COLOURS", true, new Vector2(-1, 36))) { StartVertexPaint(o); return; }
+            Theme.Tip("Illum 1 / Illum 2 brush on your own copy of this model (made now, saved with the map).");
             MapOwnCopyGate(o, "paint it");
             return;
         }
@@ -96,8 +98,20 @@ public sealed partial class EditorApp
             Ui.TextDisabled("[ and ] change the size. Ctrl+Z undoes a stroke.");
             return;
         }
+        if (doc == null && paintMode && paintTool == PaintTool.VertexColour)
+        {
+            // vertex paint without a texture set (Blender's Vertex Paint): Illum 1 / Illum 2 brush
+            if (Theme.Toggle("PAINTING VERTEX COLOURS  -  Esc to stop", true, new Vector2(-1, 32))) paintMode = false;
+            VertexColourOptions(o); BrushShape(false);
+            ImGui.Separator(); WeightPaintButton(o);
+            return;
+        }
         if (doc == null)
         {
+            if (Theme.Toggle("PAINT VERTEX COLOURS", true, new Vector2(-1, 36))) { StartVertexPaint(o); return; }
+            Theme.Tip("Illum 1 (game light and reflection) or Illum 2 (vertex paint) with a brush, straight on the model. No UVs or texture needed.");
+            WeightPaintButton(o);
+            ImGui.Separator();
             if (TerrainMaterialOf(o) != null)
             {
                 Ui.TextWrapped("This model uses a terrain material: paint where each of its 4 ground textures shows.");

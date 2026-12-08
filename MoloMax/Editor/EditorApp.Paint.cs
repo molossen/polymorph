@@ -85,6 +85,21 @@ public sealed partial class EditorApp
         if (paintMode) { propTab = PropTab.Paint; ShowPanel = true; SetStatus("Paint mode: LMB paints, [ ] brush size, B brush, E eraser, F fill, I eyedropper. Esc or Paint to leave."); }
     }
 
+    /// <summary>Vertex colour brush straight on the model (like Blender's Vertex Paint): no texture set, no UVs needed.
+    /// In MAP a game model is copied into an own model first.</summary>
+    public void StartVertexPaint(SceneObject o)
+    {
+        if (o == null || o.Mesh == null || o.Mesh.Faces.Count == 0) { SetStatus("Select one model to paint."); return; }
+        if (MapMode && MapGameModel(o)) { if (!EditInPlace(o)) return; o = Current ?? o; }
+        if (SculptMode) ToggleSculptMode();
+        if (Level != SubObject.Object) Level = SubObject.Object;
+        if (TerrainMaterialOf(o) == null) terrainPaintLayer = -1;
+        terrainLayerObj = o.Id;
+        paintTool = PaintTool.VertexColour; paintTab = 0; paintMode = true;
+        propTab = PropTab.Paint; ShowPanel = true;
+        SetStatus($"Vertex paint ({(vertexChannel == 0 ? "Illum 1" : "Illum 2")}): LMB paints, [ ] brush size. Esc to leave.");
+    }
+
     void StartPaint(SceneObject o)
     {
         if (!TexelMap.HasUsableUvs(o.Mesh)) { SetStatus("This object has no UVs to paint on: use Smart UV Project first."); return; }
@@ -252,7 +267,8 @@ public sealed partial class EditorApp
         var o = Current;
         paintHover.Hit = false;
         // terrain layers paint vertex colour 1 only: no texture set needed (its paint material would hide the terrain shader)
-        bool terrainOnly = o != null && o.Paint == null && paintTool == PaintTool.VertexColour && terrainPaintLayer >= 0;
+        // vertex colours (and terrain layers, which are vertex colour 1) paint without a texture set: no Molo Paint material needed
+        bool terrainOnly = o != null && o.Paint == null && paintTool == PaintTool.VertexColour;
         if (!paintMode || o == null || (o.Paint == null && !terrainOnly) || Level != SubObject.Object) { painting = false; return false; }
         if (hv == null || uiMouse) { if (!Input.Down(System.Windows.Forms.MouseButtons.Left)) painting = false; return painting; }
         var hit = HitLocal(o, hv, Input.Mouse, out var pl, out var nl, out int face);
