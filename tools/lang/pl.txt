@@ -1,0 +1,1311 @@
+0|(rodziny wybrane ręcznie)
+1|(pliki gry jeszcze nie otwarte)
+2|(nie ustawiono w tej scenie)
+3|(najpierw uruchom Molo Paint na obiekcie)
+4|+ 80 alf na półce (karta Alphas)
+5|+ Dodaj
+6|+ Dodaj folder
+7|+ Dodaj węzeł
+8|+ Dodaj ten folder do zakładek
+9|+ Wypełnienie
+10|+ Folder
+11|+ Malowanie
+12|+ Narysuj nowy otwór w ścianie
+13|0 (domyślnie)
+14|1. Pokaż dawcę
+15|2. Znajdź moje koła
+16|2. Dopasuj mój model do niego
+17|3. Dopasuj do kół dawcy
+18|3. Utwórz peda
+19|3. Utwórz broń
+20|Kursor 3D
+21|Modelowanie 3D dla GTA V i FiveM
+22|4. Utwórz pojazd
+23|4. Włóż plik .dll do folderu dodatków i uruchom ponownie Polymorph.
+24|< kategorie
+25|Dodatek do Polymorph to biblioteka klas C# (.NET 8):
+26|Nowa, niezależna siatka
+27|AO
+28|Jakość AO
+29|Promienie AO
+30|Klucz API zapisany (zaszyfrowany).
+31|O Polymorph
+32|Konto
+33|Dodaj
+34|Dodaj (w kursorze 3D)
+35|Dodaj instancję
+36|Dodaj modyfikator  v
+37|Dodaj filtr do maski:
+38|Dodaj cień kontaktowy
+39|Dodaj światło
+40|Dodaj peda (skala)
+41|Dodaj pomieszczenie w kursorze
+42|Dodaj poświatę szyldu
+43|Dodaj folder tekstur...
+44|Broń add-on
+45|Dodatki
+46|Dodaj...
+47|Dodano w kursorze 3D (Shift+A)
+48|Wyrównaj
+49|Wyrównaj / Spłaszcz
+50|Wszystko
+51|Wszystkie transformacje
+52|Wszystkie flagi
+53|Wszystkie modele
+54|Wszystkie shadery
+55|Wszystkie propy gry (szukaj)
+56|Wszystkie światła sceny razem.
+57|Wzdłuż X
+58|Wzdłuż Y
+59|Shader alpha
+60|Także [ i ] podczas malowania.
+61|Robione też przy zapisie sceny lub eksporcie do GTA.
+62|Zapisz też XML CodeWalkera (dla Sollumz / CodeWalker)
+63|Zawsze
+64|Ilość
+65|Ilość (w płaszczyźnie linii)
+66|Kąt
+67|Rozrzut kąta
+68|Przyciąganie kąta
+69|Krok kąta (1-4, Shift = 45°)
+70|Zwierzęta
+71|Animacja
+72|Zastosuj
+73|Zastosuj obrót i skalę
+74|Zastosuj obrót i skalę
+75|Zastosuj do wybranego pomieszczenia
+76|Łuk (kształt)
+77|Łuki
+78|Archetype
+79|Sztuczne otoczenie: to, co dostaje zielony kolor wierzchołków.
+80|Przeglądarka zasobów
+81|Zasoby
+82|Przypisz
+83|Przypisz materiał do zaznaczenia
+84|Przypisz do zaznaczenia
+85|Na środku
+86|W kursorze
+87|Dołącz
+88|Dołącz (połącz)
+89|Dołącz wszystko do pierwszego
+90|Przy eksporcie przypięte do pomieszczenia, które je zawiera:
+91|Auto
+92|Auto wygładzanie
+93|Auto rozwinięcie
+94|Auto skala
+95|Auto skala (rozmiar GTA)
+96|Kolizja automatyczna
+97|Kolizja automatyczna, gdy żadnej nie ma
+98|Autozapis co
+99|Oś (przez pivot linii) / segmenty / stopnie
+100|BUDUJ W SCENIE
+101|Wstecz
+102|Tyłem do ściany
+103|Wróć do automatu
+104|Ukryj tylne ściany w widoku
+105|Tylne ściany ukryte
+106|Tło
+107|Balans
+108|Poza bazowa (stop)
+109|Wygina maskę szumem (proste linie stają się faliste).
+110|Wygina wzór (i maskę) szumem.
+111|Najlepsza płaszczyzna
+112|Faza
+113|Powiąż (wszystkie kości)
+114|Powiąż (zaznaczone)
+115|Czarny
+116|Mieszanie
+117|Rozmiar plam
+118|Rozmycie daleko i blisko (ostrość na środku widoku)
+119|Kość
+120|Dodaj folder do zakładek...
+121|Dodaj folder tej sceny do zakładek
+122|Zakładki
+123|Boolean
+124|Pudełko
+125|Box Map
+126|Box Map (0,5 m na kafel)
+127|Box Map (1 m na kafel)
+128|Box Map (2 m na kafel)
+129|Kolizja pudełkowa z zaznaczenia
+130|Pudełko z zaznaczenia
+131|Pudełko tutaj
+132|Urozmaicenie
+133|Most
+134|Brief
+135|Jasny
+136|Jasność
+137|Przeglądaj
+138|Przeglądaj...
+139|Pędzel
+140|Rozmiar pędzla ([ i ])
+141|Zbuduj z mojego GTA V
+142|Buduj na zaznaczonych krawędziach
+143|Budynek (opcjonalnie): wnętrze w budynku z gry
+144|Zbudowane jako zamrożone pudełka referencyjne (nieeksportowane).
+145|Według odległości
+146|Według wielokąta (inaczej grupa)
+147|WYTNIJ DRZWI
+148|WYTNIJ OKNO
+149|Anuluj
+150|Zaślepka
+151|Zamknij dziury
+152|Zamknij końce
+153|Kapsuła
+154|Model auta
+155|Miejsce parkingowe
+156|Miejsca parkingowe (zaparkowane auta)
+157|Opaska
+158|Rzuca cienie
+159|Kategoria
+160|Catmull-Clark
+161|Wyśrodkuj pivot
+162|Fazuj
+163|Fazuj (Ctrl+B)
+164|Zmień
+165|Postacie (pedy, zwierzęta, animacje)...
+166|Sprawdź scenę pod GTA
+167|Sprawdź ponownie
+168|Szukaj aktualizacji przy starcie Polymorph
+169|Szukaj aktualizacji...
+170|Sprawdź dom
+171|Szachownica
+172|Kontrole
+173|Serwer w Chinach (tripo3d.com)
+174|Obtłuczone krawędzie (decal_normal_only.sps).
+175|Wybierz silnik...
+176|Okrąg (kształt)
+177|Klasyczny (4 widoki)
+178|Klasyczne szare kolory i 4 widoki. Twoje klawisze pozostają takie same.
+179|Tryb klasyczny
+180|Wyczyść wyspy UV z Tripo (modele do 80k trójkątów).
+181|Czysta mgiełka
+182|Wyczyść (mniej krawędzi, ten sam kształt)
+183|Czyści szum na końcu (zalecane).
+184|Wyczyść
+185|Wyczyść wszystko
+186|Wyczyść wszystko
+187|Wyczyść wyjście
+188|Wyczyść plan
+189|Wyczyść zaznaczone
+190|Wyczyść namalowaną maskę
+191|Wyczyść tę warstwę
+192|Kliknij ścianę: drzwi
+193|Kliknij ścianę: okno
+194|Kliknij mapę, aby wczytać ten obszar (jego .ymap) do edycji.
+195|Kliknij model: kolor / kanały pędzla wypełnią tę część.
+196|Kliknij, aby zaznaczyć i wykadrować
+197|Początek przycinania
+198|Przycinanie
+199|Klonuj
+200|Opcje klonowania
+201|Klonuj...
+202|Zamknij
+203|Zamknij (niezapisane zmiany przepadną)
+204|Zamknięty
+205|Zamknięte dno
+206|Chmury
+207|Grupa kol.
+208|Zwiń
+209|Zwiń wszystko
+210|Kolizja
+211|Pudełka kolizji
+212|Pudełka kolizji z zaznaczenia
+213|Kolizja z zaznaczenia
+214|Ustawienia kolizji
+215|Ustawienia kolizji (materiał, RoomID, flagi)
+216|Kolizje
+217|Kolor
+218|Kolor i kanały
+219|Kolor jako nowa warstwa
+220|Wkrótce: klipy obrotu / kołysania i automatyczny rig.
+221|Wspólne
+222|Stan
+223|Dopasuj do powierzchni
+224|Połącz
+225|Połącz (podziel pierścień)
+226|Połącz pomieszczenia (złączone ościeżnice)
+227|Dane połączenia (port + token) są w
+228|Stała (schodek)
+229|Stałe przesunięcie
+230|Cień kontaktowy i poświata szyldu
+231|Cień kontaktowy (zaznaczone obiekty)
+232|Kontynuuj
+233|Kontrast
+234|Udział
+235|Konwertuj na DDS
+236|Konwertuj na Editable Poly
+237|Kopiuje zasób na twój serwer FiveM i go restartuje.
+238|Kopiuj
+239|Kopiuj konfigurację
+240|Kopiuj do skryptu
+241|Kopiuj nazwę
+242|Kopiuj obiekty
+243|Kopia lub instancja (dzieli siatkę) zaznaczenia
+244|Kopiuj zaznaczenie jako kolizję
+245|Kopiuj prompt block-outu dla AI (MCP)
+246|Gzyms
+247|Korona i migotanie
+248|Korona / objętość
+249|Nie udało się sprawdzić:
+250|Utwórz
+251|Utwórz (zrób ścianę)
+252|Utwórz Drawable z zaznaczenia
+253|Utwórz obiekt
+254|Ctrl+,
+255|Ctrl+Y
+256|Ctrl+Z
+257|Ctrl+Z cofa całą projekcję.
+258|Projekcja sześcienna
+259|Projekcja sześcienna...
+260|Płaszczyzna cięcia
+261|Kursor do zaznaczenia
+262|Kursor do początku świata
+263|Krzywizna
+264|Własny
+265|Wytnij
+266|Wytnij obiekty
+267|Wytnij otwór (drzwi / okno)
+268|Cięcia
+269|Projekcja cylindryczna
+270|Ciemny
+271|Ciemny wygląd, jeden duży widok.
+272|Ciemniejsze narożniki wnętrz
+273|Dane
+274|Dzień
+275|Decale: sztuczne AO, brud, zużycie, miękka krawędź
+276|Domyślne kolory normalnych
+277|Usuń
+278|Usuń (Ctrl+X)
+279|Usuń folder (zostaw obiekty)
+280|Usuń klucze
+281|Usuń pomieszczenie
+282|Odznacz
+283|Odłącz
+284|Brud wzdłuż podłogi
+285|Brud pod sufitem
+286|Szerokość brudu
+287|Wyłącz zaznaczanie
+288|Rozpuść
+289|Rozpuść krawędzie
+290|Odległość
+291|Gotowe
+292|Zakończ oznaczanie
+293|Gotowe:
+294|Dawca
+295|Drzwi
+296|Ościeżnice drzwi i okien
+297|Drzwi (D)
+298|Ościeżnice drzwi
+299|Nadproże
+300|Wysokość drzwi
+301|Skrzydło drzwi
+302|Szerokość drzwi
+303|Drzwi
+304|Drzwi i okna
+305|Przejścia
+306|Kliknij dwukrotnie folder, by wejść, scenę, by ją otworzyć.
+307|Pobierz darmowy silnik
+308|Rozciąga kolory pod pędzlem wzdłuż pociągnięcia.
+309|Najpierw narysuj profil: kolejną linię, zamkniętą lub otwartą
+310|Drawable
+311|Drawable z zaznaczenia
+312|Długość zacieków
+313|Zacieki
+314|Połóż zaznaczenie na ziemi
+315|Duplikuj
+316|Duplikuj wybraną warstwę
+317|EDYTUJ TEN MODEL (MOJA KOPIA)
+318|EKSPORT
+319|Każda ściana wypełnia cały kwadrat 0..1
+320|Każda ściana ma swoją wyspę, wszystkie upakowane w 0..1
+321|Pętle krawędzi
+322|Pierścienie krawędzi
+323|Brud na krawędziach
+324|Zużycie krawędzi
+325|Zużycie na narożnikach
+326|Krawędź/segment
+327|Ściany z krawędziami
+328|Krawędzie
+329|Krawędzie (szwy)
+330|Edycja
+331|Edytuj geometrię
+332|Tryb edycji
+333|Edytuj wielokąty
+334|Edytuj wierzchołki
+335|Edytuj flagi
+336|Edytuj ten model z gry
+337|Edytuj to wnętrze (pomieszczenia)
+338|Editable Poly
+339|Editable Poly: wielokąt
+340|Editable Poly: wierzchołek
+341|Emisyjny
+342|Ściany emisyjne -> shader emisyjny GTA + białe kolory wierzchołków
+343|Emisja namalowana: zapisano teksturę _e.
+344|Emisyjne: szyldy, reklamy, ekrany
+345|Emisyjne: szyldy, ekrany, reklamy.
+346|Koniec
+347|Zakończ izolację
+348|Silnik gotowy.
+349|Encja
+350|Usuwa wybraną warstwę malowania.
+351|Równa grubość
+352|Każdy zapis zachowuje też poprzednią wersję jako scene.mmx.bak.
+353|Wszystko, co nie jest emisyjne (wnętrza)
+354|Wszystko, co nie jest emisyjne.
+355|Przykłady
+356|Wyjdź
+357|Wyjdź z rzeźbienia
+358|Rozwiń wszystko
+359|Eksportuj
+360|Eksportuj zasób FiveM...
+361|Eksportuj OBJ (wszystko)...
+362|Eksportuj OBJ (zaznaczone)...
+363|Eksportuj modele (.ydr / .yft)...
+364|Eksportuj moje skróty...
+365|Eksportuj scenę  >  .glb
+366|Eksportuj zaznaczenie  >  .glb
+367|Eksportuj zaznaczenie  >  .obj
+368|Eksportuj zaznaczenie  >  GTA .ydr
+369|Eksportuj zaznaczenie  >  GTA .yft (fizyczny)
+370|Rozmiar eksportu
+371|Eksportuj animację jako .ycd...
+372|Eksportowane jako:
+373|Ekspozycja
+374|Tylko zewnątrz
+375|Propy zewnętrzne (drzewa...), inaczej czarne w grze.
+376|Propy zewnętrzne, np. drzewa (inaczej są czarne)
+377|Dodatkowe foldery tekstur (przeszukiwane po samych nazwach tekstur)
+378|Wyciągnij
+379|Wyciągnij (E)
+380|Wyciągnij ściany
+381|Strzałka wyciągania na zaznaczonych wielokątach (żółta)
+382|F9 pokazuje / ukrywa ten panel
+383|RODZINY
+384|RODZINY (PRZEGLĄDARKA ZASOBÓW)
+385|Ściana
+386|Orientacja ścian
+387|Orientacja ścian (kolory przód / tył)
+388|Ściany
+389|Ściany (dokładne wartości)
+390|Przodem do pomieszczenia
+391|Odległości zanikania (m, 0 = domyślne)
+392|Sztuczne AO
+393|Tylko dalekie
+394|Plik
+395|Pliki
+396|Pliki i autozapis
+397|Wypełnij
+398|Wypełnij (F)
+399|Zamknij dziurę
+400|Zamknij dziury
+401|Wypełnij krawędź
+402|Wypełnij cały obiekt
+403|Filmowa krzywa tonalna
+404|Filtruj według shadera GTA (.sps)
+405|Filtry
+406|Szukaj ponownie
+407|Znajdź dowolne polecenie po nazwie (
+408|Znajdź na mapie (czyta każdy .ymap raz)
+409|Wykończ zaznaczone pomieszczenia
+410|Wykończenie (automatyczne)
+411|Pierwsza klatka
+412|Pierwszy strój
+413|Dopasuj 0-1
+414|Dopasuj do wybranego pomieszczenia
+415|Ponownie dopasowuje klatkę do obiektu (i resetuje punkty).
+416|FiveM
+417|Flagi
+418|Płaska projekcja wzdłuż kamery, 1 jednostka UV = 1 m
+419|Płaska projekcja wzdłuż kamery, dopasowana do 0..1
+420|Spłaszcz zaznaczenie na najlepszej płaszczyźnie.
+421|Odwróć
+422|Odwróć (wyciągnij do środka)
+423|Odwróć normalne
+424|Odwróć U
+425|Odwróć V
+426|Zmień stronę
+427|Z podłogi
+428|Ogniskowa
+429|Folder
+430|Zapomnij
+431|Format
+432|Fragment (.yft): fizyczny, można go pchać
+433|Kadruj
+434|Kadruj wszystko
+435|Kadruj zaznaczenie
+436|Kolor ościeżnicy
+437|Styl ościeżnicy
+438|Klatki na sekundę
+439|Zwolnij klawisz...
+440|Od
+441|Z plików gry (GTA V)...
+442|Przód
+443|Widok z przodu
+444|Pełne informacje: THIRD-PARTY-NOTICES.txt obok Polymorph.exe.
+445|PROPY GRY
+446|GTA
+447|GTA .ycd
+448|GTA / MLO
+449|Oświetlenie GTA
+450|Obiekt GTA
+451|Instalacja GTA V
+452|Instalacja GTA V (przeglądarka plików gry)
+453|KOLORY WIERZCHOŁKÓW GTA
+454|Kolor wierzchołków GTA
+455|Światło kapsułowe GTA: tuba światła (neon, listwa).
+456|Drzwi GTA 1,20 x 2,30
+457|Oświetlenie GTA w widoku (pora dnia / wnętrze)
+458|Panel GTA
+459|GTA odtwarza animacje w 30 kl./s.
+460|Skala GTA
+461|Gra
+462|Przeglądarka plików gry (GTA V)...
+463|Propy gry
+464|Gamma
+465|Brama garażowa
+466|Generuj
+467|Generuj LOD przy eksporcie
+468|Generuj normal + spec
+469|Pobierz Tripo  (modele 3D AI)
+470|Pobierz Tripo (modele 3D AI)
+471|Wróć do trybu obiektu (Tab), aby malować.
+472|Idź do
+473|Przejdź do trybu MAP
+474|Siatka i przyciąganie
+475|Punkty siatki
+476|Krok siatki
+477|Brud wzdłuż krawędzi (decal.sps, szum).
+478|Wysokość parteru
+479|Powiększ
+480|HDR
+481|Ostra krawędź wygląda na zaokrągloną (decal_normal_only.sps).
+482|Twardość
+483|Mgiełka
+484|Wysokość
+485|Pomoc
+486|Ukryj zaznaczenie
+487|Ukryj niezaznaczone
+488|Ukryj w widoku
+489|Ukryj edytowalne encje, pokaż wszystkie dalekie poziomy
+490|Ukryj high-poly po wypaleniu
+491|High-poly
+492|Ile przejść staje się łukami.
+493|Jak go napisać
+494|Odcień
+495|Ludzie
+496|Illum 1
+497|Illum 2
+498|Obraz
+499|Importuj
+500|Importuj (GLB, glTF, OBJ)
+501|Import / Eksport   (V)
+502|Importuj MLO (.ytyp)...
+503|Importuj .ycd...
+504|Importuj tu scenę 3D...
+505|Importuj skróty...
+506|Importuj alfy...
+507|Importuj w kursorze 3D
+508|Importuj stąd...
+509|Importuj tutaj
+510|Importuj folder mapy (zasób FiveM / stream)...
+511|Importuj model (GLB, glTF, OBJ)...
+512|Importuj model...
+513|Importuj lub eksportuj plik animacji GTA
+514|Importuj układ
+515|Zaimportuj własne przyciskiem powyżej.
+516|Importuj...
+517|W Pythonie:
+518|Przyrost
+519|Pojedyncze ściany
+520|Informacje
+521|Wstawka
+522|Wstawka (I)
+523|Wstaw ściany
+524|Zainstaluj i uruchom ponownie
+525|Zainstaluj z pliku...
+526|Zainstaluj zasób-most na moim serwerze
+527|Instancja
+528|Interfejs
+529|Wnętrze
+530|Wnętrze (bez słońca)
+531|Interior AI (od promptu do umeblowanego MLO)...
+532|Otocz. wnętrza
+533|Oświetlenie otoczenia wnętrza
+534|Oświetlenie wnętrza (bez słońca)
+535|Tylko wnętrze
+536|Wnętrza
+537|Wnętrza (MLO) otwarte do edycji
+538|Wnętrza w promieniu
+539|Część wspólna
+540|Odwróć
+541|Odwróć (Ctrl)
+542|Izoluj zaznaczenie
+543|Jego prawdziwy przód patrzy (wg kierunków u góry widoku):
+544|Zadania
+545|Połącz
+546|Łącz modele do (wierzchołków)
+547|Łączy dwie krawędzie, dwa łańcuchy lub dwie pętle nowymi ścianami
+548|Zachowaj szwy UV
+549|Zachowaj szwy UV i kolory
+550|Zachowaj krawędzie brzegowe
+551|Trzymaj wczytane
+552|Zachowaj granice materiałów
+553|Zachowaj tylko pudełko skanu
+554|Zachowaj proporcje
+555|Klucz kamery
+556|Ustaw klucz tej wartości w bieżącej klatce
+557|Skróty klawiszowe
+558|Skróty
+559|Klawisze skrótów
+560|Skróty:
+561|Nóż
+562|Nóż (
+563|LOD (średni / niski / bardzo niski)
+564|LOD także na połączonym zewnętrzu
+565|Etykieta
+566|Światło lampy
+567|Moc lampy
+568|Język
+569|Ostatnia klatka
+570|Później
+571|Warstwy
+572|Leniwa mysz
+573|Długość
+574|Poziom
+575|Poziomuj (to samo Z)
+576|Poziomy szczegółów
+577|Licencja
+578|Światło
+579|Światło (punktowe)
+580|Światło (reflektor)
+581|Światło nieba wpadające przez okna i otwory.
+582|Pakuj lightmapę
+583|Światła
+584|Jak ekspozycja aparatu: + jaśniej, - ciemniej. 0 = normalnie.
+585|Linia
+586|Linia (kształt)
+587|Liniowa
+588|Na żywo w widoku
+589|Malowanie (livery)
+590|Wczytuj HD wokół kamery
+591|Wczytaj dodatki
+592|Wczytaj grę
+593|Wczytaj pliki gry
+594|Najpierw wczytaj pliki gry.
+595|Wczytywanie plików gry...
+596|Lokalny serwer FiveM (Wyślij na serwer)
+597|Osie lokalne
+598|Odległość LOD
+599|Wygląd (motyw)
+600|Szukanie nowej wersji...
+601|Pętla
+602|Cięcie pętlą
+603|Cięcie pętlą (Ctrl+R)
+604|Obniż, by widzieć model przez skan.
+605|MATERIAŁ
+606|Serwer MCP (Claude)
+607|Kreator pomieszczeń MLO (rzut)...
+608|Kreator MLO
+609|MLO z pliku .ytyp...
+610|Pomieszczenia MLO tutaj
+611|PIPELINE MOLO  P2 2500 + 5000 > Smart UV > 2K
+612|MOJE ZASOBY
+613|Utwórz ścianę
+614|Utwórz siatki LOD do edycji (styl GIMS)
+615|Spłaszcz
+616|Uczyń unikalnym
+617|Zrób z tego linię (edytuj punkty)
+618|Zmień jego materiał na teren (4 tekstury)
+619|Uczyń unikalnym
+620|Zarządzaj dodatkami...
+621|Ręcznie
+622|Mapa
+623|Silnik mapy
+624|Mapy (.ymap)
+625|Oznacz drzwi i okna na budynku
+626|Oznacz zaznaczone
+627|Maska
+628|Edytor materiałów
+629|Materiał zaznaczenia
+630|Materiały
+631|Biblioteka materiałów
+632|Maks
+633|Maks. rozmiar tekstury
+634|Maksymalizuj widok
+635|Przełącz maksymalizację widoku
+636|Mierz
+637|Scal
+638|Scal wszystkie siatki w jeden obiekt
+639|Scal na środku
+640|Scal według odległości
+641|Siatka
+642|Narzędzia siatki
+643|Mapy tego modelu (krawędzie, brud) bez high-poly
+644|Metal
+645|Min
+646|Minimalizuj rozciąganie
+647|Odbicie lustrzane
+648|Odbij U
+649|Odbij V
+650|Odbij X
+651|Tryb: Euler XYZ
+652|Model
+653|Model niewyświetlany (
+654|Modeluj na mapie
+655|Opcje modelu
+656|Modeluj swoje propy, MLO i budynki
+657|Światło modelowania
+658|Wnętrza modułowe (propy vanilla, entity sety)...
+659|Molo Materials (biblioteka tekstur GTA)
+660|Discord Molo Modding
+661|Molo One Click (normalne)
+662|Molo Paint
+663|Molo Paint: stempel decalu
+664|Molo Paint: warstwa wypełnienia
+665|Narzędzia Molo
+666|Wygląd Molo (czarny, pomarańczowy, zielony, animowany)
+667|Biblioteka tekstur Molo
+668|Kolejne kopie podążają za przesunięciem (narzędzie Przesuń).
+669|Listwy (cokół, gzyms, opaski)
+670|Przesuń
+671|Przesuń w dół
+672|Przesuń w górę
+673|Przesuń w dół
+674|Przesuń zaznaczenie tutaj
+675|Idź do (kadruj zaznaczenie)
+676|Przesuń na początek
+677|Przesuń na koniec
+678|Przenieś do folderu
+679|Narzędzie Przesuń (W): przeciągaj strzałki. G: przesuń myszą
+680|Przesuń w górę
+681|Przesuwa płaszczyznę lustra wzdłuż osi (gizmo lustra).
+682|Wiele widoków
+683|Wylot lufy
+684|Moja scena MODEL tutaj
+685|Moje auto patrzy na +X / +Y
+686|Moje skróty
+687|Moje inteligentne materiały
+688|Nazwa
+689|Navmesh (gdzie chodzą pedy)
+690|Najbliższy
+691|Nowy
+692|Nowa grupa kolizji tutaj
+693|Nowy folder
+694|Nowy folder (zaznaczone obiekty trafiają do środka)
+695|Nowa warstwa do malowania
+696|Nowe światło
+697|Nowa mapa
+698|Nowy materiał
+699|Nowe propy trafiają tutaj
+700|Nowe propy trafiają do tego wnętrza
+701|Nowe propy trafiają do tej mapy
+702|Nowe ziarno
+703|Noc
+704|Światła nocne
+705|Nie masz konta? Załóż je
+706|Brak aktywnego obiektu.
+707|Brak zainstalowanych dodatków.
+708|Bez automatycznej kolizji (dekoracje, szkło, zasłony)
+709|Brak zakładek.
+710|Bez budynku: wnętrze budowane jest samodzielnie.
+711|Nie znaleziono polecenia.
+712|Brak otworów.
+713|Nie znaleziono portalu.
+714|Brak raportu.
+715|Brak tu sceny (.mmx) i folderu.
+716|Bez połysku (gra)
+717|Brak szablonu.
+718|Brak
+719|Na razie brak: otwórz folder, potem\n„Dodaj ten folder do zakładek".
+721|Południe
+722|Normalny
+723|Siła normal
+724|Normalne
+725|Normalne do środka (pomieszczenie MLO)
+726|Normalne na zewnątrz
+727|Kolory normalnych
+728|Nie ma w tej wersji.
+729|Nie do ponownego użycia
+730|Nic nie znaleziono.
+731|Nic nie zaznaczono:\nwszystkie materiały
+733|Nic do naprawy.
+734|Liczba kopii
+735|Liczba pętli, równo rozłożonych (kółko myszy, + / -)
+736|Liczba nowych krawędzi w poprzek każdej ściany (równo rozłożonych).
+737|OBJ (wszystko)
+738|OBJ (zaznaczone)
+739|OK
+740|Obiekt
+741|Tryb obiektu
+742|Właściwości obiektu
+743|Occluder
+744|Okluzja
+745|Wył.: wyciągaj klawiszem E lub przyciskiem Wyciągnij.
+746|Przesunięcie X
+747|Przesunięcie Y
+748|Na podłodze
+749|Na ziemi na środku widoku
+750|Wł.:
+751|Wł.: każde przesunięcie / obrót / skalowanie zapisuje się samo jako klucz
+752|Jedno pudełko na część
+753|Jeden odcisk na kliknięcie
+754|Jeden wspólny pivot dla wszystkich modeli (importują się wyrównane)
+755|Tylko jedna strona
+756|Jeden widok / cztery widoki (
+757|Tylko ściany
+758|Tylko w objętości
+759|Pokazuj tylko to, co blisko kamery
+760|Tylko powierzchnie zwrócone do pędzla
+761|Krycie
+762|Wartość krycia
+763|Krycie, widoczność i maska dotyczą każdej warstwy w środku.
+764|Otwórz
+765|Otwórz edytor materiałów (M)
+766|Otwórz ostatnie
+767|Otwórz edytor UV
+768|Otwórz scenę stąd...
+769|Otwórz folder dodatków
+770|Otwórz folder autozapisu
+771|Otwórz plik...
+772|Otwórz w edytorze materiałów
+773|Otwarte mapy (foldery eksploratora sceny)
+774|Otwórz folder stream...
+775|Otwórz kartę Tripo
+776|Otwórz drzwi i okna w budynku
+777|Otwórz folder
+778|Otwórz pliki gry
+779|Otwórz obraz
+780|Otwórz folder python
+781|Otwórz folder zasobu
+782|Otwórz...
+783|Otwór
+784|Opcje
+785|Zorientowany (obraca się z propem)
+786|Początek i zastosuj
+787|Początek do kursora 3D
+788|Początek do podstawy
+789|Początek na dół
+790|Początek do geometrii
+791|Inne
+792|Inny strój
+793|Eksplorator
+794|Wyjście
+795|Folder wyjściowy
+796|Własna szorstkość
+797|MALUJ WARSTWY TERENU
+798|MALUJ TEN OBIEKT
+799|MALOWANIE TERENU  -  Esc, aby przerwać
+800|PBR
+801|PROJEKCJA
+802|Pakuj
+803|Pakuj wyspy
+804|Pakuje wyspy w 0..1 (zaznaczenie lub wszystko).
+805|Maluj
+806|Maluj własnym kolorem
+807|Maluj gradient na zaznaczonych obiektach
+808|Maluj maskę wybranej warstwy
+809|Maluj lewym przyciskiem. Ctrl+Z cofa pociągnięcie.
+810|Panele mogą wychodzić poza okno (inne monitory)
+811|Parametry
+812|Część
+813|Wklej w kursorze 3D
+814|Wklej współrzędne (vector3 / x, y, z)
+815|Wzór
+816|Relief wzoru
+817|Ped
+818|Ped (skala)
+819|Ped Forge
+820|Rozwiń (peel)
+821|Perspektywa / ortogonalny
+822|Render fotograficzny (path tracing)...
+823|Render fotograficzny...
+824|Wybierz
+825|Wybierz materiał GTA w Molo Materials (biblioteka tekstur)
+826|Wybierz materiał
+827|Wybierz poziom podobiektu w stosie powyżej.
+828|Rozmiar obrazu
+829|Pivot u podstawy
+830|Pivot: dół
+831|Pivot: środek
+832|Umieść propy
+833|Rozmieszczenie na mapie
+834|Miejsca
+835|Punkt
+836|Wielokąt: ID materiałów
+837|Wielokąt: grupy wygładzania
+838|Polymorph
+839|Polymorph nie zamknął się poprawnie ostatnim razem.
+840|Grupa populacji
+841|Flagi portalu
+842|Maks. szczelina portalu (m)
+843|Portale
+844|Moc
+845|Preferencje
+846|Preferencje (skróty, import, biblioteka, dodatki)...
+847|Preferencje...
+848|Zachowaj UV
+849|Podgląd
+850|Problem:
+851|Proceduralny
+852|Skala profilu
+853|Rzutuj z widoku
+854|Rzutuj z widoku (granice)
+855|Właściwości
+856|Ustaw każdy zaznaczony wierzchołek na tym samym X.
+857|Ustaw każdy zaznaczony wierzchołek na tym samym Y.
+858|Włóż do folderu
+859|Postaw tam
+860|Połóż na zaznaczeniu
+861|Połóż na ziemi
+862|Przywraca każdy punkt na miejsce.
+863|Nakłada ten materiał na zaznaczone ściany
+864|Python i MCP (Claude)...
+865|API Pythona
+866|Edytor skryptów Pythona...
+867|Python:
+868|Quad
+869|Jakość
+870|Szybka konfiguracja
+871|QuickSlice
+872|R = światło naturalne (niebo), G = światło sztuczne (wnętrze)
+873|ODCZYTAJ POMIESZCZENIA Z OBRAZU
+874|Promieniowy
+875|Promień
+876|Losowy obrót
+877|Odczyt budynku…
+878|Odczyt wnętrz gry…
+879|Odczyt wnętrza…
+880|Czyta folder od nowa (niezapisane zmiany w nim przepadną).
+881|Rzeczywisty rozmiar (metry)
+882|Rzeczywista szerokość
+883|Przebuduj teraz
+884|Przelicz do środka (pomieszczenie MLO)
+885|Przelicz normalne do środka
+886|Przelicz normalne na zewnątrz
+887|Przelicz na zewnątrz
+888|Ostatnie sceny
+889|Przelicz mapy krawędzi / brudu
+890|Prostokąt (kształt)
+891|Czerwone flagi w widokach
+892|Ponów
+893|Układ współrzędnych
+894|Odśwież
+895|Przesunięcie względne
+896|Rozluźnij
+897|Rozluźnij wszystko
+898|Naucz się propów od nowa
+899|Relief
+900|Szum reliefu
+901|Nie znaleziono pakietu reliefu obok Polymorph.exe.
+902|Siła reliefu
+903|Przeładuj
+904|Przeładuj dodatki
+905|Przeładuj plik
+906|Usuń
+907|Usuń wszystkie odwołania
+908|Usuń zakładkę
+909|Usuń z przeglądarki
+910|Usuń ziarno
+911|Usuń graf
+912|Usuń bez zostawiania luźnych wierzchołków
+913|Usuń obraz
+914|Usuń punkty na prostych krawędziach
+915|Usuń wypaloną normalną
+916|Usuń ten otwór (ściana się zamyka).
+917|Usuwa z zaznaczenia ściany z tym materiałem
+918|Zmień nazwę
+919|Renderowanie
+920|Zgłoś błąd (GitHub)
+921|Resetuj
+922|Reset XForm
+923|Cofnij zmiany
+924|Resetuj obiektyw
+925|Resetuj wygląd
+926|Rozdzielczość
+927|Zasób
+928|Uruchom ponownie Polymorph, aby zastosować
+929|Przywróć autozapis
+930|Zmień teksturę
+931|Retopo
+932|Kliknij prawym polecenie, aby nadać mu własny klawisz.
+933|Prawy klik: nadaj mój klawisz
+934|Pierścień
+935|Wykończenie pomieszczeń (listwy, brud, zużycie)
+936|Flagi pomieszczenia
+937|Odstęp między pomieszczeniami
+938|Wysokość pomieszczenia
+939|Pomieszczenia
+940|Obr. 90
+941|Obróć
+942|Obróć o
+943|Obrót
+944|Obrót i skala
+945|Szorstki
+946|Szorstkość
+947|Zaokrąglij narożniki (promień / segmenty, 1 = faza)
+948|Uruchom  (Ctrl+Enter)
+949|Uruchom skrypt Pythona...
+950|Uruchom skrypt Pythona...
+951|Uruchom kontrole ponownie
+952|Uruchom kontrole
+953|ZAPISZ TEKSTURY GTA
+954|RZEŹBA
+955|Tylko SLOD2 + SLOD3: najlżejszy daleki świat
+956|SUGEROWANE
+957|To samo X
+958|To samo Y
+959|Ten sam rozmiar co dawca
+960|To samo tylko z kośćmi zaznaczonymi w scenie.
+961|Nasycenie
+962|Zapisz
+963|Zapisz jako...
+964|Zapisz wybrane pomieszczenie
+965|Zapisz ten .ymap
+966|Zapisz ten .ymap jako...
+967|Zapisuj własne w Warstwy > Moje inteligentne materiały.
+968|Zapisuje widok (dla przelotu kamery przy odtwarzaniu)
+969|Skaluj
+970|Skan
+971|Skan (Gaussian splats)
+972|Rozrzuć
+973|Scena
+974|Eksplorator sceny
+975|Serwer skryptów włączony (tylko 127.0.0.1)
+976|Rzeźbienie
+977|Tryb rzeźbienia
+978|Szwy z wysp
+979|Szwy, rozwijanie, zszywanie (Unwrap UVW)...
+980|Szukaj poleceń...
+981|Przeszukaj wszystkie polecenia
+982|Segmenty
+983|Zazn. do kursora
+984|Zaznacz
+985|Zaznacz wszystko
+986|Zaznacz ze sceny
+987|Zaznacz ID
+988|Zaznacz instancje
+989|Odwróć zaznaczenie
+990|Zaznacz mniej
+991|Zaznacz połączone
+992|Zaznacz pętlę
+993|Tryb zaznaczania
+994|Zaznacz więcej
+995|Nie zaznaczaj nic
+996|Zaznacz pierścień
+997|Zaznacz prop do animowania.
+998|Zaznacz pierścień (Pierścień), potem Połącz, by dodać pętlę.
+999|Wybierz kategorię obiektu
+1000|Zaznacz obiekt, aby go animować.
+1001|Wybierz obiekt do utworzenia
+1002|Zaznacz obiekt, aby go edytować.
+1003|Zaznacz po nazwie...
+1004|Zaznacz dzieci
+1005|Zaznacz sklonowane obiekty
+1006|Zaznacz jego encje
+1007|Zaznacz obiekty
+1008|Zaznacz jeden obiekt z wielokątami.
+1009|Zaznacz ściany drzwi lub okna na budynku…
+1010|Zaznacz obiekt do malowania.
+1011|Zaznaczenie -> Kolizja
+1012|Zaznaczenie -> Drawable
+1013|Zaznaczenie -> Portal
+1014|Zaznaczenie -> Pomieszczenie
+1015|Zaznaczone modele
+1016|Zaznaczone wielokąty lub całe obiekty na poziomie obiektu.
+1017|Zaznaczenie
+1018|Zaznaczenie do kursora
+1019|Zaznacza każdą ścianę z tym materiałem
+1020|Wyślij na mój serwer FiveM
+1021|Wyślij na serwer
+1022|Rozdziel (odłącz)
+1023|Rozdziel (P)
+1024|Osobny .ytd na model (połączony w ytyp)
+1025|Ustaw początek
+1026|Ustaw gęstość
+1027|Ustaw tam początek sceny (buduj wokół)
+1028|Ustawiane polami powyżej
+1029|Ustawienia
+1030|Ustawienia (GTA i FiveM)
+1031|Cieniowanie płaskie
+1032|Cieniowanie gładkie (auto 40°)
+1033|Shader
+1034|Cień
+1035|Odległość cieni
+1036|Cienie i objętość
+1037|Kształty
+1038|Ostrość
+1039|Shell w pomieszczeniu limbo (unika crasha)
+1040|Shift+klik: prosta linia od ostatniego odcisku.
+1041|Shift+przeciąganie też używa tego wyboru
+1042|Shift+prawy klik w widoku kładzie go na powierzchni.
+1043|Pokaż
+1044|Pokaż / ukryj
+1045|Pokaż 4 układy
+1046|Pokaż siatkę
+1047|Pokaż przody i pudełka
+1048|Pokaż siatkę
+1049|Pokaż w Eksploratorze
+1050|Pokaż w widoku
+1051|Pokaż tylko
+1052|Pokaż plik
+1053|Pokaż wnętrza (MLO)
+1054|Pokaż całą mapę (dalekie modele)
+1055|Zmniejsz
+1056|Poświata szyldu (zaznaczony napis)
+1057|Parapet
+1058|Prosty
+1059|Rozmiar
+1060|Rozmiar (m)
+1061|Rozrzut rozmiaru
+1062|Rozmiar źródła: większe = miększe, szersze odblaski.
+1063|Pomiń tę wersję
+1064|Listwa przypodłogowa
+1065|Kolor listwy
+1066|Kolor listwy: z jej materiału (Materiały > Listwa).
+1067|Wys. listwy
+1068|Styl listwy
+1069|Niebo
+1070|Światło nieba
+1071|Przetnij wzdłuż lustra
+1072|Inteligentna projekcja
+1073|Smart UV
+1074|Smart UV Project
+1075|Smart UV Project na zaznaczeniu (lub całym obiekcie).
+1076|Inteligentny low poly
+1077|Inteligentny low poly ze Smart UV i ponownie wypaloną teksturą.
+1078|Inteligentne maski
+1079|Inteligentne listwy
+1080|Wygładź
+1081|Gładka (Bézier)
+1082|Wygładź wszystko
+1083|Kąt wygładzania
+1084|Wygładź według kąta
+1085|Gładka krzywa
+1086|Miękka krawędź
+1087|Przyciąganie
+1088|Przyciąganie (
+1089|Przyciągnij teraz
+1090|Cele przyciągania
+1091|Przyciągaj do siatki
+1092|Przyciąganie
+1093|Przyciąganie
+1094|Przyciąganie wł. (S)
+1095|Miękki ciemny narożnik (decal.sps).
+1096|Miękkie odblaski zamiast przepalonej bieli, jak w aparacie.
+1097|Miękkie cienie
+1098|Właściwości Sollumz / gry
+1099|Odstęp
+1100|Nazwa spawnu
+1101|Projekcja sferyczna
+1102|Podziel
+1103|Reflektor
+1104|Kształt reflektora
+1105|Reflektory świecą wzdłuż -Z światła: obróć je, by celować.
+1106|Rozłóż równo
+1107|Kwadrat (U = V)
+1108|Standardowy
+1109|Prymitywy standardowe
+1110|Tryb standardowy
+1111|Start
+1112|Zacznij od nowa
+1113|Statystyki
+1114|Stopnie
+1115|Przyklej do powierzchni
+1116|Zszyj
+1117|Stop
+1118|Przestań malować ten obiekt (zachowuje tekstury)
+1119|Przestań umieszczać (Esc)
+1120|Prosto na osiach świata (A)
+1121|Proste quady na płaskich obszarach
+1122|Folder stream:
+1123|Siła
+1124|Siła namalowanego reliefu w normal mapie.
+1125|Pociągnięcie
+1126|Podziel (subdivide)
+1127|Podziel (Tessellate)
+1128|Odejmij
+1129|Poświata słońca wokół zaznaczonych wierzchołków
+1130|Promień słońca
+1131|Promienie słońca
+1132|Cienie od słońca
+1133|Zachód słońca
+1134|Swift Loop
+1135|Symetria
+1136|TEREN (4 TEKSTURY)
+1137|Tab: tryb edycji dla narzędzi siatki.
+1138|Wyjmij z folderu
+1139|Usuń occludery gry nad wnętrzem
+1140|Zgrzej do celu
+1141|Temperatura
+1142|Teseluj
+1143|Gęstość tekseli
+1144|Tekst
+1145|Tekstura
+1146|Tekstura po UV
+1147|Animacja tekstury (neony, ekrany, woda)
+1148|Zestaw tekstur
+1149|Rozmiar tekstury używany do gęstości (GTA: 1024).
+1150|Tekstura:
+1151|Tekstury
+1152|Tekstury: DDS i mapy
+1153|Pędzel podąża za kursorem z opóźnieniem: czyste linie i krzywe.
+1154|Najbliższy kursora wierzchołek lub punkt krawędzi
+1155|Dawcy pochodzą z twoich plików GTA V.
+1156|Warstwa wraca do prostych ustawień wypełnienia.
+1157|Linia przechodzi przez swoje punkty jako gładka krzywa.
+1158|Siatka zmieniła się od tego czasu: powiąż ponownie.
+1159|Model się zmienił.
+1160|Punkt powierzchni pod kursorem
+1161|Scena nie ma modelu z wielokątami.
+1162|Widok podąża za kluczami kamery
+1163|Przy eksporcie są dodawane do automatycznej kolizji.
+1164|Grubość / boki
+1165|Ten obiekt dostaje własną kopię siatki (Uczyń unikalnym)
+1166|Ten zestaw używa wypalonych map.
+1167|Próg
+1168|Rozmiar kafla
+1169|Pora dnia
+1170|Oś czasu
+1171|Barwienie
+1172|Barwienia
+1173|Wskazówka
+1174|Do
+1175|Do początku
+1176|Do zaznaczenia
+1177|Narzędzia
+1178|Najwyższy poziom
+1179|Transformacja
+1180|Namalowana przezroczystość: diffuse DXT5.
+1181|Przezroczyste tło
+1182|Tekstura wykończeniowa
+1183|Tripo
+1184|Tripo (modele 3D AI)
+1185|Obróć
+1186|Postaw prosto
+1187|Odwraca cięcie w drugą stronę na tych samych ścianach
+1188|Obraca zaznaczenie o ten kąt wokół jego środka
+1189|Typ
+1190|UV
+1191|Edytor UV
+1192|Edytor UV...
+1193|Mapy UV
+1194|UVW Map
+1195|Poniżej zoomu
+1196|Cofnij
+1197|Odkryj wszystko
+1198|Suma
+1199|Odłącz od rodzica
+1200|Usuń z pamięci niezmienione mapy
+1201|Rozwiń
+1202|Rozwiń (według kąta)
+1203|Góra
+1204|Aktualizuj
+1205|Aktualizuj teraz
+1206|Do góry nogami
+1207|Używaj ograniczeń osi
+1208|Używaj serwera w Chinach
+1209|Użyj kół dawcy (obracają się)
+1210|Użyj drugiego zaznaczonego obiektu
+1211|Użyj zaznaczonego budynku
+1212|Urozmaicenie
+1213|Vehicle Forge
+1214|Wersja
+1215|Wierzchołek
+1216|Kolory wierzchołków
+1217|Wierzchołki
+1218|Poradniki wideo (strona)
+1219|Widok
+1220|Widok (wszystkie widoki perspektywiczne)
+1221|Odległość widzenia
+1222|Promień widzenia
+1223|Kolor wyświetlania w widoku
+1224|Kolor w widoku
+1225|Widoki
+1226|Widoczność
+1227|Tylko widoczne ściany (V)
+1228|Tylko widoczne
+1229|Wolumetryczne (smugi światła)
+1230|Otwór w ścianie
+1231|Zniekształć
+1232|Rozmiar zniekształcenia
+1233|Woda
+1234|Fale
+1235|Weapon Forge
+1236|Pogoda
+1237|Strona WWW
+1238|Zgrzej
+1239|Zgrzej szew
+1240|Co nowego
+1241|Koła:
+1242|Gdzie
+1243|Gdzie i kiedy
+1244|Gdzie to trafia na mapie?
+1245|Gdzie umieszcza go jego .ymap
+1246|Gdzie umieszcza go gra
+1247|Gdzie światło się kończy (odległość zaniku GTA).
+1248|Biały
+1249|Cała siatka
+1250|Cały zasób
+1251|Cały skan
+1252|Szerokość
+1253|Szerokość (od otworu) / głębokość (od ściany)
+1254|Szerokość (w płaszczyźnie linii) / głębokość (poza nią)
+1255|Okno
+1256|Okno (W)
+1257|Wysokość okna
+1258|Parapet okna
+1259|Szerokość okna
+1260|Okno Windows...
+1261|Siatka drutowa
+1262|Rozdz. robocza
+1263|Świat
+1264|Świat i renderowanie
+1265|Przestrzeń świata
+1266|Przestrzeń świata (tekstury ciągną się między obiektami)
+1267|Zapisz tekstury GTA (.dds, _n, _s)
+1268|Zapisuje zasób FiveM do
+1269|XYZ
+1270|Plik Y-up na Z-up
+1271|Możesz dalej pracować; model pojawi się, gdy będzie gotowy.
+1272|Możesz zmienić w każdej chwili: Edycja > Wygląd.
+1273|[ i ] zmieniają to podczas rzeźbienia
+1274|[ i ] zmieniają rozmiar. Ctrl+Z cofa pociągnięcie.
+1275|jako klon
+1276|jasny
+1277|nierówność
+1278|o
+1279|klik = końcówka pędzla (kształt pędzla)
+1280|klik = nowa warstwa reliefu (wysokość, powtarzana co metr)
+1281|kolizja
+1282|kopia
+1283|ciemny
+1284|przeciągnij na model, aby go dodać
+1285|upuść na model: nowa warstwa   |   na warstwę: zastąp
+1286|mnożnik emisji
+1287|emissiveMultiplier
+1288|import poly  -  jak bpy. Jedno uruchomienie = jedno Ctrl+Z.
+1289|import sys; sys.path.append(r"
+1290|limbo (na zewnątrz)
+1291|wypisywanie animacji gry...
+1292|wypisywanie pedów gry...
+1293|molomax_bridge zapisano w twoim folderze resources.
+1294|nie ma w nim klipu.
+1295|brak (zawsze)
+1296|na obiekt = połącz jako dziecko   |   na folder = odłącz
+1297|na kolorze:
+1298|czytanie jego klipów...
+1299|czytanie map occluderów...
+1300|najpierw zaznacz budynek mapy
+1301|zaznacz pomieszczenie shella
+1302|sortowanie modeli...
+1303|zanik spec
+1304|fresnel spec
+1305|intensywność spec
+1306|specMapIntMask
+1307|specularFalloffMult
+1308|specularFresnel
+1309|specularIntensityMult
+1310|ybn
+1311|ydd
+1312|ydr
