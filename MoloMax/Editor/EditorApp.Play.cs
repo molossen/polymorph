@@ -3,6 +3,7 @@ using ImGuiNET;
 using MoloMax.Core.Gta;
 using MoloMax.Core.Mesh;
 using MoloMax.Core.Scenes;
+using MoloMax.Core.Tools;
 
 namespace MoloMax.Editor;
 
@@ -20,6 +21,11 @@ public sealed partial class EditorApp
     internal Vector2? playTestWish; internal bool playTestJump, playTestSprint;
     internal Vector3 PlayPos => playPos; internal bool PlayGrounded => playGrounded; internal bool PlaySwimming => playSwimming;
 
+    /// <summary>Third person (default, like GTA) or first person; V switches.</summary>
+    public bool PlayThirdPerson = true;
+    int playAvatarId = -1;
+    float playCamDist = 3.2f;
+
     const float PlayGravity = 9.81f, PlayJump = 4.6f, PlayStepUp = 0.45f, PlayStepDown = 0.6f, PlayRadius = 0.32f, PlayEye = 1.62f;
     const float PlayRun = 5.2f, PlaySprint = 7.6f, PlayWalk = 1.7f, PlaySwim = 1.6f, PlaySwimDepth = 1.36f, PlayFallBack = 60f;
 
@@ -35,6 +41,7 @@ public sealed partial class EditorApp
         playPos = start + new Vector3(0, 0, 0.05f); playVel = Vector3.Zero; playGrounded = false; playSwimming = false;
         var f = cam.Forward; playYaw = MathF.Atan2(f.Y, f.X); playPitch = 0;
         PlayOn = true; SculptMode = false; paintMode = false; nav = NavMode.None;
+        PlayAvatarAdd();
         cam.Ortho = false; cam.Kind = ViewKind.Perspective;
         SetStatus("Play: ZQSD / WASD walk, Shift run, Ctrl slow, Space jump, right button look around, Esc leaves.");
     }
@@ -43,10 +50,39 @@ public sealed partial class EditorApp
     {
         if (!PlayOn) return;
         PlayOn = false;
+        PlayAvatarRemove();
         var cam = Viewports[ActiveViewport].Camera;
         // the view stays where the player looked from
         cam.Distance = 6; cam.Target = cam.Eye + cam.Forward * 6;
         SetStatus("Play stopped.");
+    }
+
+    /// <summary>The player seen in third person: a ped of the game's size (never saved, never walked on).</summary>
+    void PlayAvatarAdd()
+    {
+        PlayAvatarRemove();
+        var a = new SceneObject { Id = Scene.NextObjectId++, Name = "play_player", Mesh = GtaScale.Ped(), Position = playPos, WireColour = new Vector3(0.95f, 0.55f, 0.2f) };
+        a.Gta.Role = GtaRole.Ignore; a.Gta.NoAutoCollision = true;
+        Scene.Objects.Add(a);
+        playAvatarId = a.Id;
+    }
+
+    void PlayAvatarRemove()
+    {
+        if (playAvatarId < 0) return;
+        int id = playAvatarId; playAvatarId = -1;
+        Scene.Objects.RemoveAll(o => o.Id == id);
+        Selected.Remove(id);
+    }
+
+    void PlayAvatarPlace()
+    {
+        var a = playAvatarId >= 0 ? Scene.Find(playAvatarId) : null;
+        if (a == null) { if (PlayThirdPerson) PlayAvatarAdd(); a = playAvatarId >= 0 ? Scene.Find(playAvatarId) : null; if (a == null) return; }
+        a.Hidden = !PlayThirdPerson;
+        // the ped model looks along -Y: turned to the walking direction
+        a.Position = playPos + (playSwimming ? new Vector3(0, 0, PlaySwimDepth - 1.5f) : Vector3.Zero);
+        a.Rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, playYaw + MathF.PI / 2);
     }
 
     /// <summary>One frame of play: keys, look, physics, camera. Returns true when it used the frame's input.</summary>
@@ -57,6 +93,8 @@ public sealed partial class EditorApp
         var io = ImGui.GetIO();
         dt = Math.Clamp(dt, 0f, 0.05f);
         if (ImGui.IsKeyPressed(ImGuiKey.Escape)) { StopPlay(); return true; }
+        if (!io.WantTextInput && ImGui.IsKeyPressed(ImGuiKey.V)) PlayThirdPerson = !PlayThirdPerson;
+        if (PlayThirdPerson && io.MouseWheel != 0 && !io.WantCaptureMouse) playCamDist = Math.Clamp(playCamDist * (io.MouseWheel > 0 ? 0.88f : 1.14f), 1.2f, 12f);
         bool K(ImGuiKey k) => !io.WantTextInput && ImGui.IsKeyDown(k);
         // look: right button held (the cursor stays usable for the panels otherwise)
         if (Input.Down(System.Windows.Forms.MouseButtons.Right))
@@ -86,7 +124,17 @@ public sealed partial class EditorApp
         var look = new Vector3(MathF.Cos(playPitch) * MathF.Cos(playYaw), MathF.Cos(playPitch) * MathF.Sin(playYaw), MathF.Sin(playPitch));
         var eye = playPos + new Vector3(0, 0, playSwimming ? PlaySwimDepth + 0.15f : PlayEye);
         cam.Yaw = MathF.Atan2(-look.Y, -look.X); cam.Pitch = MathF.Asin(-look.Z);
-        cam.Distance = 0.5f; cam.Target = eye + cam.Forward * 0.5f;
+        PlayAvatarPlace();
+        if (PlayThirdPerson)
+        {
+            // over the shoulder: behind the head, pulled in when a wall is in the way (the camera never goes through it)
+            var head = playPos + new Vector3(0, 0, playSwimming ? PlaySwimDepth : 1.5f) + side * 0.35f;
+            float d = playCamDist;
+            var cand = PlayColliders(playPos, 6f + d);
+            if (PlayRay(cand, head, -look, d + 0.25f, out float t, out _)) d = MathF.Max(0.3f, t - 0.25f);
+            cam.Distance = d; cam.Target = head;
+        }
+        else { cam.Distance = 0.5f; cam.Target = eye + cam.Forward * 0.5f; }
         return true;
     }
 
@@ -285,7 +333,7 @@ public sealed partial class EditorApp
         }
         foreach (var o in MapLive())
         {
-            if (o.Hidden || o.Mesh == null || o.Mesh.Faces.Count == 0 || o.Mesh == GpuOnlyStub) continue;
+            if (o.Hidden || o.Id == playAvatarId || o.Mesh == null || o.Mesh.Faces.Count == 0 || o.Mesh == GpuOnlyStub) continue;
             var (bmn, bmx) = o.FastWorldBounds();
             if (p.X < bmn.X - reach || p.Y < bmn.Y - reach || p.Z < bmn.Z - reach || p.X > bmx.X + reach || p.Y > bmx.Y + reach || p.Z > bmx.Z + reach) continue;
             if (!playSceneShapes.TryGetValue(o.Mesh, out var sh))
@@ -351,11 +399,19 @@ public sealed partial class EditorApp
     void PlayOverlay(ImDrawListPtr dl, Viewport vp)
     {
         if (!PlayOn) return;
-        string txt = $"PLAY  ·  ZQSD / WASD walk, Shift run, Ctrl slow, Space jump, right button look, Esc leaves" + (playSwimming ? "  ·  swimming" : "");
+        string txt = $"PLAY  ·  ZQSD / WASD walk, Shift run, Ctrl slow, Space jump, right button look, V {(PlayThirdPerson ? "first person" : "third person")}, wheel distance, Esc leaves" + (playSwimming ? "  ·  swimming" : "");
+        // frames per second, top right of the view
+        float fps = ImGui.GetIO().Framerate;
+        string ft = $"{fps:0} FPS  ·  {1000f / MathF.Max(fps, 1):0.0} ms";
+        var fsz = ImGui.CalcTextSize(ft);
+        var fp = new Vector2(vp.X + vp.W - fsz.X - 18, vp.Y + 12);
+        dl.AddRectFilled(fp - new Vector2(8, 4), fp + fsz + new Vector2(8, 4), 0xB0101010, 5);
+        dl.AddText(fp, fps >= 50 ? 0xFF7CE08Au : fps >= 30 ? 0xFF4CC8FFu : 0xFF5050FFu, ft);
         var sz = ImGui.CalcTextSize(txt);
         var p = new Vector2(vp.X + (vp.W - sz.X) / 2, vp.Y + vp.H - sz.Y - 24);
         dl.AddRectFilled(p - new Vector2(10, 6), p + sz + new Vector2(10, 6), 0xB0101010, 6);
         dl.AddText(p, 0xFFFFFFFF, txt);
+        if (PlayThirdPerson) return;
         // a small cross in the middle
         var c = new Vector2(vp.X + vp.W / 2, vp.Y + vp.H / 2);
         dl.AddLine(c - new Vector2(6, 0), c + new Vector2(6, 0), 0xC0FFFFFF, 1.5f); dl.AddLine(c - new Vector2(0, 6), c + new Vector2(0, 6), 0xC0FFFFFF, 1.5f);
