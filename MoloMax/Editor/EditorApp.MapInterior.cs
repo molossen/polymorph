@@ -215,9 +215,45 @@ public sealed partial class EditorApp
     }
 
     /// <summary>Writes the changed interiors' .ytyp into the stream folder; returns how many.</summary>
+    /// <summary>Models of the open stream folder's interiors whose mesh was edited in MAP: written back to their .ydr on save.</summary>
+    readonly HashSet<uint> intModelEdited = new();
+
+    /// <summary>Writes the edited interior models back into their own .ydr (same name, same place; the old file kept as .bak).</summary>
+    int SaveInteriorModels(List<string> errors)
+    {
+        if (stream == null || intModelEdited.Count == 0) return 0;
+        int n = 0;
+        foreach (var h in intModelEdited.ToList())
+        {
+            if (!stream.Models.TryGetValue(h, out var path)) { intModelEdited.Remove(h); continue; }
+            var key = "map:" + h.ToString("X8");
+            var o = Scene.Objects.Where(x => x.InstanceKey == key && intEntOf.ContainsKey(x.Id)).OrderByDescending(x => x.Version).FirstOrDefault();
+            if (o?.Mesh == null || o.Mesh.Faces.Count == 0) continue;
+            var name = Path.GetFileNameWithoutExtension(path);
+            var sc = new Scene(); sc.Materials.Clear(); sc.Materials.AddRange(Scene.Materials); sc.NextMaterialId = Scene.NextMaterialId; sc.Folders.Clear();
+            var c = o.Clone(); c.Mesh = o.Mesh.Clone(); c.Position = Vector3.Zero; c.Rotation = Quaternion.Identity; c.Scale = Vector3.One; c.ParentId = -1; c.Hidden = false;
+            c.InstanceKey = null; c.Gta.MapArchetype = null; c.Gta.Role = GtaRole.Prop; c.Gta.ModelName = name; c.Folder = null;
+            sc.Objects.Add(c); sc.NextObjectId = Scene.NextObjectId;
+            sc.Gta = (modelScene?.Gta ?? new GtaProjectSettings()).Clone(); sc.Gta.ResourceName = "pm_int_model"; sc.Gta.Heading = 0; sc.Gta.SharedPivot = false; sc.Gta.AutoCollision = false;
+            var tmp = Path.Combine(Path.GetTempPath(), "polymorph_intmodel_" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                var rep = MoloMax.Core.Gta.Export.GtaExporter.Export(sc, tmp, LoadImageRgba, renderer.Textures.SearchFolders.ToList());
+                var made = Directory.Exists(tmp) ? Directory.GetFiles(tmp, name + ".ydr", SearchOption.AllDirectories).FirstOrDefault() : null;
+                if (made == null) { errors.Add($"{name}.ydr: {string.Join(" | ", rep.Errors.DefaultIfEmpty("not written"))}"); continue; }
+                BackupBeforeSave(path);
+                File.Copy(made, path, true);
+                intModelEdited.Remove(h); n++;
+            }
+            catch (Exception e) { errors.Add($"{name}.ydr: {e.Message}"); }
+            finally { try { Directory.Delete(tmp, true); } catch { } }
+        }
+        return n;
+    }
+
     int SaveInteriors(string stream, List<string> errors, bool inPlace = false)
     {
-        int n = 0;
+        int n = SaveInteriorModels(errors);
         foreach (var oi in interiors.Values)
         {
             SyncInterior(oi, apply: true);

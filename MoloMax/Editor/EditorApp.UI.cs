@@ -278,7 +278,7 @@ public sealed partial class EditorApp
         foreach (var (lvl, name, keyB, keyI) in new[] { (SubObject.Object, "Object", "Tab", "Q"), (SubObject.Vertex, "Vertex", "1", "1"), (SubObject.Edge, "Edge", "2", "2"),
                      (SubObject.Polygon, "Polygon", "3", "3"), (SubObject.Element, "Element", "4", "4") })
         {
-            if (MapMode && !MapEditable(Current) && !(Current != null && entOf.ContainsKey(Current.Id))) continue; // MAP mode: mesh editing on what is modeled here (or a game model, copied)
+            if (MapMode && !MapEditable(Current) && !(Current != null && (entOf.ContainsKey(Current.Id) || intEntOf.ContainsKey(Current.Id)))) continue; // MAP mode: mesh editing on what is modeled here (or a game model, copied)
             if (Theme.Toggle(name, Level == lvl, sz)) { if (lvl == SubObject.Object) SetLevel(SubObject.Object); else if (Level != lvl) SetLevel(lvl); }
             Theme.Tip(lvl == SubObject.Object ? "Leave edit mode" : name + " (" + K(keyB + " in edit mode", keyI) + ")" + (lvl == SubObject.Element ? ": click selects the whole connected piece" : ""));
             ImGui.SameLine();

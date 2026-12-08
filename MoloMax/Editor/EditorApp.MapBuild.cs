@@ -56,7 +56,14 @@ public sealed partial class EditorApp
         var o = Current;
         if (MapEditable(o)) return true;
         if (o != null && entOf.ContainsKey(o.Id)) return EditInPlace(o);
-        SetStatus(o == null ? "Select an object to edit it." : "This object belongs to a game interior: open it as a model to edit its mesh.");
+        // a model of an interior of the open stream folder: its mesh is edited as is (every copy of it in the interior follows)
+        // and written back into its .ydr when the map is saved
+        if (o != null && intEntOf.TryGetValue(o.Id, out var ie) && stream != null && stream.Models.ContainsKey(ie.Ent.ArchetypeHash))
+        {
+            intModelEdited.Add(ie.Ent.ArchetypeHash);
+            return true;
+        }
+        SetStatus(o == null ? "Select an object to edit it." : "This model belongs to a game interior: open it as a model to edit its mesh.");
         return false;
     }
 
