@@ -391,7 +391,7 @@ public sealed partial class EditorApp
             }
         }
         // objects of maps unloaded since the snapshot
-        Scene.Objects.RemoveAll(o => o.Gta.MapArchetype != null && !string.IsNullOrEmpty(o.Folder) && !mapDocs.ContainsKey(o.Folder));
+        Scene.Objects.RemoveAll(o => o.Gta.MapArchetype != null && !string.IsNullOrEmpty(o.Folder) && !mapDocs.ContainsKey(o.Folder) && !interiors.ContainsKey(o.Folder));
         // interiors opened after the snapshot: undo brought back a scene without their objects, they come back (else they vanished)
         foreach (var oi in interiors.Values)
         {
