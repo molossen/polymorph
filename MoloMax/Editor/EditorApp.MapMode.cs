@@ -839,6 +839,8 @@ public sealed partial class EditorApp
     /// <summary>Writes every changed / new .ymap into a FiveM map resource (stream folder + fxmanifest).</summary>
     public int SaveMaps(string dirOverride = null)
     {
+        // the map scene only: from MODEL mode the scene is another one (nothing of the map would be found in it)
+        if (!MapMode) { SetStatus("Map not saved: go back to MAP mode to save the map resource."); return 0; }
         var dir = dirOverride ?? (this.stream != null ? StreamResourceDir() : MapOutputDir());
         // a stream folder is open (like a CodeWalker project): its files are saved where they are, new ones go into it
         var stream = dirOverride == null && this.stream != null ? this.stream.Folder : Path.Combine(dir, "stream");

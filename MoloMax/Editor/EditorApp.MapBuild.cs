@@ -210,11 +210,8 @@ public sealed partial class EditorApp
     {
         var buildDir = Path.Combine(dir, "stream", "build");
         var objs = MapBuildObjects();
-        if (objs.Count == 0)
-        {
-            if (Directory.Exists(buildDir)) try { Directory.Delete(buildDir, true); } catch { }
-            return 0;
-        }
+        // nothing modeled here: the build folder is left as it is (it can hold models loaded back as a map, edited elsewhere)
+        if (objs.Count == 0) return 0;
         BakeAllPaint();
         // a small scene of its own, around an anchor (an MLO is placed by its origin; world-sized offsets inside it are avoided)
         var anchor = MapBuildAnchor(objs);
@@ -246,7 +243,13 @@ public sealed partial class EditorApp
             mapBuildReport = rep;
             if (!rep.Ok && rep.Models == 0) return 0;
             var src = Path.Combine(tmp, res, "stream");
-            if (Directory.Exists(buildDir)) Directory.Delete(buildDir, true);
+            // the build written before is kept aside (never deleted): next to the resource, out of its stream folder
+            if (Directory.Exists(buildDir))
+            {
+                var aside = Path.Combine(dir, "_polymorph_backup", "build_" + DateTime.Now.ToString("yyyyMMdd_HHmmss"));
+                Directory.CreateDirectory(Path.GetDirectoryName(aside));
+                Directory.Move(buildDir, aside);
+            }
             int n = 0;
             foreach (var f in Directory.Exists(src) ? Directory.GetFiles(src, "*", SearchOption.AllDirectories) : Array.Empty<string>())
             {
