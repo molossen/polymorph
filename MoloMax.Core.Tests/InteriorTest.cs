@@ -251,6 +251,17 @@ static class InteriorTest
             Check("building: faces marked as a window give its box", marked != null && !marked.Door && MathF.Abs(marked.Width - 2) < 0.1f && MathF.Abs(marked.Sill - 1) < 0.1f && MathF.Abs(marked.Top - 2.6f) < 0.1f && MathF.Abs(L(marked.At).X - 15) < 0.1f, marked?.ToString());
             var markedG = an.OpeningFromFaces(new[] { W(0, 8, 0), W(0, 4, 0), W(0, 4, 2.4f), W(0, 8, 2.4f) }, 2);
             Check("building: faces marked as a garage door", markedG != null && markedG.Garage && markedG.Door && markedG.Sill == 0 && MathF.Abs(markedG.Width - 4) < 0.1f, markedG?.ToString());
+            // a big map: asking for ids that are not in the scene (an open interior's) never walks the whole scene again
+            {
+                var sc = new MoloMax.Core.Scenes.Scene();
+                for (int k = 0; k < 50000; k++) sc.Objects.Add(new MoloMax.Core.Scenes.SceneObject { Id = k * 2 });
+                sc.Find(0);
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                int found = 0; for (int k = 0; k < 2000; k++) if (sc.Find(k * 2 + 1) != null) found++;
+                sc.Objects.Add(new MoloMax.Core.Scenes.SceneObject { Id = 200001 });
+                bool fresh = sc.Find(200001) != null;
+                Check("scene: missing ids cost nothing on a 50,000-object scene, a new object is still found", found == 0 && sw.ElapsedMilliseconds < 50 && fresh, $"{sw.ElapsedMilliseconds} ms");
+            }
             // a model drawn turned in its file (a shelf at 18°) is found turned; a round one and a square one are left alone
             {
                 List<Vector3> Box(float deg, float sx, float sy) { var r = Matrix3x2.CreateRotation(deg * MathF.PI / 180); var l = new List<Vector3>(); foreach (var x in new[] { -sx, sx }) foreach (var y in new[] { -sy, sy }) foreach (var z in new[] { 0f, 1f }) { var q = Vector2.Transform(new Vector2(x, y), r); l.Add(new Vector3(q, z)); } return l; }

@@ -147,14 +147,25 @@ public sealed partial class EditorApp
     }
 
     /// <summary>Brings an open interior in line with the scene (world placement back to interior space).</summary>
-    bool SyncInterior(OpenInterior oi, bool apply)
+    bool SyncInterior(OpenInterior oi, bool apply) => SyncInterior(oi, apply, SceneById());
+
+    /// <summary>The scene's objects by id, built in one pass. Scene.Find rebuilds its index on every id it misses, and an open
+    /// interior holds many ids of objects not in the scene (a 48,000-object map with ten interiors: 1.3 s, the view at 1 fps).</summary>
+    Dictionary<int, SceneObject> SceneById()
+    {
+        var d = new Dictionary<int, SceneObject>(Scene.Objects.Count);
+        foreach (var o in Scene.Objects) d.TryAdd(o.Id, o);
+        return d;
+    }
+
+    bool SyncInterior(OpenInterior oi, bool apply, Dictionary<int, SceneObject> byId, List<SceneObject> inFolder = null)
     {
         bool changed = false;
         var inv = Quaternion.Conjugate(oi.Rot);
         foreach (var e in oi.Doc.Entities.ToList())
         {
             if (!oi.ObjOf.TryGetValue(e, out var id)) continue;
-            var o = Scene.Find(id);
+            byId.TryGetValue(id, out var o);
             if (o == null || o.Folder != oi.Folder)
             {
                 if (o == null && !mapDeleted.Contains(id)) continue; // gone with an undo of the opening
@@ -185,7 +196,7 @@ public sealed partial class EditorApp
             }
         }
         // objects placed in (or moved into) the interior folder
-        foreach (var o in Scene.Objects)
+        foreach (var o in inFolder ?? (IEnumerable<SceneObject>)Scene.Objects)
         {
             if (o.Folder != oi.Folder || o.Gta.MapArchetype == null || intEntOf.ContainsKey(o.Id) || o.Id == placeGhost) continue;
             changed = true;
@@ -242,7 +253,18 @@ public sealed partial class EditorApp
             if (ImGui.RadioButton("##iact", interiorActive == oi.Folder)) interiorActive = oi.Folder;
             Theme.Tip("New props go into this interior");
             ImGui.SameLine();
-            if (ImGui.GetTime() - interiorChangedTime > 1) { interiorChangedTime = ImGui.GetTime(); interiorChanged.Clear(); foreach (var x in interiors.Values) if (SyncInterior(x, apply: false)) interiorChanged.Add(x.Folder); }
+            if (ImGui.GetTime() - interiorChangedTime > 1)
+            {
+                // one pass over the scene for all the open interiors (not one per interior, nor one per entity)
+                interiorChangedTime = ImGui.GetTime(); interiorChanged.Clear();
+                var byId = SceneById();
+                var byFolder = new Dictionary<string, List<SceneObject>>();
+                foreach (var o in Scene.Objects)
+                    if (o.Gta.MapArchetype != null && interiors.ContainsKey(o.Folder ?? ""))
+                    { if (!byFolder.TryGetValue(o.Folder, out var l)) byFolder[o.Folder] = l = new(); l.Add(o); }
+                foreach (var x in interiors.Values)
+                    if (SyncInterior(x, false, byId, byFolder.TryGetValue(x.Folder, out var lf) ? lf : new())) interiorChanged.Add(x.Folder);
+            }
             bool ch = interiorChanged.Contains(oi.Folder) || oi.Doc.Modified;
             Ui.Text($"{oi.Doc.ArchetypeName ?? oi.Doc.Name}  {oi.Doc.Entities.Count} obj, {oi.Doc.Rooms.Count - 1} rooms" + (ch ? "  *" : ""));
             ImGui.SameLine();

@@ -581,16 +581,20 @@ public sealed class Scene
         // not there: an id that no longer exists is asked for many times per frame (a stale active object); the index
         // is rebuilt once for it, not on every call (that cost 20-40 ms per frame on big maps)
         if (o == null && id == lastMissId && lastMissCount == Objects.Count && ReferenceEquals(lastMissList, Objects)) return null;
+        // an id at or under the highest one indexed, with the same objects: not a new object, just not there. No rebuild:
+        // an open map interior asks for hundreds of such ids (each rebuild walks the whole scene: 1 fps on a 48,000-object map)
+        if (o == null && id <= indexMaxId) return null;
         RebuildIndex(); // ids changed in place, or a new object since the last build
         if (index.TryGetValue(id, out o)) return o;
         lastMissId = id; lastMissCount = Objects.Count; lastMissList = Objects;
         return null;
     }
-    int lastMissId = int.MinValue, lastMissCount = -1; List<SceneObject> lastMissList;
+    int lastMissId = int.MinValue, lastMissCount = -1, indexMaxId = int.MinValue; List<SceneObject> lastMissList;
     void RebuildIndex()
     {
         index = new Dictionary<int, SceneObject>(Objects.Count);
-        foreach (var o in Objects) index.TryAdd(o.Id, o);
+        indexMaxId = int.MinValue;
+        foreach (var o in Objects) { index.TryAdd(o.Id, o); if (o.Id > indexMaxId) indexMaxId = o.Id; }
         indexList = Objects; indexCount = Objects.Count;
     }
 
