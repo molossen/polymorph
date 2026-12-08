@@ -229,6 +229,7 @@ public static class PromptParser
         ("trap house", new[] { "trap house", "trap", "squat", "crack house", "drug" }, new[] { RoomTypes.Living, RoomTypes.Kitchen, RoomTypes.Bedroom, RoomTypes.Bathroom, RoomTypes.Storage }),
         ("penthouse", new[] { "penthouse" }, new[] { RoomTypes.Living, RoomTypes.Kitchen, RoomTypes.Dining, RoomTypes.Bedroom, RoomTypes.Bedroom, RoomTypes.Bathroom, RoomTypes.Bathroom, RoomTypes.Closet }),
         ("office", new[] { "office building", "offices", "agency", "agence", "company", "entreprise" }, new[] { RoomTypes.Reception, RoomTypes.Office, RoomTypes.Office, RoomTypes.Office, RoomTypes.Toilet, RoomTypes.Storage }),
+        ("motel", new[] { "motel", "motel room", "chambre de motel", "hostel", "auberge" }, new[] { RoomTypes.Bedroom, RoomTypes.Bathroom }),
         ("house", new[] { "house", "maison", "villa", "mansion", "manoir" }, new[] { RoomTypes.Living, RoomTypes.Kitchen, RoomTypes.Dining, RoomTypes.Bedroom, RoomTypes.Bedroom, RoomTypes.Bathroom, RoomTypes.Toilet }),
         ("apartment", new[] { "apartment", "apartement", "appartement", "flat", "studio", "loft", "condo" }, new[] { RoomTypes.Living, RoomTypes.Kitchen, RoomTypes.Bedroom, RoomTypes.Bathroom }),
         ("shop", new[] { "clothing store", "clothes store", "clothing shop", "clothes shop", "boutique", "shop", "store", "magasin", "supermarket", "superette", "convenience", "épicerie", "epicerie", "liquor", "pharmacy", "pharmacie" }, new[] { RoomTypes.Shop, RoomTypes.Storage, RoomTypes.Office, RoomTypes.Toilet }),
@@ -239,7 +240,7 @@ public static class PromptParser
     static readonly string[] Colours = { "black", "white", "grey", "gray", "beige", "cream", "brown", "red", "dark red", "burgundy", "blue", "navy", "dark blue", "green", "dark green", "emerald", "olive", "yellow", "gold", "orange", "pink", "purple", "violet", "teal",
         "noir", "blanc", "gris", "beige", "marron", "rouge", "bleu", "vert", "vert foncé", "jaune", "doré", "rose", "violet" };
     static readonly string[] FloorWords = { "marble", "wood", "wooden", "parquet", "tile", "tiles", "tiled", "carpet", "concrete", "linoleum", "vinyl", "stone", "laminate", "marbre", "bois", "carrelage", "moquette", "béton", "beton" };
-    static readonly string[] WallWords = { "plaster", "wallpaper", "brick", "concrete", "wood", "panel", "panelling", "paneling", "marble", "tile", "stone", "papier peint", "brique", "béton", "beton", "lambris" };
+    static readonly string[] WallWords = { "plaster", "wallpaper", "brick", "concrete", "wood", "wooden", "timber", "bois", "panel", "panelling", "paneling", "marble", "tile", "stone", "papier peint", "brique", "béton", "beton", "lambris" };
 
     /// <summary>Things people ask for by name, and the words the game's model names use for them.</summary>
     static readonly (string[] Words, string[] Names)[] WantedWords =
@@ -294,6 +295,22 @@ public static class PromptParser
         if (list.Count == 0) list.AddRange(new[] { RoomTypes.Living, RoomTypes.Kitchen, RoomTypes.Bedroom, RoomTypes.Bathroom });
         // bedrooms get a bathroom when none was asked for in a home
         if (!counts.ContainsKey(RoomTypes.Bathroom) && list.Contains(RoomTypes.Bedroom) && !list.Contains(RoomTypes.Bathroom)) list.Add(RoomTypes.Bathroom);
+
+        // "2 rooms", "a motel with 3 rooms", "4 pièces": the number of rooms in all (typos like "roms" too)
+        var totalM = Regex.Match(t, @"\b(\d+|one|two|three|four|five|six|deux|trois|quatre|cinq)\s+(?:(?:small|big|separate|different|petites?|grandes?)\s+)?(?:rooms?|roms?|rooom?s?|pi[eè]ces?)\b");
+        if (totalM.Success)
+        {
+            int want = Math.Clamp(int.TryParse(totalM.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var tv) ? tv : Numbers[totalM.Groups[1].Value], 1, 20);
+            if (list.Count > want)
+            {
+                // keep what was named, then the place's usual rooms in their order (main room first), drop the rest
+                var keep = new List<string>();
+                foreach (var r in list.Where(r => counts.ContainsKey(r))) if (keep.Count < want) keep.Add(r);
+                foreach (var r in list.Where(r => !counts.ContainsKey(r))) if (keep.Count < want) keep.Add(r);
+                list = keep;
+            }
+            else while (list.Count < want) list.Add(kind.Kind == "motel" ? RoomTypes.Bedroom : RoomTypes.Generic);
+        }
 
         foreach (var g in list.GroupBy(x => x))
         {
@@ -383,8 +400,8 @@ public static class PromptParser
                 if (keep.Count > 0) return string.Join(" ", keep);
             }
         }
-        // a material word anywhere ("marble" with no noun)
-        return materials.FirstOrDefault(w => Has(t, w)) ?? "";
+        // a material word anywhere ("marble" with no noun), unless it describes another surface ("wooden walls" is not the floor)
+        return materials.FirstOrDefault(w => Regex.IsMatch(t, @"(^|[\s,])(?<!\b(?:murs?|walls?|plafonds?|sols?|floors?)\s+(?:en\s+|de\s+|of\s+)?)" + Regex.Escape(w) + @"(?!\s+(?:[a-zé\-]+\s+)?(?:walls?|murs?|ceilings?|plafonds?|floors?|sols?)\b)([\s,]|$)")) ?? "";
     }
 
     static readonly HashSet<string> Stop = new() { "and", "with", "the", "a", "an", "et", "avec", "le", "la", "les", "des", "du", "de" };
