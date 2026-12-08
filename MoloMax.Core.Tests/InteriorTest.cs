@@ -251,6 +251,14 @@ static class InteriorTest
             Check("building: faces marked as a window give its box", marked != null && !marked.Door && MathF.Abs(marked.Width - 2) < 0.1f && MathF.Abs(marked.Sill - 1) < 0.1f && MathF.Abs(marked.Top - 2.6f) < 0.1f && MathF.Abs(L(marked.At).X - 15) < 0.1f, marked?.ToString());
             var markedG = an.OpeningFromFaces(new[] { W(0, 8, 0), W(0, 4, 0), W(0, 4, 2.4f), W(0, 8, 2.4f) }, 2);
             Check("building: faces marked as a garage door", markedG != null && markedG.Garage && markedG.Door && markedG.Sill == 0 && MathF.Abs(markedG.Width - 4) < 0.1f, markedG?.ToString());
+            // a model drawn turned in its file (a shelf at 18°) is found turned; a round one and a square one are left alone
+            {
+                List<Vector3> Box(float deg, float sx, float sy) { var r = Matrix3x2.CreateRotation(deg * MathF.PI / 180); var l = new List<Vector3>(); foreach (var x in new[] { -sx, sx }) foreach (var y in new[] { -sy, sy }) foreach (var z in new[] { 0f, 1f }) { var q = Vector2.Transform(new Vector2(x, y), r); l.Add(new Vector3(q, z)); } return l; }
+                var disc = new List<Vector3>(); for (int k = 0; k < 64; k++) { float t = k * MathF.Tau / 64; disc.Add(new Vector3(MathF.Cos(t) * 0.3f, MathF.Sin(t) * 0.3f, 0)); disc.Add(new Vector3(MathF.Cos(t) * 0.3f, MathF.Sin(t) * 0.3f, 1)); }
+                float t18 = PropTwist.Of(Box(18, 0.6f, 0.2f)) * 180 / MathF.PI, tm30 = PropTwist.Of(Box(-30, 0.5f, 0.3f)) * 180 / MathF.PI;
+                Check("twist: a model drawn turned is squared", MathF.Abs(t18 - 18) < 1 && MathF.Abs(tm30 + 30) < 1, $"{t18:0.0} {tm30:0.0}");
+                Check("twist: square and round models untouched", PropTwist.Of(Box(0, 0.6f, 0.2f)) == 0 && PropTwist.Of(Box(90, 0.6f, 0.2f)) == 0 && PropTwist.Of(disc) == 0);
+            }
             // the rectangle holds the door chosen
             var ent = doors.FirstOrDefault(d => d.Source == "door texture");
             if (ent != null)

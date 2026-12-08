@@ -3,7 +3,38 @@ using System.Numerics;
 namespace MoloMax.Core.Tools.Interior;
 
 /// <summary>A game prop to place: archetype, position (plan space, floor of the room at Z = room floor) and heading.</summary>
-public sealed record PropPlacement(string Archetype, Vector3 Position, float Yaw, string Room, bool Door = false, bool Hung = false);
+public sealed record PropPlacement(string Archetype, Vector3 Position, float Yaw, string Room, bool Door = false, bool Hung = false, bool Exact = false);
+
+/// <summary>
+/// Some game models are drawn turned inside their own file (a bath shelf at 18°, a basket at 22°): placed square to a wall
+/// they still look crooked. The twist is the turn that squares the model's footprint (smallest box), found from its vertices;
+/// round things (plants, lamps, stools) and models already square have none.
+/// </summary>
+public static class PropTwist
+{
+    public static float Of(IReadOnlyList<Vector3> verts)
+    {
+        if (verts == null || verts.Count < 8) return 0;
+        var pts = verts.Count > 4000 ? verts.Where((_, i) => i % (verts.Count / 4000 + 1) == 0).ToList() : verts;
+        float Area(float a)
+        {
+            float c = MathF.Cos(a), s = MathF.Sin(a), x0 = float.MaxValue, x1 = float.MinValue, y0 = float.MaxValue, y1 = float.MinValue;
+            foreach (var p in pts) { float x = p.X * c + p.Y * s, y = -p.X * s + p.Y * c; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+            return (x1 - x0) * (y1 - y0);
+        }
+        float best = float.MaxValue, worst = 0, ba = 0;
+        for (int d = -90; d < 90; d++) // half degrees over [-45°, 45°)
+        {
+            float a = d * MathF.PI / 360, ar = Area(a);
+            if (ar < best - 1e-6f) { best = ar; ba = a; }
+            worst = MathF.Max(worst, ar);
+        }
+        if (best <= 1e-6f || worst / best < 1.06f) return 0; // round: no side to square
+        float at0 = Area(0);
+        if (MathF.Abs(ba) < 2.5f * MathF.PI / 180 || at0 / best < 1.03f) return 0; // already square
+        return ba;
+    }
+}
 
 /// <summary>
 /// Furnishes the rooms of a layout with the game's own props: the ones Rockstar uses in that kind of room, placed the way
@@ -395,7 +426,9 @@ public static class InteriorFurnisher
                 if (!families.Add(s.Family)) continue;
                 var fp = s.Size.X * s.Size.Y;
                 if (fp > area * 0.45f) { families.Remove(s.Family); continue; }
-                var p = s.AgainstWall ? TryWall(s, room, mn, mx, busy, rng) : TryFree(s, room, mn, mx, busy, rng);
+                // a lone chair never stands in the middle of the floor turned anyhow: back to a wall, facing the room
+                bool seat = RoleBook.RoleOf(s.Name, s.Size) is "dchair" or "ochair" or "armchair";
+                var p = s.AgainstWall || seat ? TryWall(s, room, mn, mx, busy, rng, profiles: opt.Profiles) : TryFree(s, room, mn, mx, busy, rng);
                 if (p == null) { families.Remove(s.Family); continue; }
                 res.Add(p); covered += fp; placed++;
                 // the pieces Rockstar puts with it (coffee table, rug and TV with a sofa, bedside tables with a bed)
@@ -511,7 +544,7 @@ public static class InteriorFurnisher
             if (BlocksWindow(room, f.Min, f.Max, it.Max[2] - it.Min[2], false)) return null;
             busy.Add((f.Min - new Vector2(0.03f), f.Max + new Vector2(0.03f)));
         }
-        return new PropPlacement(it.Name, new Vector3(pos, room.Plan.FloorZ - it.Min[2]), yaw, room.Plan.Name);
+        return new PropPlacement(it.Name, new Vector3(pos, room.Plan.FloorZ - it.Min[2]), yaw, room.Plan.Name, Exact: true);
     }
 
     static void FurnishFew(LaidRoom room, PropCatalogue cat, Random rng, Vector2 mn, Vector2 mx, List<(Vector2, Vector2)> busy, List<PropPlacement> res, int n)
@@ -540,14 +573,17 @@ public static class InteriorFurnisher
         return true;
     }
 
-    static PropPlacement TryWall(PropStat s, LaidRoom room, Vector2 mn, Vector2 mx, List<(Vector2 Min, Vector2 Max)> busy, Random rng, float? hungAt = null)
+    static PropPlacement TryWall(PropStat s, LaidRoom room, Vector2 mn, Vector2 mx, List<(Vector2 Min, Vector2 Max)> busy, Random rng, float? hungAt = null, PropProfiles profiles = null)
     {
+        var prof = profiles?.Get(s.Name);
+        bool knownFront = prof?.FrontAxis != null && (prof.Validation == "validated" || prof.FrontConfidence >= 0.45f);
         // the four walls in a random order; the prop faces the same way to the wall as in the game
         var walls = new[] { (Vector2.UnitX, 0), (-Vector2.UnitX, 1), (Vector2.UnitY, 2), (-Vector2.UnitY, 3) }.OrderBy(_ => rng.Next()).ToList();
         foreach (var (inward, _) in walls)
         {
             float wallAngle = MathF.Atan2(inward.Y, inward.X);
-            float yaw = wallAngle + s.YawQuarter * MathF.PI / 2 - MathF.PI / 2; // model front is +Y
+            // the real front to the room when it is known, else the way the game backs it on a wall (model front is +Y)
+            float yaw = knownFront ? prof.YawToFace(inward) : wallAngle + s.YawQuarter * MathF.PI / 2 - MathF.PI / 2;
             var (rmn, rmx) = Rotated(s, yaw);
             var ext = rmx - rmn;
             bool alongY = MathF.Abs(inward.X) > 0.5f;

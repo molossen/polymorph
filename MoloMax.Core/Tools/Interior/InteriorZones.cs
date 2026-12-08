@@ -886,7 +886,7 @@ public sealed class RoomComposer
             Families.Remove(arm.Family);
             At(arm, tableAt + Inward[w1] * 0.85f, -Inward[w1]);
             if (t != null) At(t, tableAt, Inward[w1], surface: true);
-            var fl = P("floorlamp"); if (fl != null) At(fl, c + dIn * 0.3f, dIn);
+            var fl = P("floorlamp"); if (fl != null) At(fl, c + dIn * 0.3f, Inward[w1]); // square to the wall, never at 45°
             Decor(1);
             return;
         }

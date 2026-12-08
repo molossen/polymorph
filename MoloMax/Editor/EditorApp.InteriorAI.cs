@@ -750,7 +750,7 @@ public sealed partial class EditorApp
         float x = 0; var pl = new List<PropPlacement>();
         foreach (var k in iaKitchens)
         {
-            foreach (var it in k.Items) pl.Add(new PropPlacement(it.Archetype, new Vector3(x + it.Position.X, it.Position.Y, it.Position.Z), it.Yaw, k.Name));
+            foreach (var it in k.Items) pl.Add(new PropPlacement(it.Archetype, new Vector3(x + it.Position.X, it.Position.Y, it.Position.Z), it.Yaw, k.Name, Exact: true));
             x += k.Width + 2;
         }
         var loads = new Dictionary<string, ArchLoad>();
@@ -1083,9 +1083,24 @@ public sealed partial class EditorApp
         {
             if (!Scene.Folders.Contains(InteriorFolder)) Scene.Folders.Add(InteriorFolder);
             var meshOf = new Dictionary<string, (PolyMesh Mesh, string Key)>();
-            foreach (var p in pl)
+            var twistOf = new Dictionary<string, float>();
+            foreach (var p0 in pl)
             {
+                var p = p0;
                 if (!loads.TryGetValue(p.Archetype, out var ld)) { missing++; continue; }
+                // a model drawn turned in its file is squared: turned back by its twist about the middle of its footprint
+                // (the squared shape stays inside the space it was given); doors and Rockstar's own dressing stay as they are
+                if (!p.Door && !p.Exact)
+                {
+                    if (!twistOf.TryGetValue(p.Archetype, out float tw)) twistOf[p.Archetype] = tw = PropTwist.Of(ld.Mesh.Verts);
+                    if (tw != 0)
+                    {
+                        var bc = (ld.Mesh.Verts.Aggregate(new Vector3(float.MaxValue), Vector3.Min) + ld.Mesh.Verts.Aggregate(new Vector3(float.MinValue), Vector3.Max)) / 2;
+                        var c2 = new Vector2(p.Position.X, p.Position.Y) + Vector2.Transform(new Vector2(bc.X, bc.Y), Matrix3x2.CreateRotation(p.Yaw));
+                        var o2 = c2 - Vector2.Transform(new Vector2(bc.X, bc.Y), Matrix3x2.CreateRotation(p.Yaw - tw));
+                        p = p with { Position = new Vector3(o2, p.Position.Z), Yaw = p.Yaw - tw };
+                    }
+                }
                 if (!meshOf.TryGetValue(p.Archetype, out var mk))
                 {
                     var mesh = ld.Mesh.Clone();

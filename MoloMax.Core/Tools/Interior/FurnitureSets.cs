@@ -156,7 +156,7 @@ public static class FurnitureSets
         {
             var p = origin + Vector2.Transform(new Vector2(it.Position.X, it.Position.Y), rot);
             bool hung = it.Position.Z + it.BoxMin.Z > 0.3f;
-            res.Add(new PropPlacement(it.Archetype, new Vector3(p, room.Plan.FloorZ + it.Position.Z), it.Yaw + ang, room.Plan.Name, Hung: hung));
+            res.Add(new PropPlacement(it.Archetype, new Vector3(p, room.Plan.FloorZ + it.Position.Z), it.Yaw + ang, room.Plan.Name, Hung: hung, Exact: true));
         }
         var (f0, f1) = Footprint(s, b2.Wall, b2.Along, mn, mx);
         busy.Add((f0, f1));
