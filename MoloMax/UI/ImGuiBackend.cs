@@ -67,7 +67,9 @@ float4 PSMain(PS_INPUT i) : SV_Target { return i.col * texture0.Sample(sampler0,
         {
             var names = L.Code == "ja" ? new[] { "YuGothM.ttc", "meiryo.ttc", "msgothic.ttc" } : new[] { "msyh.ttc", "msyh.ttf", "simsun.ttc" };
             cjk = names.Select(n => Path.Combine(fonts, n)).FirstOrDefault(File.Exists);
-            cjkRanges = L.Code == "ja" ? io.Fonts.GetGlyphRangesJapanese() : io.Fonts.GetGlyphRangesChineseSimplifiedCommon();
+            var extra = L.ExtraGlyphRanges(); // exactly the characters of the translation
+            cjkRanges = System.Runtime.InteropServices.Marshal.AllocHGlobal(extra.Length * 2); // lives as long as the atlas
+            for (int i = 0; i < extra.Length; i++) System.Runtime.InteropServices.Marshal.WriteInt16(cjkRanges, i * 2, (short)extra[i]);
         }
         ImFontPtr Add(string path, float size)
         {

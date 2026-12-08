@@ -15,6 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\MoloMax\UI\Lang.cs" Link="Lang.cs" />
     <ProjectReference Include="..\MoloMax.Core\MoloMax.Core.csproj" />
   </ItemGroup>
 

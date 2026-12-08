@@ -6,6 +6,7 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 
 | Version | Highlights |
 |---|---|
+| [2.2.3](#223) | **Languages**: Polymorph in Français, Español, Deutsch, Italiano, Português, Português (Brasil), Polski, 日本語, 中文. Vertex Color Illum 1 / Illum 2, smooth map with open interiors, safer map save |
 | [2.2.2](#222) | Interior AI in a game building: garage doors found, doors and windows marked by selecting the building's faces, opened windows shown cut in the editor |
 | [2.2.1](#221) | **Interior AI (beta)**: describe a place, get a furnished MLO with the game's own props, also inside a real game building (city hall, bank, police station, office, shops...). Fixes: camera no longer drives away by itself, terrain Paint keeps the ground, terrain mask kept on save and in .mmx files; Molo One Click in the right-click menu |
 | [2.2.0](#220) | MAP layers: parked cars, occlusion and navmesh, edited and saved; Characters window (peds, animals, animations); workflow films |
@@ -56,6 +57,26 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 | [1.0.0](#100) | First public release |
 
 ---
+
+## 2.2.3
+
+**Languages**
+- The interface in 10 languages: English, Français, Español, Deutsch, Italiano, Português, Português (Brasil), Polski,
+  日本語, 中文. Pick it in the **Language** menu (top bar) or Preferences > Interface, then restart Polymorph.
+  Menus, buttons and panels are translated; the longer tooltips stay in English for now.
+
+**Vertex colours**
+- Two view modes: **Vertex Color Illum 1** (vertex colour 0, what the game lights and reflects with) and
+  **Vertex Color Illum 2** (vertex colour 1, the paint). The vertex colour brush and Fill paint Illum 1 or Illum 2.
+
+**Map**
+- No more 1 fps on big maps with interiors open (each check of the open interiors walked the whole scene again).
+- Saving the map keeps every model of `stream\build` (models of a previous save are no longer dropped), never runs from
+  MODEL mode, and an old build folder is moved to `_polymorph_backup` instead of being deleted.
+- Polymorph quits completely when its window closes (a big map kept it running without a window).
+
+**Interior AI**
+- Objects stand square: models drawn turned in their own file are straightened, a lone chair goes back to a wall.
 
 ## 2.2.2
 

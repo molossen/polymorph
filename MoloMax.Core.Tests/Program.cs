@@ -227,6 +227,26 @@ if (args.Length > 0 && args[0] == "dense") {
     Rep("big wall 200x60 (24k faces) + door", bigwall, () => MoloMax.Core.Modifiers.WallOpeningModifier.Cut(bigwall, door));
     return 0; }
 if (args.Length > 0 && args[0] == "interior") return InteriorTest.Run();
+if (args.Length > 1 && args[0] == "lang")
+{
+    // every language file loads; labels keep their English ID; the CJK glyph list is built from the file
+    int bad = 0;
+    foreach (var (code, _) in MoloMax.L.Languages)
+    {
+        if (code == "en") continue;
+        typeof(MoloMax.L).GetProperty("Folder")!.GetValue(null);
+        var f = System.IO.Path.Combine(args[1], code + ".json");
+        if (!System.IO.File.Exists(f)) { Console.WriteLine($"FAIL {code}: no file"); bad++; continue; }
+        var map = System.Text.Json.JsonSerializer.Deserialize<System.Collections.Generic.Dictionary<string, string>>(System.IO.File.ReadAllText(f));
+        typeof(MoloMax.L).GetField("map", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.SetValue(null, map);
+        string save = MoloMax.L.TL("Save"), close = MoloMax.L.TL("Close##x"), open = MoloMax.L.TL("Open###id");
+        bool ok = map!.Count > 1000 && save.EndsWith("###Save") && close.EndsWith("###Close##x") && open.EndsWith("###id") && MoloMax.L.T("Language") != "Language" && MoloMax.L.T("no such text") == "no such text";
+        var r = MoloMax.L.ExtraGlyphRanges();
+        Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {code}: {map.Count} texts, Save -> {save}, Language -> {MoloMax.L.T("Language")}, extra glyph ranges {(r.Length - 1) / 2}");
+        if (!ok) bad++;
+    }
+    return bad;
+}
 if (args.Length > 0 && args[0] == "modular") return ModularTest.Run();
 if (args.Length > 1 && args[0] == "building") return InteriorTest.Building(args[1], args.Length > 2 ? args[2] : null);
 if (args.Length > 2 && args[0] == "interiordebug") return InteriorTest.Debug(args[1], args[2], args.Length > 3 ? int.Parse(args[3]) : 1);

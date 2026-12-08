@@ -35,6 +35,27 @@ public static class L
         catch { map = null; }
     }
 
+    /// <summary>Glyph ranges (pairs, 0-terminated) for every character of the translations above the Latin ones: the CJK
+    /// font is merged with exactly these (a full CJK range would be a huge atlas and still miss some).</summary>
+    public static ushort[] ExtraGlyphRanges()
+    {
+        var cps = new SortedSet<int> { 0x3000, 0x3001, 0x3002, 0x300C, 0x300D, 0x201C, 0x201D, 0xFF08, 0xFF09, 0xFF0C, 0xFF1A, 0xFF1F };
+        if (map != null)
+            foreach (var v in map.Values)
+                foreach (var ch in v)
+                    if (ch >= 0x2E80 && !char.IsSurrogate(ch)) cps.Add(ch);
+        var r = new List<ushort>();
+        int start = -1, prev = -2;
+        foreach (var c in cps)
+        {
+            if (c != prev + 1) { if (start >= 0) { r.Add((ushort)start); r.Add((ushort)prev); } start = c; }
+            prev = c;
+        }
+        if (start >= 0) { r.Add((ushort)start); r.Add((ushort)prev); }
+        r.Add(0);
+        return r.ToArray();
+    }
+
     /// <summary>A text shown as it is (Text, tooltips, status).</summary>
     public static string T(string s)
     {

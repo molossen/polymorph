@@ -215,6 +215,14 @@ public sealed partial class EditorApp
             ImGui.EndMenu();
         }
         AddonsMenu();
+        // the language list, in each language's own name (found without reading the current one)
+        if (ImGui.BeginMenu(MoloMax.L.TL("Language") + (MoloMax.L.Code == "en" ? "" : " / Language") + "###langmenu"))
+        {
+            foreach (var (code, name) in MoloMax.L.Languages)
+                if (ImGui.MenuItem(name, null, (Settings.Language ?? "en") == code)) { Settings.Language = code; Settings.Save(); SetStatus(MoloMax.L.T("Restart Polymorph to apply")); }
+            if ((Settings.Language ?? "en") != MoloMax.L.Code) { ImGui.Separator(); Ui.TextDisabled("Restart Polymorph to apply"); }
+            ImGui.EndMenu();
+        }
         if (ImGui.BeginMenu(MoloMax.L.TL("Help")))
         {
             if (ImGui.MenuItem(MoloMax.L.TL("Keyboard Shortcuts"))) shortcutsOpen = true;
