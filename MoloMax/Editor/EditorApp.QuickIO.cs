@@ -16,20 +16,20 @@ public sealed partial class EditorApp
     void QuickIoMenu()
     {
         Ui.TextDisabled("Import / Export   (V)");
-        if (ImGui.MenuItem("Import...", "ydr yft ybn ydd glb obj")) ImportDialog();
-        if (ImGui.MenuItem("From the game files (GTA V)...")) OpenGameBrowser();
-        if (ImGui.MenuItem("MLO from a .ytyp...")) ImportMloDialog();
+        if (ImGui.MenuItem(MoloMax.L.TL("Import..."), "ydr yft ybn ydd glb obj")) ImportDialog();
+        if (ImGui.MenuItem(MoloMax.L.TL("From the game files (GTA V)..."))) OpenGameBrowser();
+        if (ImGui.MenuItem(MoloMax.L.TL("MLO from a .ytyp..."))) ImportMloDialog();
         ImGui.Separator();
         bool sel = Selected.Count > 0;
         Ui.TextDisabled(sel ? $"Selection ({Selected.Count})" : "Select objects to export them");
-        if (ImGui.MenuItem("Export selected  >  GTA .ydr", null, false, sel)) QuickExport(".ydr");
-        if (ImGui.MenuItem("Export selected  >  GTA .yft (physical)", null, false, sel)) QuickExport(".yft");
-        if (ImGui.MenuItem("Export selected  >  .glb", null, false, sel)) QuickExport(".glb");
-        if (ImGui.MenuItem("Export selected  >  .obj", null, false, sel)) ExportObj(true);
+        if (ImGui.MenuItem(MoloMax.L.TL("Export selected  >  GTA .ydr"), null, false, sel)) QuickExport(".ydr");
+        if (ImGui.MenuItem(MoloMax.L.TL("Export selected  >  GTA .yft (physical)"), null, false, sel)) QuickExport(".yft");
+        if (ImGui.MenuItem(MoloMax.L.TL("Export selected  >  .glb"), null, false, sel)) QuickExport(".glb");
+        if (ImGui.MenuItem(MoloMax.L.TL("Export selected  >  .obj"), null, false, sel)) ExportObj(true);
         ImGui.Separator();
-        if (ImGui.MenuItem("Export scene  >  .glb")) QuickExport(".glb", all: true);
-        if (ImGui.MenuItem("Export FiveM resource...", "F10")) OpenHub(1);
-        if (ImGui.MenuItem("Send to my FiveM server")) SendToServer();
+        if (ImGui.MenuItem(MoloMax.L.TL("Export scene  >  .glb"))) QuickExport(".glb", all: true);
+        if (ImGui.MenuItem(MoloMax.L.TL("Export FiveM resource..."), "F10")) OpenHub(1);
+        if (ImGui.MenuItem(MoloMax.L.TL("Send to my FiveM server"))) SendToServer();
     }
 
     /// <summary>The Unwrap UVW modifier of the current object (added when missing), opened with the UV editor: seams, peel, stitch.</summary>
@@ -63,7 +63,7 @@ public sealed partial class EditorApp
     /// <summary>The UV menu (right click, like Blender's U menu): every unwrap / projection the app has, on the selection.</summary>
     void UvMenu()
     {
-        bool open = ImGui.BeginMenu("UV"); TutRect("uv_menu");
+        bool open = ImGui.BeginMenu(MoloMax.L.TL("UV")); TutRect("uv_menu");
         if (!open) return;
         UvMenuItems();
         ImGui.EndMenu();
@@ -71,36 +71,36 @@ public sealed partial class EditorApp
 
     void UvMenuItems()
     {
-        if (ImGui.MenuItem("Unwrap (angle based)")) DoUv("Unwrap", (o, m, f) => UvUnfold.AutoUnwrap(m, 66f, f));
+        if (ImGui.MenuItem(MoloMax.L.TL("Unwrap (angle based)"))) DoUv("Unwrap", (o, m, f) => UvUnfold.AutoUnwrap(m, 66f, f));
         Theme.Tip("Seams on sharp edges (66°), each part flattened and packed in 0..1");
-        bool smart = ImGui.MenuItem("Smart UV Project"); TutRect("uv_smart");
+        bool smart = ImGui.MenuItem(MoloMax.L.TL("Smart UV Project")); TutRect("uv_smart");
         if (smart) DoUv("Smart UV Project", (o, m, f) => UvUnwrap.SmartProject(m, 66f, 0.004f, f));
-        if (ImGui.MenuItem("Lightmap Pack")) DoUv("Lightmap Pack", (o, m, f) => UvProject.LightmapPack(m, f));
+        if (ImGui.MenuItem(MoloMax.L.TL("Lightmap Pack"))) DoUv("Lightmap Pack", (o, m, f) => UvProject.LightmapPack(m, f));
         Theme.Tip("Each face its own island, all packed in 0..1");
         ImGui.Separator();
-        bool cube = ImGui.MenuItem("Cube Projection...", null, false, Selected.Count > 0); TutRect("uv_cube");
+        bool cube = ImGui.MenuItem(MoloMax.L.TL("Cube Projection..."), null, false, Selected.Count > 0); TutRect("uv_cube");
         if (cube) StartCubeProjection();
         Theme.Tip("Box map with size, offset, rotation and the material, in a panel");
-        if (ImGui.MenuItem("Cylinder Projection")) DoUv("Cylinder Projection", (o, m, f) => UvProject.Cylinder(m, f));
-        if (ImGui.MenuItem("Sphere Projection")) DoUv("Sphere Projection", (o, m, f) => UvProject.Sphere(m, f));
+        if (ImGui.MenuItem(MoloMax.L.TL("Cylinder Projection"))) DoUv("Cylinder Projection", (o, m, f) => UvProject.Cylinder(m, f));
+        if (ImGui.MenuItem(MoloMax.L.TL("Sphere Projection"))) DoUv("Sphere Projection", (o, m, f) => UvProject.Sphere(m, f));
         var cam = Viewports[ActiveViewport].Camera;
         (Vector3 R, Vector3 U) Local(SceneObject o)
         {
             Matrix4x4.Invert(o.World, out var inv);
             return (Vector3.TransformNormal(cam.Right, inv), Vector3.TransformNormal(cam.CamUp, inv));
         }
-        if (ImGui.MenuItem("Project From View")) DoUv("Project From View", (o, m, f) => { var (r, u) = Local(o); UvProject.FromView(m, f, r, u, false); });
+        if (ImGui.MenuItem(MoloMax.L.TL("Project From View"))) DoUv("Project From View", (o, m, f) => { var (r, u) = Local(o); UvProject.FromView(m, f, r, u, false); });
         Theme.Tip("Flat projection along the camera, 1 UV unit = 1 m");
-        if (ImGui.MenuItem("Project From View (Bounds)")) DoUv("Project From View (Bounds)", (o, m, f) => { var (r, u) = Local(o); UvProject.FromView(m, f, r, u, true); });
+        if (ImGui.MenuItem(MoloMax.L.TL("Project From View (Bounds)"))) DoUv("Project From View (Bounds)", (o, m, f) => { var (r, u) = Local(o); UvProject.FromView(m, f, r, u, true); });
         Theme.Tip("Flat projection along the camera, fitted to 0..1");
         ImGui.Separator();
-        if (ImGui.MenuItem("Pack Islands")) DoUv("Pack Islands", (o, m, f) => UvTools.Pack(m, f ?? (IEnumerable<int>)Enumerable.Range(0, m.Faces.Count)));
-        if (ImGui.MenuItem("Minimize Stretch")) DoUv("Minimize Stretch", (o, m, f) => UvUnfold.Relax(m, f ?? (IEnumerable<int>)Enumerable.Range(0, m.Faces.Count)));
-        if (ImGui.MenuItem("Reset")) DoUv("Reset UVs", (o, m, f) => UvProject.Reset(m, f));
+        if (ImGui.MenuItem(MoloMax.L.TL("Pack Islands"))) DoUv("Pack Islands", (o, m, f) => UvTools.Pack(m, f ?? (IEnumerable<int>)Enumerable.Range(0, m.Faces.Count)));
+        if (ImGui.MenuItem(MoloMax.L.TL("Minimize Stretch"))) DoUv("Minimize Stretch", (o, m, f) => UvUnfold.Relax(m, f ?? (IEnumerable<int>)Enumerable.Range(0, m.Faces.Count)));
+        if (ImGui.MenuItem(MoloMax.L.TL("Reset"))) DoUv("Reset UVs", (o, m, f) => UvProject.Reset(m, f));
         Theme.Tip("Each face fills the whole 0..1 square");
         ImGui.Separator();
-        if (ImGui.MenuItem("Seams, peel, stitch (Unwrap UVW)...", null, false, Current != null)) OpenUnwrapModifier();
-        if (ImGui.MenuItem("UV Editor...", null, false, Current != null)) OpenUvEditor();
+        if (ImGui.MenuItem(MoloMax.L.TL("Seams, peel, stitch (Unwrap UVW)..."), null, false, Current != null)) OpenUnwrapModifier();
+        if (ImGui.MenuItem(MoloMax.L.TL("UV Editor..."), null, false, Current != null)) OpenUvEditor();
     }
 
     public void SmartUv()

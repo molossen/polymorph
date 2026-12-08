@@ -105,11 +105,11 @@ public sealed partial class EditorApp
         if (!bridgeOpen) return;
         ImGui.SetNextWindowPos(new Vector2(gpu.Width / 2f, gpu.Height / 2f), ImGuiCond.Appearing, new Vector2(0.5f));
         if (!ImGui.Begin("FiveM bridge installed###bridge", ref bridgeOpen, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings)) { ImGui.End(); return; }
-        ImGui.Text("molomax_bridge was written into your resources folder.");
-        ImGui.Text("Add these lines to server.cfg (already copied to the clipboard), then restart the server once:");
-        ImGui.InputTextMultiline("##cfg", ref bridgeCfg, 1000, new Vector2(520, 90), ImGuiInputTextFlags.ReadOnly);
+        ImGui.Text(MoloMax.L.T("molomax_bridge was written into your resources folder."));
+        ImGui.Text(MoloMax.L.T("Add these lines to server.cfg (already copied to the clipboard), then restart the server once:"));
+        ImGui.InputTextMultiline(MoloMax.L.TL("##cfg"), ref bridgeCfg, 1000, new Vector2(520, 90), ImGuiInputTextFlags.ReadOnly);
         Ui.TextDisabled("After that, Send to server restarts your resource in the running server by itself.");
-        if (ImGui.Button("OK", new Vector2(120, 0))) bridgeOpen = false;
+        if (ImGui.Button(MoloMax.L.TL("OK"), new Vector2(120, 0))) bridgeOpen = false;
         ImGui.End();
     }
 

@@ -148,7 +148,7 @@ public sealed partial class EditorApp
     {
         Ui.Heading("My shortcuts");
         Ui.TextDisabled("Give any command your own key. Your keys go before the keymap's, so they can also replace one.");
-        if (ImGui.Button("Export my keymap..."))
+        if (ImGui.Button(MoloMax.L.TL("Export my keymap...")))
         {
             using var d = new System.Windows.Forms.SaveFileDialog { Filter = "Polymorph keymap (*.json)|*.json", Title = "Export my keymap", FileName = "my_keymap.json" };
             bool ok = ShowFileDialog(d) == System.Windows.Forms.DialogResult.OK; Input.ReleaseAllKeys();
@@ -156,7 +156,7 @@ public sealed partial class EditorApp
         }
         Theme.Tip("A .json file with your keys, to keep or to give to other people.");
         ImGui.SameLine();
-        if (ImGui.Button("Import a keymap..."))
+        if (ImGui.Button(MoloMax.L.TL("Import a keymap...")))
         {
             using var d = new System.Windows.Forms.OpenFileDialog { Filter = "Polymorph keymap (*.json)|*.json", Title = "Import a keymap" };
             bool ok = ShowFileDialog(d) == System.Windows.Forms.DialogResult.OK; Input.ReleaseAllKeys();
@@ -164,7 +164,7 @@ public sealed partial class EditorApp
         }
         int mineCount = CustomKeys.Count + FreeKeys.Count;
         if (mineCount > 0) { ImGui.SameLine(); if (ImGui.Button($"Reset my {mineCount} key(s)")) { CustomKeys.Clear(); FreeKeys.Clear(); Settings.Save(); } }
-        if (ImGui.Button("Free a key...")) keyCapture = NoCommand;
+        if (ImGui.Button(MoloMax.L.TL("Free a key..."))) keyCapture = NoCommand;
         Theme.Tip("Press a key: the keymap's own action on it stops, the key does nothing (until you give it a command).");
         foreach (var f in FreeKeys.ToList())
         {
@@ -178,7 +178,7 @@ public sealed partial class EditorApp
             Ui.TextColored(Theme.Gold, $"Press the key for \"{keyCapture}\"  (Esc: cancel, Backspace: no key)");
         }
         ImGui.SetNextItemWidth(-1);
-        ImGui.InputTextWithHint("##keyfilter", "Find a command...", ref keyFilter, 100);
+        ImGui.InputTextWithHint(MoloMax.L.TL("##keyfilter"), "Find a command...", ref keyFilter, 100);
         var words = keyFilter.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries);
         var list = Commands().Where(c => words.All(w => (c.Name + " " + c.Category).ToLowerInvariant().Contains(w)))
             .OrderBy(c => CustomKeyFor(c.Name) == null ? 1 : 0).ThenBy(c => c.Category).ThenBy(c => c.Name).ToList();
@@ -205,7 +205,7 @@ public sealed partial class EditorApp
             if (ImGui.Button((rec ? "press a key..." : mine ?? "Set key") + "##k" + name, new Vector2(-1, 0))) keyCapture = rec ? null : name;
             if (rec) ImGui.PopStyleColor();
             ImGui.TableNextColumn();
-            if (mine != null && ImGui.SmallButton("x##x" + name)) SetCustomKey(name, null);
+            if (mine != null && ImGui.SmallButton(MoloMax.L.TL("x##x") + name)) SetCustomKey(name, null);
         }
     }
 }

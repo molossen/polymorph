@@ -34,7 +34,7 @@ public sealed partial class EditorApp
     {
         ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.42f, 0.25f, 0.62f, 1));
         ImGui.PushStyleColor(ImGuiCol.ButtonHovered, new Vector4(0.52f, 0.32f, 0.74f, 1));
-        if (ImGui.Button("Get Tripo  (AI 3D models)", new Vector2(-1, 26))) OpenUrl(TripoLink);
+        if (ImGui.Button(MoloMax.L.TL("Get Tripo  (AI 3D models)"), new Vector2(-1, 26))) OpenUrl(TripoLink);
         ImGui.PopStyleColor(2);
         Theme.Tip("Opens Tripo in your browser. Signing up with this link supports Polymorph (it stays free).");
     }
@@ -49,28 +49,28 @@ public sealed partial class EditorApp
             if (!hasKey || tripoKeyEditing)
             {
                 Ui.TextWrapped("Paste your Tripo API key (starts with tsk_, from the Tripo developer platform). It is stored encrypted for your Windows account.");
-                if (ImGui.SmallButton("No account yet? Create one")) OpenUrl(TripoLink);
+                if (ImGui.SmallButton(MoloMax.L.TL("No account yet? Create one"))) OpenUrl(TripoLink);
                 ImGui.SetNextItemWidth(-70);
-                ImGui.InputTextWithHint("##tkey", "tsk_...", ref tripoKeyInput, 200, ImGuiInputTextFlags.Password);
+                ImGui.InputTextWithHint(MoloMax.L.TL("##tkey"), "tsk_...", ref tripoKeyInput, 200, ImGuiInputTextFlags.Password);
                 ImGui.SameLine();
-                if (ImGui.Button("Save", new Vector2(-1, 0)))
+                if (ImGui.Button(MoloMax.L.TL("Save"), new Vector2(-1, 0)))
                 {
                     var k = tripoKeyInput.Trim();
                     if (!k.StartsWith("tsk_")) SetStatus("A Tripo API key starts with tsk_.");
                     else { Settings.TripoKey = SecretStore.Protect(k); Settings.Save(); tripoKeyInput = ""; tripoKeyEditing = false; tripoBalance = null; SetStatus("Tripo key saved."); }
                 }
-                if (hasKey && ImGui.SmallButton("Cancel")) tripoKeyEditing = false;
+                if (hasKey && ImGui.SmallButton(MoloMax.L.TL("Cancel"))) tripoKeyEditing = false;
             }
             else
             {
                 Ui.TextDisabled("API key saved (encrypted).");
                 ImGui.SameLine();
-                if (ImGui.SmallButton("Change")) { tripoKeyEditing = true; tripoKeyInput = ""; }
+                if (ImGui.SmallButton(MoloMax.L.TL("Change"))) { tripoKeyEditing = true; tripoKeyInput = ""; }
                 ImGui.SameLine();
-                if (ImGui.SmallButton("Remove")) { Settings.TripoKey = null; Settings.Save(); tripoBalance = null; }
+                if (ImGui.SmallButton(MoloMax.L.TL("Remove"))) { Settings.TripoKey = null; Settings.Save(); tripoBalance = null; }
             }
             bool cn = Settings.TripoChina;
-            if (ImGui.Checkbox("China server (tripo3d.com)", ref cn)) { Settings.TripoChina = cn; Settings.Save(); }
+            if (ImGui.Checkbox(MoloMax.L.TL("China server (tripo3d.com)"), ref cn)) { Settings.TripoChina = cn; Settings.Save(); }
         }
         if (!hasKey) return;
 
@@ -80,23 +80,23 @@ public sealed partial class EditorApp
             catch (Exception e) { tripoBalance = (e.InnerException as TripoException)?.Friendly ?? e.InnerException?.Message ?? e.Message; }
             tripoBalanceTask = null;
         }
-        if (ImGui.SmallButton("Balance")) tripoBalanceTask = System.Threading.Tasks.Task.Run(async () => { using var c = NewTripoClient(); return await c.GetBalance(); });
+        if (ImGui.SmallButton(MoloMax.L.TL("Balance"))) tripoBalanceTask = System.Threading.Tasks.Task.Run(async () => { using var c = NewTripoClient(); return await c.GetBalance(); });
         ImGui.SameLine(); Ui.TextDisabled(tripoBalanceTask != null ? "..." : tripoBalance ?? "");
 
         // ---- input
         ImGui.Separator();
         int mode = (int)tripo.Input;
-        ImGui.RadioButton("Text", ref mode, 0); ImGui.SameLine();
-        ImGui.RadioButton("Image", ref mode, 1); ImGui.SameLine();
-        ImGui.RadioButton("Multiview", ref mode, 2);
+        ImGui.RadioButton(MoloMax.L.TL("Text"), ref mode, 0); ImGui.SameLine();
+        ImGui.RadioButton(MoloMax.L.TL("Image"), ref mode, 1); ImGui.SameLine();
+        ImGui.RadioButton(MoloMax.L.TL("Multiview"), ref mode, 2);
         tripo.Input = (TripoInput)mode;
         switch (tripo.Input)
         {
             case TripoInput.Text:
-                ImGui.InputTextMultiline("##prompt", ref tripo.Prompt, 1024, new Vector2(-1, 60));
+                ImGui.InputTextMultiline(MoloMax.L.TL("##prompt"), ref tripo.Prompt, 1024, new Vector2(-1, 60));
                 if (tripo.Prompt.Length == 0) { var p = ImGui.GetItemRectMin(); ImGui.GetWindowDrawList().AddText(p + new Vector2(6, 4), ImGui.ColorConvertFloat4ToU32(Theme.TextDim), "Describe the object (in English works best)..."); }
                 ImGui.SetNextItemWidth(-1);
-                ImGui.InputTextWithHint("##neg", "Negative prompt (optional)", ref tripo.NegativePrompt, 255);
+                ImGui.InputTextWithHint(MoloMax.L.TL("##neg"), "Negative prompt (optional)", ref tripo.NegativePrompt, 255);
                 break;
             case TripoInput.Image:
                 PathField("Image", ref tripo.ImagePath, "Images|*.png;*.jpg;*.jpeg;*.webp");
@@ -112,37 +112,37 @@ public sealed partial class EditorApp
         {
             int mi = Array.FindIndex(TripoModels.All, m => m.Id == tripo.Model); if (mi < 0) mi = 0;
             ImGui.SetNextItemWidth(-1);
-            if (ImGui.Combo("##tmodel", ref mi, TripoModels.All.Select(m => m.Label).ToArray(), TripoModels.All.Length)) tripo.Model = TripoModels.All[mi].Id;
+            if (ImGui.Combo(MoloMax.L.TL("##tmodel"), ref mi, TripoModels.All.Select(m => m.Label).ToArray(), TripoModels.All.Length)) tripo.Model = TripoModels.All[mi].Id;
             var model = TripoModels.All[mi];
             ImGui.SetNextItemWidth(130);
-            ImGui.DragInt("Faces", ref tripo.FaceLimit, 50, 0, model.MaxFaces, tripo.FaceLimit <= 0 ? "adaptive" : "%d");
+            ImGui.DragInt(MoloMax.L.TL("Faces"), ref tripo.FaceLimit, 50, 0, model.MaxFaces, tripo.FaceLimit <= 0 ? "adaptive" : "%d");
             foreach (var f in new[] { 2500, 5000, 10000 })
             {
                 ImGui.SameLine();
                 if (Theme.Toggle(f.ToString(), tripo.FaceLimit == f, new Vector2(48, 0))) tripo.FaceLimit = f;
             }
-            ImGui.Checkbox("Texture", ref tripo.Texture); ImGui.SameLine();
+            ImGui.Checkbox(MoloMax.L.TL("Texture"), ref tripo.Texture); ImGui.SameLine();
             ImGui.BeginDisabled(!tripo.Texture);
-            ImGui.Checkbox("PBR", ref tripo.Pbr); ImGui.SameLine();
+            ImGui.Checkbox(MoloMax.L.TL("PBR"), ref tripo.Pbr); ImGui.SameLine();
             ImGui.SetNextItemWidth(-1);
             int q = Array.IndexOf(new[] { "standard", "detailed", "extreme" }, tripo.TextureQuality); if (q < 0) q = 0;
-            if (ImGui.Combo("##tq", ref q, new[] { "2K (standard)", "4K (detailed)", "8K (extreme)" }, 3)) tripo.TextureQuality = new[] { "standard", "detailed", "extreme" }[q];
+            if (ImGui.Combo(MoloMax.L.TL("##tq"), ref q, new[] { "2K (standard)", "4K (detailed)", "8K (extreme)" }, 3)) tripo.TextureQuality = new[] { "standard", "detailed", "extreme" }[q];
             ImGui.EndDisabled();
-            ImGui.Checkbox("Smart UV", ref tripo.SmartUv); Theme.Tip("Clean UV islands from Tripo (models up to 80k triangles).");
+            ImGui.Checkbox(MoloMax.L.TL("Smart UV"), ref tripo.SmartUv); Theme.Tip("Clean UV islands from Tripo (models up to 80k triangles).");
             ImGui.SameLine();
             ImGui.BeginDisabled(!tripo.Texture);
-            ImGui.Checkbox("Texture after UV", ref tripo.TextureAfterUv); Theme.Tip("Geometry first, then Smart UV, then the texture on the new UVs (your pipeline).");
+            ImGui.Checkbox(MoloMax.L.TL("Texture after UV"), ref tripo.TextureAfterUv); Theme.Tip("Geometry first, then Smart UV, then the texture on the new UVs (your pipeline).");
             ImGui.EndDisabled();
-            ImGui.Checkbox("Real size (metres)", ref tripo.AutoSize);
-            if (!TripoModels.IsP(tripo.Model)) { ImGui.SameLine(); ImGui.Checkbox("Smart low poly", ref tripo.SmartLowPoly); }
+            ImGui.Checkbox(MoloMax.L.TL("Real size (metres)"), ref tripo.AutoSize);
+            if (!TripoModels.IsP(tripo.Model)) { ImGui.SameLine(); ImGui.Checkbox(MoloMax.L.TL("Smart low poly"), ref tripo.SmartLowPoly); }
         }
 
         ImGui.Spacing();
-        if (ImGui.Button("Generate", new Vector2(-1, 30))) StartTripo(tripo.Clone(), TripoTitle(tripo, tripo.FaceLimit));
+        if (ImGui.Button(MoloMax.L.TL("Generate"), new Vector2(-1, 30))) StartTripo(tripo.Clone(), TripoTitle(tripo, tripo.FaceLimit));
         ImGui.PushStyleColor(ImGuiCol.Button, HubAccent * new Vector4(0.8f, 0.8f, 0.8f, 1));
         ImGui.PushStyleColor(ImGuiCol.ButtonHovered, HubAccent);
         ImGui.PushStyleColor(ImGuiCol.Text, new Vector4(0.08f, 0.07f, 0.05f, 1));
-        if (ImGui.Button("MOLO PIPELINE  P2 2500 + 5000 > Smart UV > 2K", new Vector2(-1, 34)))
+        if (ImGui.Button(MoloMax.L.TL("MOLO PIPELINE  P2 2500 + 5000 > Smart UV > 2K"), new Vector2(-1, 34)))
         {
             foreach (var faces in new[] { 2500, 5000 })
             {
@@ -160,16 +160,16 @@ public sealed partial class EditorApp
         if (cur?.TripoTaskId != null && Ui.Header($"Selected: {cur.Name}", ImGuiTreeNodeFlags.DefaultOpen))
         {
             float w2 = (ImGui.GetContentRegionAvail().X - 4) / 2;
-            if (ImGui.Button("Smart UV##2", new Vector2(w2, 0))) StartTripoPost(cur, "Smart UV", "/v3/mesh/uv", TripoPipeline.SmartUvBody(cur.TripoTaskId));
+            if (ImGui.Button(MoloMax.L.TL("Smart UV##2"), new Vector2(w2, 0))) StartTripoPost(cur, "Smart UV", "/v3/mesh/uv", TripoPipeline.SmartUvBody(cur.TripoTaskId));
             ImGui.SameLine();
-            if (ImGui.Button("Retexture", new Vector2(-1, 0))) StartTripoPost(cur, "Retexture", "/v3/models/texture", TripoPipeline.TextureBody(cur.TripoTaskId, tripoRetexPrompt, tripo.TextureQuality, tripo.Pbr));
+            if (ImGui.Button(MoloMax.L.TL("Retexture"), new Vector2(-1, 0))) StartTripoPost(cur, "Retexture", "/v3/models/texture", TripoPipeline.TextureBody(cur.TripoTaskId, tripoRetexPrompt, tripo.TextureQuality, tripo.Pbr));
             ImGui.SetNextItemWidth(-1);
-            ImGui.InputTextWithHint("##retex", "Texture prompt (optional, e.g. rusty painted metal)", ref tripoRetexPrompt, 400);
+            ImGui.InputTextWithHint(MoloMax.L.TL("##retex"), "Texture prompt (optional, e.g. rusty painted metal)", ref tripoRetexPrompt, 400);
             ImGui.SetNextItemWidth(110);
-            ImGui.DragInt("##rtf", ref tripoRetopoFaces, 50, 500, 20000, "%d faces");
-            ImGui.SameLine(); ImGui.Checkbox("Quad", ref tripoRetopoQuad);
+            ImGui.DragInt(MoloMax.L.TL("##rtf"), ref tripoRetopoFaces, 50, 500, 20000, "%d faces");
+            ImGui.SameLine(); ImGui.Checkbox(MoloMax.L.TL("Quad"), ref tripoRetopoQuad);
             ImGui.SameLine();
-            if (ImGui.Button("Retopo", new Vector2(-1, 0))) StartTripoPost(cur, "Retopo", "/v3/mesh/decimate", TripoPipeline.RetopoBody(cur.TripoTaskId, tripoRetopoFaces, tripoRetopoQuad, true));
+            if (ImGui.Button(MoloMax.L.TL("Retopo"), new Vector2(-1, 0))) StartTripoPost(cur, "Retopo", "/v3/mesh/decimate", TripoPipeline.RetopoBody(cur.TripoTaskId, tripoRetopoFaces, tripoRetopoQuad, true));
             Theme.Tip("Smart low poly with Smart UV and the texture baked back.");
         }
 
@@ -186,8 +186,8 @@ public sealed partial class EditorApp
                 if (j.Done && j.Error == null) frac = 1;
                 ImGui.ProgressBar(frac, new Vector2(-60, 0), j.Done ? (j.Error == null ? "done" : "failed") : $"{j.Status} {j.Progress}%");
                 ImGui.SameLine();
-                if (!j.Done) { if (ImGui.SmallButton("Cancel##2")) j.Cts.Cancel(); }
-                else if (ImGui.SmallButton("Clear")) tripoJobs.Remove(j);
+                if (!j.Done) { if (ImGui.SmallButton(MoloMax.L.TL("Cancel##2"))) j.Cts.Cancel(); }
+                else if (ImGui.SmallButton(MoloMax.L.TL("Clear"))) tripoJobs.Remove(j);
                 if (j.Error != null) { ImGui.PushTextWrapPos(); Ui.TextColored(new Vector4(1f, 0.45f, 0.4f, 1), j.Error); ImGui.PopTextWrapPos(); }
                 else if (j.Credits > 0) Ui.TextDisabled($"{j.Credits:0.##} credits");
                 ImGui.PopID();
@@ -212,9 +212,9 @@ public sealed partial class EditorApp
         ImGui.AlignTextToFramePadding(); Ui.Text(label); ImGui.SameLine(70);
         string p = path ?? "";
         ImGui.SetNextItemWidth(-70);
-        if (ImGui.InputText("##p" + label, ref p, 260)) path = p;
+        if (ImGui.InputText(MoloMax.L.TL("##p") + label, ref p, 260)) path = p;
         ImGui.SameLine();
-        if (ImGui.Button("Browse##" + label, new Vector2(-1, 0)))
+        if (ImGui.Button(MoloMax.L.TL("Browse##") + label, new Vector2(-1, 0)))
         {
             using var d = new System.Windows.Forms.OpenFileDialog { Filter = filter + "|All files|*.*" };
             if (ShowFileDialog(d) == System.Windows.Forms.DialogResult.OK) path = d.FileName;

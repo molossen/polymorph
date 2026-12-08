@@ -84,17 +84,17 @@ public sealed partial class EditorApp
         ImGui.SetNextWindowPos(new Vector2(gpu.Width / 2f, gpu.Height / 2f), ImGuiCond.Always, new Vector2(0.5f));
         if (ImGui.BeginPopupModal("Recover work?", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings))
         {
-            ImGui.Text("Polymorph did not close properly last time.");
+            ImGui.Text(MoloMax.L.T("Polymorph did not close properly last time."));
             Ui.TextDisabled($"Autosave from {recovery.Time:dd/MM HH:mm}" + (recovery.Original != null ? $" ({Path.GetFileName(recovery.Original)})" : ""));
             ImGui.Spacing();
-            if (ImGui.Button("Restore the autosave", new Vector2(200, 30)))
+            if (ImGui.Button(MoloMax.L.TL("Restore the autosave"), new Vector2(200, 30)))
             {
                 OpenFile(recovery.Autosave);
                 CurrentFile = recovery.Original; Dirty = true;   // saving goes back to the original file
                 recoveryOpen = false; ImGui.CloseCurrentPopup();
             }
             ImGui.SameLine();
-            if (ImGui.Button("Start fresh", new Vector2(120, 30))) { recoveryOpen = false; ImGui.CloseCurrentPopup(); }
+            if (ImGui.Button(MoloMax.L.TL("Start fresh"), new Vector2(120, 30))) { recoveryOpen = false; ImGui.CloseCurrentPopup(); }
             ImGui.EndPopup();
         }
     }
@@ -116,7 +116,7 @@ public sealed partial class EditorApp
 
     void RecentMenu()
     {
-        if (!ImGui.BeginMenu("Open Recent", Settings.RecentFiles.Count > 0)) return;
+        if (!ImGui.BeginMenu(MoloMax.L.TL("Open Recent"), Settings.RecentFiles.Count > 0)) return;
         var files = Settings.RecentFiles.ToList();
         for (int i = 0; i < files.Count; i++)
         {
@@ -131,7 +131,7 @@ public sealed partial class EditorApp
             ImGui.PopID();
         }
         ImGui.Separator();
-        if (ImGui.MenuItem("Open autosave folder")) try { System.Diagnostics.Process.Start("explorer.exe", AutosaveDir); } catch { }
+        if (ImGui.MenuItem(MoloMax.L.TL("Open autosave folder"))) try { System.Diagnostics.Process.Start("explorer.exe", AutosaveDir); } catch { }
         ImGui.EndMenu();
     }
 }

@@ -57,15 +57,15 @@ public sealed partial class EditorApp
         string gta = Settings.GtaFolder ?? "";
         bool ok = GameFiles.LooksLikeGta(gta, out bool gen9);
         ImGui.SetNextItemWidth(-90);
-        if (ImGui.InputTextWithHint("##libgta", @"C:\Program Files\Rockstar Games\Grand Theft Auto V", ref gta, 400)) { Settings.GtaFolder = gta; Settings.Save(); }
+        if (ImGui.InputTextWithHint(MoloMax.L.TL("##libgta"), @"C:\Program Files\Rockstar Games\Grand Theft Auto V", ref gta, 400)) { Settings.GtaFolder = gta; Settings.Save(); }
         ImGui.SameLine();
-        if (ImGui.Button("Browse##libgta", new Vector2(-1, 0)) && PickFolder("GTA V folder (with GTA5.exe)") is { } pf) { Settings.GtaFolder = pf; Settings.Save(); }
+        if (ImGui.Button(MoloMax.L.TL("Browse##libgta"), new Vector2(-1, 0)) && PickFolder("GTA V folder (with GTA5.exe)") is { } pf) { Settings.GtaFolder = pf; Settings.Save(); }
         Ui.TextDisabled(ok ? (gen9 ? "GTA V Enhanced found." : "GTA V found.") : "Pick the folder that contains GTA5.exe.");
         if (LibraryBuilding)
         {
             ImGui.ProgressBar(libBuildProgress, new Vector2(-90, 0), $"{libBuildProgress * 100:0}%");
             ImGui.SameLine();
-            if (ImGui.Button("Stop", new Vector2(-1, 0))) libBuildCancel?.Cancel();
+            if (ImGui.Button(MoloMax.L.TL("Stop"), new Vector2(-1, 0))) libBuildCancel?.Cancel();
             Ui.TextDisabled(libBuildStatus ?? "");
         }
         else

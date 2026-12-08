@@ -32,32 +32,32 @@ public sealed partial class EditorApp
 
             Label("Animation");
             int k = (int)a.Kind;
-            if (ImGui.Combo("##animkind", ref k, new[] { "None", "UV scroll", "Spritesheet" }, 3)) Apply(x => x.Kind = (UvAnimKind)k);
+            if (ImGui.Combo(MoloMax.L.TL("##animkind"), ref k, new[] { "None", "UV scroll", "Spritesheet" }, 3)) Apply(x => x.Kind = (UvAnimKind)k);
 
             if (a.Kind == UvAnimKind.Scroll)
             {
                 Label("Scroll U / loop");
                 float su = a.ScrollU;
-                if (ImGui.DragFloat("##su", ref su, 0.05f, -16, 16, "%.2f")) Apply(x => x.ScrollU = su);
+                if (ImGui.DragFloat(MoloMax.L.TL("##su"), ref su, 0.05f, -16, 16, "%.2f")) Apply(x => x.ScrollU = su);
                 Label("Scroll V / loop");
                 float sv = a.ScrollV;
-                if (ImGui.DragFloat("##sv", ref sv, 0.05f, -16, 16, "%.2f")) Apply(x => x.ScrollV = sv);
+                if (ImGui.DragFloat(MoloMax.L.TL("##sv"), ref sv, 0.05f, -16, 16, "%.2f")) Apply(x => x.ScrollV = sv);
                 Label("Loop length");
                 float d = a.Duration;
-                if (ImGui.DragFloat("##dur", ref d, 0.05f, 0.1f, 120, "%.2f s")) Apply(x => x.Duration = d);
+                if (ImGui.DragFloat(MoloMax.L.TL("##dur"), ref d, 0.05f, 0.1f, 120, "%.2f s")) Apply(x => x.Duration = d);
                 Theme.Tip("Use whole numbers of repeats per loop (1, 2, -1...) so the end matches the start without a jump.");
             }
             else if (a.Kind == UvAnimKind.Spritesheet)
             {
                 Label("Columns");
                 int c = a.Cols;
-                if (ImGui.InputInt("##cols", ref c)) Apply(x => x.Cols = Math.Clamp(c, 1, 64));
+                if (ImGui.InputInt(MoloMax.L.TL("##cols"), ref c)) Apply(x => x.Cols = Math.Clamp(c, 1, 64));
                 Label("Rows");
                 int r = a.Rows;
-                if (ImGui.InputInt("##rows", ref r)) Apply(x => x.Rows = Math.Clamp(r, 1, 64));
+                if (ImGui.InputInt(MoloMax.L.TL("##rows"), ref r)) Apply(x => x.Rows = Math.Clamp(r, 1, 64));
                 Label("Frames per cell");
                 int h = a.HoldFrames;
-                if (ImGui.InputInt("##hold", ref h)) Apply(x => x.HoldFrames = Math.Clamp(h, 1, 300));
+                if (ImGui.InputInt(MoloMax.L.TL("##hold"), ref h)) Apply(x => x.HoldFrames = Math.Clamp(h, 1, 300));
                 Theme.Tip("Cells play left to right, top to bottom. 30 frames per cell = one cell per second.");
             }
 
@@ -68,7 +68,7 @@ public sealed partial class EditorApp
                 Label("Material");
                 var names = new[] { "All materials that can animate" }.Concat(mats.Select(m => $"{m.Name}  ({m.Shader})")).ToArray();
                 int sel = a.MaterialId < 0 ? 0 : Math.Max(0, mats.FindIndex(m => m.Id == a.MaterialId) + 1);
-                if (ImGui.Combo("##animmat", ref sel, names, names.Length)) { int id = sel == 0 ? -1 : mats[sel - 1].Id; Apply(x => x.MaterialId = id); }
+                if (ImGui.Combo(MoloMax.L.TL("##animmat"), ref sel, names, names.Length)) { int id = sel == 0 ? -1 : mats[sel - 1].Id; Apply(x => x.MaterialId = id); }
 
                 var (frames, dur) = AnimXml.Timing(a);
                 Ui.TextDisabled($"{frames} frames at {AnimXml.Fps} fps  =  {dur:0.00} s loop");

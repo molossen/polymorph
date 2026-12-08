@@ -10,7 +10,7 @@ namespace MoloMax.UI;
 /// </summary>
 public static class Ui
 {
-    static string E(string s) => string.IsNullOrEmpty(s) ? "" : s.Replace("%", "%%");
+    static string E(string s) => string.IsNullOrEmpty(s) ? "" : MoloMax.L.T(s).Replace("%", "%%"); // translated, then escaped
 
     // brand fonts (set by the ImGui backend)
     public static ImFontPtr LabelFont, BrandFont, HeaderFont, SubHeaderFont, TileFont, CaptionFont, CaptionSubFont;
@@ -20,14 +20,14 @@ public static class Ui
     public static bool Header(string label, ImGuiTreeNodeFlags flags = 0)
     {
         if (HasLabelFont) ImGui.PushFont(LabelFont);
-        bool r = ImGui.CollapsingHeader(label, flags);
+        bool r = ImGui.CollapsingHeader(MoloMax.L.TL(label), flags);
         if (HasLabelFont) ImGui.PopFont();
         return r;
     }
     public static bool Header(string label, ref bool visible, ImGuiTreeNodeFlags flags = 0)
     {
         if (HasLabelFont) ImGui.PushFont(LabelFont);
-        bool r = ImGui.CollapsingHeader(label, ref visible, flags);
+        bool r = ImGui.CollapsingHeader(MoloMax.L.TL(label), ref visible, flags);
         if (HasLabelFont) ImGui.PopFont();
         return r;
     }
@@ -53,7 +53,7 @@ public static class Ui
     public static void Label(string s, System.Numerics.Vector4? colour = null)
     {
         if (HasLabelFont) ImGui.PushFont(LabelFont);
-        if (colour is { } c) ImGui.TextColored(c, E(s)); else ImGui.TextUnformatted(s ?? "");
+        if (colour is { } c) ImGui.TextColored(c, E(s)); else ImGui.TextUnformatted(MoloMax.L.T(s) ?? "");
         if (HasLabelFont) ImGui.PopFont();
     }
 

@@ -70,21 +70,21 @@ public sealed partial class EditorApp
     void MakePlanarUi()
     {
         bool pu = Settings.PreserveUVs;
-        if (ImGui.Checkbox("Preserve UVs", ref pu)) { Settings.PreserveUVs = pu; Settings.Save(); }
+        if (ImGui.Checkbox(MoloMax.L.TL("Preserve UVs"), ref pu)) { Settings.PreserveUVs = pu; Settings.Save(); }
         Theme.Tip("Moving vertices, edges or polygons keeps the texture in place on the surface (the UVs follow).");
         float avail = ImGui.GetContentRegionAvail().X;
         float bw = (avail - 12) / 4;
-        if (ImGui.Button("Make Planar", new Vector2(bw, 0))) MakePlanar(-1);
+        if (ImGui.Button(MoloMax.L.TL("Make Planar"), new Vector2(bw, 0))) MakePlanar(-1);
         Theme.Tip("Flatten the selection onto its best-fit plane.");
-        ImGui.SameLine(0, 4); if (ImGui.Button("X##mp", new Vector2(bw, 0))) MakePlanar(0);
+        ImGui.SameLine(0, 4); if (ImGui.Button(MoloMax.L.TL("X##mp"), new Vector2(bw, 0))) MakePlanar(0);
         Theme.Tip("Put every selected vertex at the same X.");
-        ImGui.SameLine(0, 4); if (ImGui.Button("Y##mp", new Vector2(bw, 0))) MakePlanar(1);
+        ImGui.SameLine(0, 4); if (ImGui.Button(MoloMax.L.TL("Y##mp"), new Vector2(bw, 0))) MakePlanar(1);
         Theme.Tip("Put every selected vertex at the same Y.");
-        ImGui.SameLine(0, 4); if (ImGui.Button("Z##mp", new Vector2(bw, 0))) MakePlanar(2);
+        ImGui.SameLine(0, 4); if (ImGui.Button(MoloMax.L.TL("Z##mp"), new Vector2(bw, 0))) MakePlanar(2);
         Theme.Tip("Put every selected vertex at the same height (Z): level them.");
         ImGui.SetNextItemWidth((avail - 4) / 2);
-        ImGui.Combo("##mpto", ref planarTo, "to the average\0to the lowest\0to the highest\0");
-        ImGui.SameLine(0, 4); ImGui.Checkbox("Local axes##mp", ref planarLocal);
+        ImGui.Combo(MoloMax.L.TL("##mpto"), ref planarTo, "to the average\0to the lowest\0to the highest\0");
+        ImGui.SameLine(0, 4); ImGui.Checkbox(MoloMax.L.TL("Local axes##mp"), ref planarLocal);
         Theme.Tip("X / Y / Z use the world axes, or the object's own axes when ticked.");
     }
 }

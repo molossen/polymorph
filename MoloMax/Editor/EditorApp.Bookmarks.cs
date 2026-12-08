@@ -43,19 +43,19 @@ public sealed partial class EditorApp
     /// <summary>File menu: the bookmarked folders.</summary>
     void BookmarksMenu()
     {
-        if (!ImGui.BeginMenu("Bookmarks")) return;
-        if (ImGui.MenuItem("Bookmark a folder..."))
+        if (!ImGui.BeginMenu(MoloMax.L.TL("Bookmarks"))) return;
+        if (ImGui.MenuItem(MoloMax.L.TL("Bookmark a folder...")))
         {
             using var d = new FolderBrowserDialog { Description = "Folder to pin in the open / save windows", UseDescriptionForTitle = true };
             if (d.ShowDialog(form) == DialogResult.OK) AddBookmark(d.SelectedPath);
             Input.ReleaseAllKeys();
         }
-        if (CurrentFile != null && ImGui.MenuItem("Bookmark this scene's folder")) AddBookmark(Path.GetDirectoryName(CurrentFile));
+        if (CurrentFile != null && ImGui.MenuItem(MoloMax.L.TL("Bookmark this scene's folder"))) AddBookmark(Path.GetDirectoryName(CurrentFile));
         if (Settings.Bookmarks.Count > 0) ImGui.Separator();
         foreach (var b in Settings.Bookmarks.ToList())
         {
             if (!ImGui.BeginMenu((Directory.Exists(b) ? "" : "(missing) ") + b + "##bm" + b)) continue;
-            if (ImGui.MenuItem("Open a scene from here..."))
+            if (ImGui.MenuItem(MoloMax.L.TL("Open a scene from here...")))
             {
                 if (ConfirmDiscard())
                 {
@@ -63,15 +63,15 @@ public sealed partial class EditorApp
                     if (ShowFileDialog(d) == DialogResult.OK) OpenFile(d.FileName);
                 }
             }
-            if (ImGui.MenuItem("Import from here..."))
+            if (ImGui.MenuItem(MoloMax.L.TL("Import from here...")))
             {
                 Settings.LastFolder = b; ImportDialog();
             }
-            if (ImGui.MenuItem("Show in Explorer")) { try { System.Diagnostics.Process.Start("explorer.exe", "\"" + b + "\""); } catch { } }
-            if (ImGui.MenuItem("Remove bookmark")) { Settings.Bookmarks.Remove(b); Settings.Save(); }
+            if (ImGui.MenuItem(MoloMax.L.TL("Show in Explorer"))) { try { System.Diagnostics.Process.Start("explorer.exe", "\"" + b + "\""); } catch { } }
+            if (ImGui.MenuItem(MoloMax.L.TL("Remove bookmark"))) { Settings.Bookmarks.Remove(b); Settings.Save(); }
             ImGui.EndMenu();
         }
-        if (Settings.Bookmarks.Count == 0) ImGui.TextDisabled("No bookmark yet.");
+        if (Settings.Bookmarks.Count == 0) ImGui.TextDisabled(MoloMax.L.T("No bookmark yet."));
         ImGui.EndMenu();
     }
 }

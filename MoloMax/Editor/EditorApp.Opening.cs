@@ -295,9 +295,9 @@ public sealed partial class EditorApp
         Ui.Heading("Wall Opening");
         float w = opRect.Width, h = opRect.Height, sill = opRect.Bottom - opWallBottom;
         bool ch = false;
-        ImGui.SetNextItemWidth(160); ch |= ImGui.DragFloat("Width", ref w, 0.01f, 0.05f, 50f, "%.2f m");
-        ImGui.SetNextItemWidth(160); ch |= ImGui.DragFloat("Height", ref h, 0.01f, 0.05f, 50f, "%.2f m");
-        ImGui.SetNextItemWidth(160); ch |= ImGui.DragFloat("Sill", ref sill, 0.01f, -50f, 50f, "%.2f m");
+        ImGui.SetNextItemWidth(160); ch |= ImGui.DragFloat(MoloMax.L.TL("Width"), ref w, 0.01f, 0.05f, 50f, "%.2f m");
+        ImGui.SetNextItemWidth(160); ch |= ImGui.DragFloat(MoloMax.L.TL("Height"), ref h, 0.01f, 0.05f, 50f, "%.2f m");
+        ImGui.SetNextItemWidth(160); ch |= ImGui.DragFloat(MoloMax.L.TL("Sill"), ref sill, 0.01f, -50f, 50f, "%.2f m");
         TutRect("op_width");
         if (ch)
         {
@@ -307,8 +307,8 @@ public sealed partial class EditorApp
             if (opEditIndex >= 0) opObj.Touch();
             OpeningHeader();
         }
-        if (ImGui.Button("Door (D)", new Vector2(78, 0))) OpeningPreset(true); ImGui.SameLine();
-        if (ImGui.Button("Window (W)", new Vector2(78, 0))) OpeningPreset(false);
+        if (ImGui.Button(MoloMax.L.TL("Door (D)"), new Vector2(78, 0))) OpeningPreset(true); ImGui.SameLine();
+        if (ImGui.Button(MoloMax.L.TL("Window (W)"), new Vector2(78, 0))) OpeningPreset(false);
         // shape: rectangle, arch, round
         (string Label, OpeningShape S, string Key)[] shapes = { ("Rect", OpeningShape.Rectangle, "R"), ("Arch", OpeningShape.Arch, "A"), ("Gothic", OpeningShape.Gothic, "G"), ("Flat arch", OpeningShape.Segmental, "S"), ("Round", OpeningShape.Circle, "C") };
         for (int i = 0; i < shapes.Length; i++)
@@ -325,7 +325,7 @@ public sealed partial class EditorApp
         {
             int seg = opRect.Segments;
             ImGui.SetNextItemWidth(160);
-            if (ImGui.SliderInt("Segments", ref seg, OpeningRect.MinSegments, OpeningRect.MaxSegments)) OpeningSegments(seg);
+            if (ImGui.SliderInt(MoloMax.L.TL("Segments"), ref seg, OpeningRect.MinSegments, OpeningRect.MaxSegments)) OpeningSegments(seg);
             Theme.Tip("Points on the curve: more = rounder, fewer = lighter for the game (+ / - keys).");
             TutRect("op_segments");
         }
@@ -338,7 +338,7 @@ public sealed partial class EditorApp
 
     void WallOpeningFields(SceneObject o, WallOpeningModifier mod)
     {
-        if (ImGui.Button("+ Trace a new opening on the wall", new Vector2(-1, 26))) { activeModifier[o.Id] = o.Modifiers.IndexOf(mod); StartOpeningTool(); }
+        if (ImGui.Button(MoloMax.L.TL("+ Trace a new opening on the wall"), new Vector2(-1, 26))) { activeModifier[o.Id] = o.Modifiers.IndexOf(mod); StartOpeningTool(); }
         Theme.Tip("Drag a rectangle on the wall, pull its sides, pick Rect / Arch / Round, Enter cuts. Also: right-click the wall > Cut opening.");
         if (mod.Openings.Count == 0) { Ui.TextDisabled("No opening yet."); return; }
         int remove = -1;
@@ -349,10 +349,10 @@ public sealed partial class EditorApp
             ImGui.AlignTextToFramePadding();
             Ui.Text($"{i + 1}.  {op.Shape switch { OpeningShape.Arch => "Arch ", OpeningShape.Gothic => "Gothic ", OpeningShape.Circle => "Round ", _ => "" }}{op.Width:0.00} x {op.Height:0.00} m{(op.Shape != OpeningShape.Rectangle ? $", {op.Segments} seg." : "")}");
             ImGui.SameLine(ImGui.GetContentRegionAvail().X - 96);
-            if (ImGui.Button("Edit", new Vector2(50, 0))) EditOpening(o, mod, i);
+            if (ImGui.Button(MoloMax.L.TL("Edit"), new Vector2(50, 0))) EditOpening(o, mod, i);
             Theme.Tip("Shows the rectangle on the wall: pull its sides, Enter when done.");
             ImGui.SameLine(0, 4);
-            if (ImGui.Button("x", new Vector2(24, 0))) remove = i;
+            if (ImGui.Button(MoloMax.L.TL("x"), new Vector2(24, 0))) remove = i;
             Theme.Tip("Remove this opening (the wall closes again).");
             ImGui.PopID();
         }

@@ -136,41 +136,41 @@ public sealed partial class EditorApp
         var look = o.Splat ??= new SplatLook();
         ImGui.Spacing();
         float size = look.Size * 100, op = look.Opacity * 100, br = look.Brightness * 100, haze = look.MinOpacity * 100;
-        ImGui.SetNextItemWidth(-110); if (ImGui.SliderFloat("Blob size", ref size, 20, 300, "%.0f %%")) look.Size = size / 100;
+        ImGui.SetNextItemWidth(-110); if (ImGui.SliderFloat(MoloMax.L.TL("Blob size"), ref size, 20, 300, "%.0f %%")) look.Size = size / 100;
         Theme.Tip("Smaller = sharper but with holes. Bigger = smoother. 100 % = as captured.");
-        ImGui.SetNextItemWidth(-110); if (ImGui.SliderFloat("Opacity", ref op, 5, 100, "%.0f %%")) look.Opacity = op / 100;
+        ImGui.SetNextItemWidth(-110); if (ImGui.SliderFloat(MoloMax.L.TL("Opacity"), ref op, 5, 100, "%.0f %%")) look.Opacity = op / 100;
         Theme.Tip("Lower it to see your model through the scan.");
-        ImGui.SetNextItemWidth(-110); if (ImGui.SliderFloat("Brightness", ref br, 25, 300, "%.0f %%")) look.Brightness = br / 100;
-        ImGui.SetNextItemWidth(-110); if (ImGui.SliderFloat("Clean haze", ref haze, 0, 60, "%.0f %%")) look.MinOpacity = haze / 100;
+        ImGui.SetNextItemWidth(-110); if (ImGui.SliderFloat(MoloMax.L.TL("Brightness"), ref br, 25, 300, "%.0f %%")) look.Brightness = br / 100;
+        ImGui.SetNextItemWidth(-110); if (ImGui.SliderFloat(MoloMax.L.TL("Clean haze"), ref haze, 0, 60, "%.0f %%")) look.MinOpacity = haze / 100;
         Theme.Tip("Hides the faint blobs floating around a scan (fog, sky, stray points).");
         TutRect("splat_haze");
         ImGui.Spacing();
         float w2 = (ImGui.GetContentRegionAvail().X - 4) / 2;
-        if (ImGui.Button("Turn upright", new Vector2(w2, 0))) Do("Turn scan", () => o.Rotation = Quaternion.Normalize(Quaternion.CreateFromAxisAngle(Vector3.UnitX, MathF.PI / 2) * o.Rotation));
+        if (ImGui.Button(MoloMax.L.TL("Turn upright"), new Vector2(w2, 0))) Do("Turn scan", () => o.Rotation = Quaternion.Normalize(Quaternion.CreateFromAxisAngle(Vector3.UnitX, MathF.PI / 2) * o.Rotation));
         Theme.Tip("Turns the scan 90° (forward). Click again until the floor is down.");
         ImGui.SameLine();
-        if (ImGui.Button("Upside down", new Vector2(w2, 0))) Do("Flip scan", () => o.Rotation = Quaternion.Normalize(Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI) * o.Rotation));
-        if (ImGui.Button("Put on the ground", new Vector2(w2, 0)))
+        if (ImGui.Button(MoloMax.L.TL("Upside down"), new Vector2(w2, 0))) Do("Flip scan", () => o.Rotation = Quaternion.Normalize(Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI) * o.Rotation));
+        if (ImGui.Button(MoloMax.L.TL("Put on the ground"), new Vector2(w2, 0)))
             Do("Scan on the ground", () => { var (mn, _) = o.WorldBounds(); o.Position -= new Vector3(0, 0, mn.Z); });
         ImGui.SameLine();
-        if (ImGui.Button("Reset look", new Vector2(w2, 0))) { var keep = look; o.Splat = new SplatLook { CropMin = keep.CropMin, CropMax = keep.CropMax, Crop = keep.Crop }; }
+        if (ImGui.Button(MoloMax.L.TL("Reset look"), new Vector2(w2, 0))) { var keep = look; o.Splat = new SplatLook { CropMin = keep.CropMin, CropMax = keep.CropMax, Crop = keep.Crop }; }
         ImGui.Spacing();
-        bool crop = look.Crop; if (ImGui.Checkbox("Keep only a box of the scan", ref crop)) look.Crop = crop;
+        bool crop = look.Crop; if (ImGui.Checkbox(MoloMax.L.TL("Keep only a box of the scan"), ref crop)) look.Crop = crop;
         Theme.Tip("Cuts away everything outside the box (the street around a room, the sky...). The box is in the scan's own axes; the orange brackets show the scan.");
         if (look.Crop && c != null)
         {
             var span = c.Max - c.Min;
             var lo = look.CropMin; var hi = look.CropMax;
-            ImGui.SetNextItemWidth(-110); ImGui.DragFloat3("From", ref lo, MathF.Max(span.Length(), 1) * 0.002f);
-            ImGui.SetNextItemWidth(-110); ImGui.DragFloat3("To", ref hi, MathF.Max(span.Length(), 1) * 0.002f);
+            ImGui.SetNextItemWidth(-110); ImGui.DragFloat3(MoloMax.L.TL("From"), ref lo, MathF.Max(span.Length(), 1) * 0.002f);
+            ImGui.SetNextItemWidth(-110); ImGui.DragFloat3(MoloMax.L.TL("To"), ref hi, MathF.Max(span.Length(), 1) * 0.002f);
             look.CropMin = Vector3.Min(lo, hi); look.CropMax = Vector3.Max(lo, hi);
-            if (ImGui.Button("Whole scan", new Vector2(w2, 0))) { look.CropMin = c.Min; look.CropMax = c.Max; }
+            if (ImGui.Button(MoloMax.L.TL("Whole scan"), new Vector2(w2, 0))) { look.CropMin = c.Min; look.CropMax = c.Max; }
         }
         if (c != null) SplatBlockoutPanel(o, w2);
         ImGui.Spacing();
-        if (ImGui.Button("Reload the file", new Vector2(w2, 0))) { splatErrors.Remove(o.SplatFile); o.SplatCloud = null; }
+        if (ImGui.Button(MoloMax.L.TL("Reload the file"), new Vector2(w2, 0))) { splatErrors.Remove(o.SplatFile); o.SplatCloud = null; }
         ImGui.SameLine();
-        if (ImGui.Button("Show the file", new Vector2(w2, 0))) OpenUrl(Path.GetDirectoryName(o.SplatFile));
+        if (ImGui.Button(MoloMax.L.TL("Show the file"), new Vector2(w2, 0))) OpenUrl(Path.GetDirectoryName(o.SplatFile));
         Ui.TextDisabled("A scan is a reference to model over.\nIt is never exported to GTA.");
     }
 }

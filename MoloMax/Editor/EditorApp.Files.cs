@@ -361,7 +361,7 @@ public sealed partial class EditorApp
         if (ImGui.Begin(importReportTitle + "###importreport", ref importReportOpen, ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.AlwaysAutoResize))
         {
             foreach (var line in importReport) MoloMax.UI.Ui.TextWrapped("• " + line);
-            if (ImGui.Button("OK", new System.Numerics.Vector2(100, 0))) importReportOpen = false;
+            if (ImGui.Button(MoloMax.L.TL("OK"), new System.Numerics.Vector2(100, 0))) importReportOpen = false;
         }
         ImGui.End();
     }

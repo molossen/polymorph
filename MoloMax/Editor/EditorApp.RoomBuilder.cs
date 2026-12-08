@@ -51,15 +51,15 @@ public sealed partial class EditorApp
         if (planTool == 4) PlanSizesPanel(plan);
         if (planTool == 5) PlanPhotoPanel(plan);
         ImGui.Separator();
-        ImGui.SetNextItemWidth(-90); ImGui.DragFloat("Room height", ref planRoomH, 0.05f, 2, 20, "%.2f m");
-        ImGui.SetNextItemWidth(-90); ImGui.DragFloat("Door width", ref planDoorW, 0.05f, 0.5f, 6, "%.2f m");
-        ImGui.SetNextItemWidth(-90); ImGui.DragFloat("Door height", ref planDoorH, 0.05f, 1.5f, 6, "%.2f m");
-        ImGui.SetNextItemWidth(-90); ImGui.Combo("Door head", ref planDoorShape, PlanShapeNames, PlanShapeNames.Length);
+        ImGui.SetNextItemWidth(-90); ImGui.DragFloat(MoloMax.L.TL("Room height"), ref planRoomH, 0.05f, 2, 20, "%.2f m");
+        ImGui.SetNextItemWidth(-90); ImGui.DragFloat(MoloMax.L.TL("Door width"), ref planDoorW, 0.05f, 0.5f, 6, "%.2f m");
+        ImGui.SetNextItemWidth(-90); ImGui.DragFloat(MoloMax.L.TL("Door height"), ref planDoorH, 0.05f, 1.5f, 6, "%.2f m");
+        ImGui.SetNextItemWidth(-90); ImGui.Combo(MoloMax.L.TL("Door head"), ref planDoorShape, PlanShapeNames, PlanShapeNames.Length);
         Theme.Tip("Shape of the next doorways: straight (a door fits), round arch, flat arch or pointed arch.");
-        ImGui.SetNextItemWidth(-90); ImGui.DragFloat("Window width", ref planWinW, 0.05f, 0.3f, 6, "%.2f m");
-        ImGui.SetNextItemWidth(-90); ImGui.DragFloat("Window height", ref planWinH, 0.05f, 0.3f, 4, "%.2f m");
-        ImGui.SetNextItemWidth(-90); ImGui.DragFloat("Window sill", ref planWinSill, 0.05f, 0.1f, 3, "%.2f m");
-        float gap = plan.Gap; ImGui.SetNextItemWidth(-90); if (ImGui.DragFloat("Room gap", ref gap, 0.005f, 0.02f, 0.5f, "%.3f m")) plan.Gap = gap;
+        ImGui.SetNextItemWidth(-90); ImGui.DragFloat(MoloMax.L.TL("Window width"), ref planWinW, 0.05f, 0.3f, 6, "%.2f m");
+        ImGui.SetNextItemWidth(-90); ImGui.DragFloat(MoloMax.L.TL("Window height"), ref planWinH, 0.05f, 0.3f, 4, "%.2f m");
+        ImGui.SetNextItemWidth(-90); ImGui.DragFloat(MoloMax.L.TL("Window sill"), ref planWinSill, 0.05f, 0.1f, 3, "%.2f m");
+        float gap = plan.Gap; ImGui.SetNextItemWidth(-90); if (ImGui.DragFloat(MoloMax.L.TL("Room gap"), ref gap, 0.005f, 0.02f, 0.5f, "%.3f m")) plan.Gap = gap;
         Theme.Tip("Molo rule: a small gap between two rooms, joined by a floor at the doors.");
         ImGui.Separator();
         Ui.Text($"Rooms ({plan.Rooms.Count})");
@@ -73,22 +73,22 @@ public sealed partial class EditorApp
         if (planSelRoom >= 0 && planSelRoom < plan.Rooms.Count)
         {
             var r = plan.Rooms[planSelRoom];
-            string n = r.Name; ImGui.SetNextItemWidth(-1); if (ImGui.InputText("##rn", ref n, 40)) r.Name = n;
-            float h = r.Height; ImGui.SetNextItemWidth(-90); if (ImGui.DragFloat("Height", ref h, 0.05f, 2, 20, "%.2f m")) r.Height = h;
-            float fz = r.FloorZ; ImGui.SetNextItemWidth(-90); if (ImGui.DragFloat("Floor Z", ref fz, 0.05f, -50, 50, "%.2f m")) r.FloorZ = fz;
-            if (ImGui.Button("Delete room", new Vector2(-1, 0))) { plan.Rooms.RemoveAt(planSelRoom); planSelRoom = -1; }
+            string n = r.Name; ImGui.SetNextItemWidth(-1); if (ImGui.InputText(MoloMax.L.TL("##rn"), ref n, 40)) r.Name = n;
+            float h = r.Height; ImGui.SetNextItemWidth(-90); if (ImGui.DragFloat(MoloMax.L.TL("Height"), ref h, 0.05f, 2, 20, "%.2f m")) r.Height = h;
+            float fz = r.FloorZ; ImGui.SetNextItemWidth(-90); if (ImGui.DragFloat(MoloMax.L.TL("Floor Z"), ref fz, 0.05f, -50, 50, "%.2f m")) r.FloorZ = fz;
+            if (ImGui.Button(MoloMax.L.TL("Delete room"), new Vector2(-1, 0))) { plan.Rooms.RemoveAt(planSelRoom); planSelRoom = -1; }
         }
         ImGui.Separator();
         RoomMaterialOptions();
         ImGui.Separator();
         RoomFinishOptions();
         ImGui.Separator();
-        ImGui.Checkbox("Live in the viewport", ref PlanLive);
+        ImGui.Checkbox(MoloMax.L.TL("Live in the viewport"), ref PlanLive);
         Theme.Tip("Every change (rooms, doors, heights, materials, skirting, dirt...) rebuilds the rooms in 3D at once. One undo per drag.");
-        if (PlanLive) { if (ImGui.Button("Rebuild now", new Vector2(-1, 0))) BuildPlan(); }
-        else if (ImGui.Button("BUILD IN THE SCENE", new Vector2(-1, 34))) BuildPlan();
+        if (PlanLive) { if (ImGui.Button(MoloMax.L.TL("Rebuild now"), new Vector2(-1, 0))) BuildPlan(); }
+        else if (ImGui.Button(MoloMax.L.TL("BUILD IN THE SCENE"), new Vector2(-1, 34))) BuildPlan();
         Theme.Tip("Makes the room boxes, cuts the openings, adds the passages. Building again replaces the previous result.");
-        if (ImGui.Button("Clear plan", new Vector2(-1, 0))) { plan.Rooms.Clear(); plan.Openings.Clear(); plan.Props.Clear(); planSelRoom = -1; planSelProp = -1; }
+        if (ImGui.Button(MoloMax.L.TL("Clear plan"), new Vector2(-1, 0))) { plan.Rooms.Clear(); plan.Openings.Clear(); plan.Props.Clear(); planSelRoom = -1; planSelProp = -1; }
         ImGui.EndChild();
         ImGui.SameLine();
 
@@ -444,10 +444,10 @@ public sealed partial class EditorApp
         if (planSelProp >= 0 && planSelProp < plan.Props.Count)
         {
             var pp = plan.Props[planSelProp];
-            float r = pp.Rotation; ImGui.SetNextItemWidth(-90); if (ImGui.DragFloat("Rotation", ref r, 1, -360, 360, "%.0f°")) pp.Rotation = r;
-            float z = pp.FloorZ; ImGui.SetNextItemWidth(-90); if (ImGui.DragFloat("Floor Z##pz", ref z, 0.05f, -50, 50, "%.2f m")) pp.FloorZ = z;
+            float r = pp.Rotation; ImGui.SetNextItemWidth(-90); if (ImGui.DragFloat(MoloMax.L.TL("Rotation"), ref r, 1, -360, 360, "%.0f°")) pp.Rotation = r;
+            float z = pp.FloorZ; ImGui.SetNextItemWidth(-90); if (ImGui.DragFloat(MoloMax.L.TL("Floor Z##pz"), ref z, 0.05f, -50, 50, "%.2f m")) pp.FloorZ = z;
         }
-        if (plan.Props.Count > 0 && ImGui.Button("Remove all references", new Vector2(-1, 0))) { plan.Props.Clear(); planSelProp = -1; }
+        if (plan.Props.Count > 0 && ImGui.Button(MoloMax.L.TL("Remove all references"), new Vector2(-1, 0))) { plan.Props.Clear(); planSelProp = -1; }
         ImGui.Separator();
     }
 
@@ -527,18 +527,18 @@ public sealed partial class EditorApp
             try { using var bmp = new System.Drawing.Bitmap(plan.Photo); planPhotoSize = new Vector2(bmp.Width, bmp.Height); } catch { planPhotoSize = new Vector2(1, 1); }
         }
         Ui.TextDisabled(Path.GetFileName(plan.Photo) + $"  ({planPhotoSize.X:0} x {planPhotoSize.Y:0} px)");
-        float w = plan.PhotoWidth; ImGui.SetNextItemWidth(-90); if (ImGui.DragFloat("Real width", ref w, 0.05f, 1, 500, "%.2f m")) plan.PhotoWidth = w;
+        float w = plan.PhotoWidth; ImGui.SetNextItemWidth(-90); if (ImGui.DragFloat(MoloMax.L.TL("Real width"), ref w, 0.05f, 1, 500, "%.2f m")) plan.PhotoWidth = w;
         Theme.Tip("The real width of the whole picture: sets the scale. Read a known wall length on the plan and adjust until it matches the grid.");
         float x = plan.PhotoX, y = plan.PhotoY;
-        ImGui.SetNextItemWidth(-90); if (ImGui.DragFloat("Offset X", ref x, 0.05f)) plan.PhotoX = x;
-        ImGui.SetNextItemWidth(-90); if (ImGui.DragFloat("Offset Y", ref y, 0.05f)) plan.PhotoY = y;
-        float op = plan.PhotoOpacity; ImGui.SetNextItemWidth(-90); if (ImGui.SliderFloat("Opacity", ref op, 0, 1)) plan.PhotoOpacity = op;
-        ImGui.SetNextItemWidth(-90); ImGui.SliderFloat("Threshold", ref planPhotoThreshold, 0, 0.9f, planPhotoThreshold <= 0 ? "auto" : "%.2f");
+        ImGui.SetNextItemWidth(-90); if (ImGui.DragFloat(MoloMax.L.TL("Offset X"), ref x, 0.05f)) plan.PhotoX = x;
+        ImGui.SetNextItemWidth(-90); if (ImGui.DragFloat(MoloMax.L.TL("Offset Y"), ref y, 0.05f)) plan.PhotoY = y;
+        float op = plan.PhotoOpacity; ImGui.SetNextItemWidth(-90); if (ImGui.SliderFloat(MoloMax.L.TL("Opacity"), ref op, 0, 1)) plan.PhotoOpacity = op;
+        ImGui.SetNextItemWidth(-90); ImGui.SliderFloat(MoloMax.L.TL("Threshold"), ref planPhotoThreshold, 0, 0.9f, planPhotoThreshold <= 0 ? "auto" : "%.2f");
         Theme.Tip("What counts as a wall (darker than this). Auto works on clean plans.");
-        if (ImGui.Button("READ ROOMS FROM THE PICTURE", new Vector2(-1, 28))) ReadPlanPhoto(plan);
+        if (ImGui.Button(MoloMax.L.TL("READ ROOMS FROM THE PICTURE"), new Vector2(-1, 28))) ReadPlanPhoto(plan);
         Theme.Tip("Finds the closed rooms and the doors between them. Replaces the rooms and doors of the plan.");
         if (planPhotoNote != null) Ui.TextWrapped(planPhotoNote);
-        if (ImGui.Button("Remove picture", new Vector2(-1, 0))) { plan.Photo = null; planPhotoNote = null; }
+        if (ImGui.Button(MoloMax.L.TL("Remove picture"), new Vector2(-1, 0))) { plan.Photo = null; planPhotoNote = null; }
         ImGui.Separator();
     }
 

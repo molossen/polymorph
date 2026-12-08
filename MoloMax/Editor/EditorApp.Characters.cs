@@ -34,7 +34,7 @@ public sealed partial class EditorApp
         if (mapEngine is not { HasMap: true })
         {
             Ui.TextWrapped("The characters come from the game: open MAP mode once so the game is read, then come back here.");
-            if (!MapMode && ImGui.Button("Go to MAP mode", new Vector2(220, 28))) SetMapMode(true);
+            if (!MapMode && ImGui.Button(MoloMax.L.TL("Go to MAP mode"), new Vector2(220, 28))) SetMapMode(true);
             else if (MapMode) Ui.TextDisabled(MapEngineStatus);
             ImGui.End(); return;
         }
@@ -43,8 +43,8 @@ public sealed partial class EditorApp
         float listW = 300;
         // ---- left: the peds
         ImGui.BeginChild("##peds", new Vector2(listW, 0), ImGuiChildFlags.Borders);
-        ImGui.SetNextItemWidth(-1); ImGui.InputTextWithHint("##pedsearch", "Search a ped (e.g. cop, a_m_y, a_c_)...", ref charSearch, 64);
-        ImGui.RadioButton("All", ref charFilter, 0); ImGui.SameLine(); ImGui.RadioButton("Humans", ref charFilter, 1); ImGui.SameLine(); ImGui.RadioButton("Animals", ref charFilter, 2);
+        ImGui.SetNextItemWidth(-1); ImGui.InputTextWithHint(MoloMax.L.TL("##pedsearch"), "Search a ped (e.g. cop, a_m_y, a_c_)...", ref charSearch, 64);
+        ImGui.RadioButton(MoloMax.L.TL("All"), ref charFilter, 0); ImGui.SameLine(); ImGui.RadioButton(MoloMax.L.TL("Humans"), ref charFilter, 1); ImGui.SameLine(); ImGui.RadioButton(MoloMax.L.TL("Animals"), ref charFilter, 2);
         var names = v.PedNames();
         if (names == null) Ui.TextDisabled("listing the game's peds...");
         else
@@ -95,14 +95,14 @@ public sealed partial class EditorApp
         // under the view: outfits and view options
         if (v.Shown != null)
         {
-            if (ImGui.Button("Other outfit")) v.Show(v.Shown, v.Outfit + 1);
+            if (ImGui.Button(MoloMax.L.TL("Other outfit"))) v.Show(v.Shown, v.Outfit + 1);
             Theme.Tip("Another mix of the ped's clothes and heads (peds with several).");
-            ImGui.SameLine(); if (ImGui.Button("First outfit")) v.Show(v.Shown, 0);
-            ImGui.SameLine(); if (ImGui.Button("Front view")) v.ResetView();
-            ImGui.SameLine(); bool rot = v.AutoRotate; if (ImGui.Checkbox("Turn", ref rot)) v.AutoRotate = rot;
+            ImGui.SameLine(); if (ImGui.Button(MoloMax.L.TL("First outfit"))) v.Show(v.Shown, 0);
+            ImGui.SameLine(); if (ImGui.Button(MoloMax.L.TL("Front view"))) v.ResetView();
+            ImGui.SameLine(); bool rot = v.AutoRotate; if (ImGui.Checkbox(MoloMax.L.TL("Turn"), ref rot)) v.AutoRotate = rot;
             ImGui.SameLine(); int bg = v.Background; ImGui.SetNextItemWidth(130);
-            if (ImGui.Combo("Background", ref bg, new[] { "Dark", "Grey", "Light", "Black", "Green (keying)" }, 5)) v.Background = bg;
-            ImGui.SameLine(); if (ImGui.Button("Copy name")) ImGui.SetClipboardText(v.Shown);
+            if (ImGui.Combo(MoloMax.L.TL("Background"), ref bg, new[] { "Dark", "Grey", "Light", "Black", "Green (keying)" }, 5)) v.Background = bg;
+            ImGui.SameLine(); if (ImGui.Button(MoloMax.L.TL("Copy name"))) ImGui.SetClipboardText(v.Shown);
         }
         ImGui.EndGroup();
         ImGui.SameLine();
@@ -111,11 +111,11 @@ public sealed partial class EditorApp
         Ui.Label("Animation", Theme.TextDim);
         if (v.PlayingClip != null)
         {
-            if (ImGui.Button("Base pose (stop)", new Vector2(-1, 0))) { v.Stop(); CharacterClip = null; }
-            if (ImGui.Button("Copy for a script", new Vector2(-1, 0))) ImGui.SetClipboardText($"TaskPlayAnim(ped, \"{v.PlayingFile}\", \"{v.PlayingClip}\", 8.0, -8.0, -1, 1, 0, false, false, false)");
+            if (ImGui.Button(MoloMax.L.TL("Base pose (stop)"), new Vector2(-1, 0))) { v.Stop(); CharacterClip = null; }
+            if (ImGui.Button(MoloMax.L.TL("Copy for a script"), new Vector2(-1, 0))) ImGui.SetClipboardText($"TaskPlayAnim(ped, \"{v.PlayingFile}\", \"{v.PlayingClip}\", 8.0, -8.0, -1, 1, 0, false, false, false)");
             Theme.Tip("Copies the FiveM / GTA native call that plays this animation on a ped (dictionary + clip names).");
         }
-        ImGui.SetNextItemWidth(-1); ImGui.InputTextWithHint("##animsearch", "Search a dictionary (e.g. amb@world_human_smoking)...", ref animSearch, 96);
+        ImGui.SetNextItemWidth(-1); ImGui.InputTextWithHint(MoloMax.L.TL("##animsearch"), "Search a dictionary (e.g. amb@world_human_smoking)...", ref animSearch, 96);
         var files = v.AnimationFiles();
         if (files == null) Ui.TextDisabled("listing the game's animations...");
         else

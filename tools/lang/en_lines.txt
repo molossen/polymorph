@@ -1,0 +1,1315 @@
+(families set by hand)
+(game files not open yet)
+(not set in this scene)
+(start Molo Paint on the object first)
++ 80 alphas in the shelf (Alphas tab)
++ Add
++ Add a folder
++ Add node
++ Bookmark this folder
++ Fill
++ Folder
++ Paint
++ Trace a new opening on the wall
+0 (default)
+1. Show the donor
+2. Find my wheels
+2. Fit my model on it
+3. Fit on the donor's wheels
+3. Make the ped
+3. Make the weapon
+3D Cursor
+3D modelling for GTA V & FiveM
+4. Make the vehicle
+4. Put the .dll in the add-ons folder and restart Polymorph.
+< categories
+A Polymorph add-on is a C# class library (.NET 8):
+A new, independent mesh
+AO
+AO quality
+AO rays
+API key saved (encrypted).
+About Polymorph
+Account
+Add
+Add (at the 3D cursor)
+Add Instance
+Add Modifier  v
+Add a filter on the mask:
+Add contact shadow
+Add light
+Add ped (scale)
+Add room at cursor
+Add sign glow
+Add texture folder...
+Add-on weapon
+Add-ons
+Add...
+Added at the 3D cursor (Shift+A)
+Align
+Align / Make Planar
+All
+All Transforms
+All flags
+All models
+All shaders
+All the game's props (search)
+All the scene's lights together.
+Along X
+Along Y
+Alpha shader
+Also [ and ] while painting.
+Also done when you save the scene or export to GTA.
+Also write CodeWalker XML (for Sollumz / CodeWalker)
+Always
+Amount
+Amount (along the plane of the line)
+Angle
+Angle jitter
+Angle snap
+Angle step (1-4, Shift = 45°)
+Animals
+Animation
+Apply
+Apply Rot & Scale
+Apply Rotation & Scale
+Apply to the selected room
+Arc (shape)
+Arches
+Archetype
+Artificial ambient: what the green vertex colour receives.
+Asset Browser
+Assets
+Assign
+Assign Material to Selection
+Assign to selection
+At Center
+At Cursor
+Attach
+Attach (Join)
+Attach all into the first
+Attached at export to the room holding them: 
+Auto
+Auto Smooth
+Auto Unwrap
+Auto scale
+Auto scale (GTA size)
+Automatic collision
+Automatic collision when there is none
+Autosave every
+Axis (through the line's pivot) / segments / degrees
+BUILD IN THE SCENE
+Back
+Back against the wall
+Back to automatic
+Back-face culling in the viewport
+Backface Cull
+Background
+Balance
+Base pose (stop)
+Bends the mask with noise (straight lines become wobbly).
+Bends the pattern (and the mask) with noise.
+Best-fit plane
+Bevel
+Bind (all bones)
+Bind (selected)
+Black
+Blend
+Blob size
+Blur far and near (focus on the view centre)
+Bone
+Bookmark a folder...
+Bookmark this scene's folder
+Bookmarks
+Boolean
+Box
+Box Map
+Box Map (0.5 m per tile)
+Box Map (1 m per tile)
+Box Map (2 m per tile)
+Box collision from selection
+Box from selection
+Box here
+Breakup
+Bridge
+Brief
+Bright
+Brightness
+Browse
+Browse...
+Brush
+Brush size ([ and ])
+Build from my GTA V
+Build on selected edges
+Building (optional): the interior inside a game building
+Built as frozen reference boxes (not exported).
+By Distance
+By Polygon (otherwise Group)
+CUT DOORWAY
+CUT WINDOW
+Cancel
+Cap
+Cap Holes
+Cap ends
+Capsule
+Car model
+Car spot
+Car spots (parked cars)
+Casing
+Cast shadows
+Category
+Catmull-Clark
+Center Pivot
+Chamfer
+Chamfer (Ctrl+B)
+Change
+Characters (peds, animals, animations)...
+Check Scene for GTA
+Check again
+Check for updates when Polymorph starts
+Check for updates...
+Check the house
+Checker
+Checks
+China server (tripo3d.com)
+Chipped edges (decal_normal_only.sps).
+Choose the engine...
+Circle (shape)
+Classic (4 views)
+Classic grey colours and 4 views. Your keys stay the same.
+Classic mode
+Clean UV islands from Tripo (models up to 80k triangles).
+Clean haze
+Clean up (fewer edges, same shape)
+Cleans the noise at the end (recommended).
+Clear
+Clear All
+Clear all
+Clear output
+Clear plan
+Clear selected
+Clear the painted mask
+Clear this layer
+Click a face: door
+Click a face: window
+Click the map to load that area (its .ymap) for editing.
+Click the model: the brush colour / channels fill that part.
+Click to select and frame it
+Clip Start
+Clipping
+Clone
+Clone Options
+Clone...
+Close
+Close (unsaved changes are lost)
+Closed
+Closed bottom
+Clouds
+Col group
+Collapse
+Collapse all
+Collision
+Collision boxes
+Collision boxes from selection
+Collision from selection
+Collision settings
+Collision settings (material, RoomID, flags)
+Collisions
+Colour
+Colour and channels
+Colour as a new layer
+Coming next: object rotation / bobbing clips and auto rig.
+Common
+Condition
+Conform
+Connect
+Connect (subdivide ring)
+Connect the rooms (joined door frames)
+Connection details (port + token) are in 
+Constant (step)
+Constant Offset
+Contact shadow & sign glow
+Contact shadow (selected objects)
+Continue
+Contrast
+Contribution
+Convert to DDS
+Convert to Editable Poly
+Copies the resource into your FiveM server and restarts it.
+Copy
+Copy config
+Copy for a script
+Copy name
+Copy objects
+Copy or instance (shares the mesh) of the selection
+Copy selection as collision
+Copy the block-out prompt for AI (MCP)
+Cornice
+Corona & flicker
+Corona / volume
+Could not check: 
+Create
+Create (Make Face)
+Create Drawable from selection
+Create object
+Ctrl+,
+Ctrl+Y
+Ctrl+Z
+Ctrl+Z undoes the whole projection.
+Cube Projection
+Cube Projection...
+Culling plane
+Cursor to Selected
+Cursor to World Origin
+Curvature
+Custom
+Cut
+Cut objects
+Cut opening (door / window)
+Cuts
+Cylinder Projection
+Dark
+Dark look, one big view.
+Darker interior corners
+Data
+Day
+Decals: fake AO, dirt, wear, smooth edge
+Default normals colours
+Delete
+Delete (Ctrl+X)
+Delete folder (keep objects)
+Delete keys
+Delete room
+Deselect
+Detach
+Dirt along the floor
+Dirt under the ceiling
+Dirt width
+Disable Selection
+Dissolve
+Dissolve Edges
+Distance
+Done
+Done marking
+Done: 
+Donor
+Door
+Door & window frames
+Door (D)
+Door frames
+Door head
+Door height
+Door leaf
+Door width
+Doors
+Doors & windows
+Doorways
+Double-click a folder to go in, a scene to open it.
+Download the free engine
+Drags the colours under the brush along the stroke.
+Draw the profile first: another Line, closed or open
+Drawable
+Drawable from selection
+Drip length
+Drips
+Drop selection to the ground
+Duplicate
+Duplicate the selected layer
+EDIT THIS MODEL (MY OWN COPY)
+EXPORT
+Each face fills the whole 0..1 square
+Each face its own island, all packed in 0..1
+Edge Loops
+Edge Rings
+Edge dirt
+Edge wear
+Edge wear on corners
+Edge/Segment
+Edged Faces
+Edges
+Edges (seams)
+Edit
+Edit Geometry
+Edit Mode
+Edit Polygons
+Edit Vertices
+Edit the flags
+Edit this game model
+Edit this interior (rooms)
+Editable Poly
+Editable Poly: Polygon
+Editable Poly: Vertex
+Emissive
+Emissive faces -> GTA emissive shader + white vertex colours
+Emissive painted: _e texture written.
+Emissive: signs, adverts, screens
+Emissive: signs, screens, ads.
+End
+End Isolate
+Engine ready.
+Entity
+Erases the selected paint layer.
+Even Thickness
+Every save also keeps the previous version as scene.mmx.bak.
+Everything that is not emissive (interiors)
+Everything that is not emissive.
+Examples
+Exit
+Exit sculpt
+Expand all
+Export
+Export FiveM resource...
+Export OBJ (all)...
+Export OBJ (selected)...
+Export models (.ydr / .yft)...
+Export my keymap...
+Export scene  >  .glb
+Export selected  >  .glb
+Export selected  >  .obj
+Export selected  >  GTA .ydr
+Export selected  >  GTA .yft (physical)
+Export size
+Export the animation as .ycd...
+Exports as: 
+Exposure
+Exterior only
+Exterior props (trees...), otherwise black in game.
+Exterior props such as trees (otherwise they render black)
+Extra texture folders (searched for bare texture names)
+Extrude
+Extrude (E)
+Extrude Faces
+Extrude arrow on selected polygons (yellow)
+F9 shows / hides this panel
+FAMILIES
+FAMILIES (ASSET BROWSER)
+Face
+Face Orientation
+Face orientation (front / back colours)
+Faces
+Faces (exact values)
+Facing room
+Fade distances (m, 0 = default)
+Fake AO
+Far only
+File
+Files
+Files & autosave
+Fill
+Fill (F)
+Fill Hole (Cap)
+Fill Holes
+Fill Rim
+Fill the whole object
+Filmic tone curve
+Filter by GTA shader (.sps)
+Filters
+Find again
+Find any command by name (
+Find it in the map (reads every .ymap once)
+Finish the selected rooms
+Finishing (automatic)
+First frame
+First outfit
+Fit 0-1
+Fit into the selected room
+Fits the cage to the object again (and resets the points).
+FiveM  
+Flags
+Flat projection along the camera, 1 UV unit = 1 m
+Flat projection along the camera, fitted to 0..1
+Flatten the selection onto its best-fit plane.
+Flip
+Flip (extrude inward)
+Flip Normals
+Flip U
+Flip V
+Flip side
+Floor Z
+Focal Length
+Folder
+Forget it
+Format
+Fragment (.yft): physical, can be pushed
+Frame
+Frame All
+Frame Selected
+Frame colour
+Frame style
+Frames per second
+Free a key...
+From
+From the game files (GTA V)...
+Front 
+Front view
+Full notices: THIRD-PARTY-NOTICES.txt next to Polymorph.exe.
+GAME PROPS
+GTA
+GTA .ycd
+GTA / MLO
+GTA Lighting
+GTA Object
+GTA V install
+GTA V install (game files browser)
+GTA VERTEX COLOURS
+GTA Vertex Colour
+GTA capsule light: a tube of light (neon, strip light).
+GTA door 1.20 x 2.30
+GTA lighting in the viewport (time of day / interior)
+GTA panel
+GTA plays animations at 30 fps.
+GTA scale
+Game
+Game files browser (GTA V)...
+Game props
+Gamma
+Garage door
+Generate
+Generate LODs at export
+Generate normal + spec
+Get Tripo  (AI 3D models)
+Get Tripo (AI 3D models)
+Go back to Object Mode (Tab) to paint.
+Go to
+Go to MAP mode
+Grid & Snaps
+Grid Points
+Grid step
+Grime along edges (decal.sps, noise).
+Ground floor height
+Grow
+HDR
+Hard edge reads rounded (decal_normal_only.sps).
+Hardness
+Haze
+Height
+Help
+Hide Selection
+Hide Unselected
+Hide in Viewport
+Hide the editable entities, show every far level
+Hide the high-poly after the bake
+High-poly
+How many doorways become arches.
+How to write one
+Hue
+Humans
+Illum 1
+Illum 2
+Image
+Import
+Import (GLB, glTF, OBJ)
+Import / Export   (V)
+Import MLO (.ytyp)...
+Import a .ycd...
+Import a 3D scene here...
+Import a keymap...
+Import alphas...
+Import at the 3D cursor
+Import from here...
+Import here
+Import map folder (FiveM resource / stream)...
+Import model (GLB, glTF, OBJ)...
+Import model...
+Import or export a GTA animation file
+Import the layout
+Import your own with the button above.
+Import...
+In Python:
+Increment
+Individual faces
+Information
+Inset
+Inset (I)
+Inset Faces
+Install and restart
+Install from file...
+Install the bridge resource in my server
+Instance
+Interface
+Interior
+Interior (no sun)
+Interior AI (prompt to furnished MLO)...
+Interior amb.
+Interior ambient
+Interior lighting (no sun)
+Interior only
+Interiors
+Interiors (MLO) open for editing
+Interiors within
+Intersect
+Invert
+Invert (Ctrl)
+Isolate Selection
+Its real front faces (in the view's top directions):
+Jobs
+Join
+Join models up to (vertices)
+Joins two edges, two edge chains or two loops with new faces
+Keep UV seams
+Keep UV seams and colours
+Keep borders
+Keep loaded
+Keep material borders
+Keep only a box of the scan
+Keep the proportions
+Key camera
+Key this value at the current frame
+Keyboard Shortcuts
+Keymap
+Keymap keys
+Keymap: 
+Knife
+Knife (
+LODs (Medium / Low / Very low)
+LODs on the joined exterior too
+Label
+Lamp light
+Lamp power
+Language
+Last frame
+Later
+Layers
+Lazy mouse
+Length
+Level
+Level (same Z)
+Levels of detail
+Licence
+Light
+Light (point)
+Light (spot)
+Light coming from the sky through windows and openings.
+Lightmap Pack
+Lights
+Like a camera exposure: + brighter, - darker. 0 = normal.
+Line
+Line (shape)
+Linear
+Live in the viewport
+Livery
+Load HD around the camera
+Load add-ons
+Load the game
+Load the game files
+Load the game files first.
+Loading the game files...
+Local FiveM server (Send to server)
+Local axes
+Lod distance
+Look (theme)
+Looking for a new version...
+Loop
+Loop Cut
+Loop Cut (Ctrl+R)
+Lower it to see your model through the scan.
+MATERIAL
+MCP server (Claude)
+MLO Room Builder (floor plan)...
+MLO builder
+MLO from a .ytyp...
+MLO rooms here
+MOLO PIPELINE  P2 2500 + 5000 > Smart UV > 2K
+MY ASSETS
+Make Face
+Make LOD meshes to edit (GIMS style)
+Make Planar
+Make Unique
+Make it a line (edit its points)
+Make its material a terrain (4 textures)
+Make unique
+Manage add-ons...
+Manual
+Map
+Map engine
+Maps (.ymap)
+Mark doors and windows on the building
+Mark selected
+Mask
+Material Editor
+Material of the selection
+Materials
+Materials library
+Max
+Max texture size
+Maximize Viewport
+Maximize Viewport Toggle
+Measure
+Merge
+Merge all meshes into one object
+Merge at Center
+Merge by Distance
+Mesh
+Mesh Tools
+Mesh maps of this model (edges, dirt) without a high-poly
+Metal
+Min
+Minimize Stretch
+Mirror
+Mirror U
+Mirror V
+Mirror X
+Mode: XYZ Euler
+Model
+Model not shown (
+Model on the map
+Model options
+Model your props, MLO and buildings
+Modelling light
+Modular interiors (vanilla props, entity sets)...
+Molo Materials (GTA texture library)
+Molo Modding Discord
+Molo One Click (normals)
+Molo Paint
+Molo Paint: decal stamp
+Molo Paint: fill layer
+Molo Tools
+Molo look (black, orange, green, animated)
+Molo texture library
+More copies follow the move offset (Move tool).
+Mouldings (baseboard, cornice, casings)
+Move
+Move Down
+Move Up
+Move down
+Move selection here
+Move to (frame selected)
+Move to First
+Move to Last
+Move to folder
+Move tool (W): drag the arrows. G: move with the mouse
+Move up
+Moves the mirror plane along the axis (the mirror gizmo).
+Multiview
+Muzzle
+My MODEL scene here
+My car faces +X / +Y
+My shortcuts
+My smart materials
+Name
+Navmesh (where peds walk)
+Nearest
+New
+New collision group here
+New folder
+New folder (selected objects go inside)
+New layer to paint on
+New light
+New map
+New material
+New props go here
+New props go into this interior
+New props go into this map
+New seed
+Night
+Night lights
+No account yet? Create one
+No active object.
+No add-on installed.
+No auto collision (decor, glass, curtains)
+No bookmark yet.
+No building: the interior is built on its own.
+No command found.
+No opening yet.
+No portal found.
+No report yet.
+No scene (.mmx) and no folder here.
+No specular (game)
+No template yet.
+None
+None yet: open a folder, then
+"Bookmark this folder".
+Noon
+Normal
+Normal str.
+Normals
+Normals Inside (MLO room)
+Normals Outside
+Normals colours
+Not in this build.
+Not reusable
+Nothing found.
+Nothing selected:
+all materials
+Nothing to fix.
+Number of copies
+Number of loops, evenly spaced (mouse wheel, + / -)
+Number of new edges across each face (evenly spaced).
+OBJ (all)
+OBJ (selected)
+OK
+Object
+Object Mode
+Object properties
+Occluder
+Occlusion
+Off: extrude with E or the Extrude button.
+Offset X
+Offset Y
+On the floor
+On the ground at the middle of the view
+On: 
+On: every move / rotate / scale is saved as a key by itself
+One box per part
+One print per click
+One shared pivot for every model (they import aligned)
+One side only
+One view / four views (
+Only Faces
+Only in volume
+Only show what is near the camera
+Only surfaces facing the brush
+Opacity
+Opacity value
+Opacity, visibility and mask apply to every layer inside.
+Open
+Open Material Editor (M)
+Open Recent
+Open UV Editor
+Open a scene from here...
+Open add-ons folder
+Open autosave folder
+Open file...
+Open in Material Editor
+Open maps (folders of the Scene Explorer)
+Open stream folder...
+Open the Tripo tab
+Open the doors and windows in the building
+Open the folder
+Open the game files
+Open the picture
+Open the python folder
+Open the resource folder
+Open...
+Opening
+Options
+Oriented (turns with the prop)
+Origin & Apply
+Origin to 3D Cursor
+Origin to Base
+Origin to Bottom
+Origin to Geometry
+Other
+Other outfit
+Outliner
+Output
+Output folder
+Own roughness
+PAINT TERRAIN LAYERS
+PAINT THIS OBJECT
+PAINTING TERRAIN  -  Esc to stop
+PBR
+PROJECTION
+Pack
+Pack Islands
+Packs the islands into 0..1 (selection, or everything).
+Paint
+Paint custom
+Paint gradient on selected objects
+Paint the mask of the selected layer
+Paint with the left button. Ctrl+Z undoes a stroke.
+Panels can leave the window (other monitors)
+Parameters
+Part
+Paste at the 3D cursor
+Paste coords (vector3 / x, y, z)
+Pattern
+Pattern relief
+Ped
+Ped (scale)
+Ped Forge
+Peel
+Perspective / Orthographic
+Photo render (path traced)...
+Photo render...
+Pick
+Pick a GTA material in Molo Materials (texture library)
+Pick a material
+Pick a sub-object level in the stack above.
+Picture size
+Pivot Base
+Pivot: Bottom
+Pivot: Center
+Place props
+Placement on the map
+Places
+Point
+Polygon: Material IDs
+Polygon: Smoothing Groups
+Polymorph
+Polymorph did not close properly last time.
+Pop group
+Portal flags
+Portal max gap (m)
+Portals
+Power
+Preferences
+Preferences (keymap, import, library, add-ons)...
+Preferences...
+Preserve UVs
+Preview
+Problem: 
+Procedural
+Profile scale
+Project From View
+Project From View (Bounds)
+Properties
+Put every selected vertex at the same X.
+Put every selected vertex at the same Y.
+Put in folder
+Put it there
+Put on selected
+Put on the ground
+Puts every point back in place.
+Puts this material on the selected faces
+Python & MCP (Claude)...
+Python API
+Python Script Editor...
+Python: 
+Quad
+Quality
+Quick setup
+QuickSlice
+R = natural (sky) light, G = artificial (interior) light
+READ ROOMS FROM THE PICTURE
+Radial
+Radius
+Random rotation
+Reading the building…
+Reading the game's interiors…
+Reading the interior…
+Reads the folder again (unsaved changes in it are lost).
+Real size (metres)
+Real width
+Rebuild now
+Recalculate Inside (MLO room)
+Recalculate Normals Inside
+Recalculate Normals Outside
+Recalculate Outside
+Recent scenes
+Recompute edges / dirt maps
+Rectangle (shape)
+Red flags in the views
+Redo
+Reference Coordinate System
+Refresh
+Relative Offset
+Relax
+Relax all
+Relearn props
+Relief
+Relief noise
+Relief pack not found next to Polymorph.exe.
+Relief strength
+Reload
+Reload add-ons
+Reload the file
+Remove
+Remove all references
+Remove bookmark
+Remove from the browser
+Remove grain
+Remove graph
+Remove leaves no stray vertices
+Remove picture
+Remove points on straight edges
+Remove the baked normal
+Remove this opening (the wall closes again).
+Removes the faces with this material from the selection
+Rename
+Rendering
+Report a bug (GitHub)
+Reset
+Reset XForm
+Reset edits
+Reset lens
+Reset look
+Resolution
+Resource
+Restart Polymorph to apply
+Restore the autosave
+Retexture
+Retopo
+Right-click a command to give it your own key.
+Right-click: give it my own key
+Ring
+Room finishing (skirting, dirt, wear)
+Room flags
+Room gap
+Room height
+Rooms
+Rot 90
+Rotate
+Rotate by
+Rotation
+Rotation & Scale
+Rough
+Roughness
+Round the corners (radius / segments, 1 = chamfer)
+Run  (Ctrl+Enter)
+Run Python Script...
+Run a Python script...
+Run checks again
+Run the checks
+SAVE GTA TEXTURES
+SCULPT
+SLOD2 + SLOD3 only: the lightest far world
+SUGGESTED
+Same X
+Same Y
+Same size as the donor
+Same with the bones selected in the scene only.
+Saturation
+Save
+Save As...
+Save the selected room
+Save this .ymap
+Save this .ymap as...
+Save your own in Layers > My smart materials.
+Saves the view (for a camera fly-through when you play)
+Scale
+Scan
+Scan (Gaussian splats)
+Scatter
+Scene
+Scene Explorer
+Scripting server on (127.0.0.1 only)
+Sculpt
+Sculpt Mode
+Seams from islands
+Seams, peel, stitch (Unwrap UVW)...
+Search Commands...
+Search every command
+Segments
+Sel. to Cursor
+Select
+Select All
+Select From Scene
+Select ID
+Select Instances
+Select Invert
+Select Less
+Select Linked
+Select Loop
+Select Mode
+Select More
+Select None
+Select Ring
+Select a prop to animate.
+Select a ring (Ring) then Connect to add a loop.
+Select an object category
+Select an object to animate it.
+Select an object to create
+Select an object to edit it.
+Select by Name...
+Select children
+Select cloned objects
+Select its entities
+Select objects
+Select one object with polygons.
+Select the faces of a door or a window on the building…
+Select the object to paint.
+Selected -> Collision
+Selected -> Drawable
+Selected -> Portal
+Selected -> Room
+Selected models
+Selected polygons, or whole selected objects at top level.
+Selection
+Selection to Cursor
+Selects every face that has this material
+Send to my FiveM server
+Send to server
+Separate (Detach)
+Separate (P)
+Separate .ytd per model (linked in the ytyp)
+Set Origin
+Set density
+Set the scene origin there (build around it)
+Set with the checkboxes above
+Settings
+Settings (GTA & FiveM)
+Shade Flat
+Shade Smooth (auto 40°)
+Shader
+Shadow
+Shadow distance
+Shadows & volume
+Shapes
+Sharpness
+Shell in the limbo room (avoids the crash)
+Shift+click: straight line from the last print.
+Shift+drag uses this choice too
+Shift+right-click in the viewport places it on a surface.
+Show
+Show / hide
+Show 4 layouts
+Show Grid
+Show fronts and boxes
+Show grid
+Show in Explorer
+Show in viewport
+Show only
+Show the file
+Show the interiors (MLO)
+Show the whole map (far models)
+Shrink
+Sign glow (selected lettering)
+Sill
+Simple
+Size
+Size (m)
+Size jitter
+Size of the source: bigger = softer, wider highlights.
+Skip this version
+Skirting
+Skirting colour
+Skirting colour: from its material (Materials > Skirting).
+Skirting h.
+Skirting style
+Sky
+Sky light
+Slice Along Mirror
+Smart Project
+Smart UV
+Smart UV Project
+Smart UV Project on the selection (or the whole object).
+Smart low poly
+Smart low poly with Smart UV and the texture baked back.
+Smart masks
+Smart skirting boards
+Smooth
+Smooth (Bezier)
+Smooth all
+Smooth angle
+Smooth by Angle
+Smooth curve
+Smooth edge
+Snap
+Snap (
+Snap now
+Snap targets
+Snap to the grid
+Snapping
+Snaps
+Snaps on (S)
+Soft dark corner (decal.sps).
+Soft highlights instead of a hard white clip, like a camera.
+Soft shadows
+Sollumz / game properties
+Spacing
+Spawn name
+Sphere Projection
+Split
+Spot
+Spot shape
+Spots shine along the light's -Z: rotate it to aim.
+Spread evenly
+Square (U = V)
+Standard
+Standard Primitives
+Standard mode
+Start
+Start fresh
+Statistics
+Steps
+Stick to the surface
+Stitch
+Stop
+Stop painting this object (keeps the textures)
+Stop placing (Esc)
+Straight on world axes (A)
+Straight quads on flat areas
+Stream folder: 
+Strength
+Strength of the painted relief in the normal map.
+Stroke
+Subdivide
+Subdivide (Tessellate)
+Subtract
+Sun glow around selected vertices
+Sun radius
+Sun rays
+Sun shadows
+Sunset
+Swift Loop
+Symmetry
+TERRAIN (4 TEXTURES)
+Tab: Edit Mode for the mesh tools.
+Take out of the folder
+Take the game's occluders out over the interior
+Target Weld
+Temperature
+Tessellate
+Texel density
+Text
+Texture
+Texture after UV
+Texture animation (neons, screens, water)
+Texture set
+Texture size used for the density (GTA: 1024).
+Texture: 
+Textures
+Textures: DDS & maps
+The brush trails behind the cursor: clean lines and curves.
+The closest vertex or edge point to the cursor
+The donors come from your GTA V files.
+The layer goes back to its plain fill settings.
+The line passes through its points as a smooth curve.
+The mesh changed since: bind again.
+The model changed.
+The point of the surface under the cursor
+The scene has no model with polygons.
+The view follows the camera keys
+They are added to the automatic collision at export.
+Thickness / sides
+This object gets its own copy of the mesh (Make Unique)
+This set uses baked maps.
+Threshold
+Tile size
+Time of day
+Timeline
+Tint
+Tints
+Tip
+To
+To Origin
+To Selected
+Tools
+Top-level
+Transform
+Transparency painted: DXT5 diffuse.
+Transparent background
+Trim texture
+Tripo
+Tripo (AI 3D models)
+Turn
+Turn upright
+Turns the cut the other way on the same faces
+Turns the selection by this angle around its centre
+Type
+UV
+UV Editor
+UV Editor...
+UV Maps
+UVW Map
+Under zoom
+Undo
+Unhide All
+Union
+Unlink from parent
+Unload the unchanged maps
+Unwrap
+Unwrap (angle based)
+Up
+Update
+Update now
+Upside down
+Use axis constraints
+Use the China endpoint
+Use the donor's wheels (they turn)
+Use the other selected object
+Use the selected building
+Variation
+Vehicle Forge
+Version 
+Vertex
+Vertex colours
+Vertices
+Video tutorials (website)
+View
+View (all perspective viewports)
+View distance
+View radius
+Viewport Display Colour
+Viewport colour
+Views
+Visibility
+Visible faces only (V)
+Visible only
+Volumetric (light shafts)
+Wall Opening
+Warp
+Warp size
+Water
+Waves
+Weapon Forge
+Weather
+Website
+Weld
+Weld Seam
+What's new
+Wheels: 
+Where
+Where & when
+Where does it go on the map?
+Where its .ymap places it
+Where the game places it
+Where the light stops (GTA falloff distance).
+White
+Whole mesh
+Whole resource
+Whole scan
+Width
+Width (away from the opening) / depth (off the wall)
+Width (in the plane of the line) / depth (out of it)
+Window
+Window (W)
+Window height
+Window sill
+Window width
+Windows window...
+Wireframe
+Working res.
+World
+World & rendering
+World space
+World space (textures line up across objects)
+Write the GTA textures (.dds, _n, _s)
+Writes the FiveM resource to 
+XYZ
+Y-up file to Z-up
+You can keep working; the model appears when it is ready.
+You can switch at any time: Edit > Look.
+[ and ] change it while sculpting
+[ and ] change the size. Ctrl+Z undoes a stroke.
+as Clone
+bright
+bumpiness
+by 
+click = brush tip (shape of the brush)
+click = new relief layer (height, tiles every metre)
+collision
+copy
+dark
+drag onto the model to add it
+drop on the model: new layer   |   on a layer: replace
+emissive mult
+emissiveMultiplier
+import poly  -  like bpy. One run = one Ctrl+Z.
+import sys; sys.path.append(r"
+limbo (outside)
+listing the game's animations...
+listing the game's peds...
+molomax_bridge was written into your resources folder.
+no clip in it.
+none (always)
+on an object = link as child   |   on a folder = unlink
+on the colour:
+reading its clips...
+reading the occluder maps...
+select a building of the map first
+select a room of the shell
+sorting the models...
+spec falloff
+spec fresnel
+spec intensity
+specMapIntMask
+specularFalloffMult
+specularFresnel
+specularIntensityMult
+ybn
+ydd
+ydr
+yft
+· double-click or drag into the view to place 

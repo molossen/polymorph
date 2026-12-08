@@ -72,7 +72,7 @@ public sealed partial class EditorApp
         if (game == null)
         {
             Ui.TextWrapped("The library reads the interiors of your GTA V: open the game files first.");
-            if (ImGui.Button("Open the game files")) { if (GameFiles.LooksLikeGta(Settings.GtaFolder, out _)) StartGameLoad(Settings.GtaFolder); else OpenGameBrowser(); }
+            if (ImGui.Button(MoloMax.L.TL("Open the game files"))) { if (GameFiles.LooksLikeGta(Settings.GtaFolder, out _)) StartGameLoad(Settings.GtaFolder); else OpenGameBrowser(); }
             ImGui.End(); return;
         }
         string[] tabs = { "Library", "Placement", "Entity sets", "Collision", "Templates", "Check" };
@@ -101,9 +101,9 @@ public sealed partial class EditorApp
         if (modInteriors == null && modNamesTask == null) { var g = game; modNamesTask = System.Threading.Tasks.Task.Run(() => { try { return g.InteriorNames(); } catch { return new List<string>(); } }); }
         if (modInteriors == null && modNamesTask is { IsCompleted: true }) { modInteriors = modNamesTask.Exception == null ? modNamesTask.Result : new List<string>(); modNamesTask = null; }
         if (modInteriors == null) { Ui.TextDisabled("Reading the game's interiors…"); ImGui.EndChild(); ImGui.SameLine(); ImGui.BeginChild("##mgrid", new Vector2(0, h), ImGuiChildFlags.Borders); ImGui.EndChild(); return; }
-        if (ImGui.Selectable("All the game's props (search)", modSource == "")) { modSource = ""; modItemsKey = null; }
+        if (ImGui.Selectable(MoloMax.L.TL("All the game's props (search)"), modSource == "")) { modSource = ""; modItemsKey = null; }
         ImGui.Spacing(); Ui.Label("Interiors", Theme.TextDim);
-        ImGui.SetNextItemWidth(-1); ImGui.InputTextWithHint("##mif", "find an interior", ref modInteriorFind, 60);
+        ImGui.SetNextItemWidth(-1); ImGui.InputTextWithHint(MoloMax.L.TL("##mif"), "find an interior", ref modInteriorFind, 60);
         var fav = ModFavourites.Where(f => modInteriors.Contains(f, StringComparer.OrdinalIgnoreCase)).ToList();
         IEnumerable<string> list = modInteriorFind.Length >= 2 ? modInteriors.Where(n => n.Contains(modInteriorFind, StringComparison.OrdinalIgnoreCase)) : fav.Concat(modInteriors.Except(fav));
         foreach (var n in list.Take(400))
@@ -113,13 +113,13 @@ public sealed partial class EditorApp
 
         ImGui.BeginChild("##mgrid", new Vector2(0, h), ImGuiChildFlags.Borders);
         // ---- filters
-        ImGui.SetNextItemWidth(220); ImGui.InputTextWithHint("##ms", modSource == "" ? "search a prop (sofa, fridge, coke...)" : "filter by name", ref modSearch, 60);
+        ImGui.SetNextItemWidth(220); ImGui.InputTextWithHint(MoloMax.L.TL("##ms"), modSource == "" ? "search a prop (sofa, fridge, coke...)" : "filter by name", ref modSearch, 60);
         ImGui.SameLine(); ImGui.SetNextItemWidth(170);
         var cats = new[] { "All categories" }.Concat(PropCategories.All).ToArray();
-        ImGui.Combo("##mcat", ref modCat, cats, cats.Length);
+        ImGui.Combo(MoloMax.L.TL("##mcat"), ref modCat, cats, cats.Length);
         ImGui.SameLine(); ImGui.SetNextItemWidth(150);
-        ImGui.Combo("##mcol", ref modColFilter, new[] { "Collision: any", "With collision", "Without collision" }, 3);
-        ImGui.SameLine(); ImGui.Checkbox("Not reusable", ref modShowMelted);
+        ImGui.Combo(MoloMax.L.TL("##mcol"), ref modColFilter, new[] { "Collision: any", "With collision", "Without collision" }, 3);
+        ImGui.SameLine(); ImGui.Checkbox(MoloMax.L.TL("Not reusable"), ref modShowMelted);
         Theme.Tip("Pieces melted into their interior's shell (v_57_*, v_54_* without collision, decals, big decor meshes): hidden unless ticked.");
         RefreshModItems();
         if (modItemsTask is { IsCompleted: false }) { Ui.TextDisabled("Reading the interior…"); ImGui.EndChild(); return; }
@@ -128,12 +128,12 @@ public sealed partial class EditorApp
             + (modColTask is { IsCompleted: false } ? " · reading collisions…" : ""));
         if (modInterior != null)
         {
-            if (ImGui.Button("Import the layout")) ImportVanillaLayout(modInterior);
+            if (ImGui.Button(MoloMax.L.TL("Import the layout"))) ImportVanillaLayout(modInterior);
             Theme.Tip("Every prop of this interior at its exact place and turn, at the 3D cursor, in folders by room; entity-set props keep their set.");
             ImGui.SameLine(); ImGui.SetNextItemWidth(200);
             var rooms = modInterior.Rooms.Select(r => r.Name).ToArray();
             string cur = modCopyRoom >= 1 && modCopyRoom < rooms.Length ? rooms[modCopyRoom] : "copy a room…";
-            if (ImGui.BeginCombo("##mroom", cur))
+            if (ImGui.BeginCombo(MoloMax.L.TL("##mroom"), cur))
             {
                 for (int i = 1; i < rooms.Length; i++)
                     if (ImGui.Selectable($"{rooms[i]} ({modInterior.Entities.Count(e => e.Room == rooms[i])} props)", modCopyRoom == i)) modCopyRoom = i;
@@ -142,7 +142,7 @@ public sealed partial class EditorApp
             ImGui.SameLine();
             bool can = modCopyRoom >= 1 && Current?.GtaType == GtaObjectType.MloRoom;
             if (!can) ImGui.BeginDisabled();
-            if (ImGui.Button("Fit into the selected room")) CopyVanillaRoom(modInterior, modCopyRoom, Current);
+            if (ImGui.Button(MoloMax.L.TL("Fit into the selected room"))) CopyVanillaRoom(modInterior, modCopyRoom, Current);
             if (!can) ImGui.EndDisabled();
             Theme.Tip("Select a room of your shell: the pieces of that vanilla room are set against its walls and corners, those that do not fit are listed.");
         }
@@ -424,23 +424,23 @@ public sealed partial class EditorApp
 
     void ModPlacement()
     {
-        ImGui.Checkbox("Snap to the grid", ref modSnapGrid); ImGui.SameLine(); ImGui.SetNextItemWidth(90); ImGui.DragFloat("##mgrid", ref modGrid, 0.05f, 0.05f, 5f, "%.2f m");
-        ImGui.SameLine(); ImGui.Checkbox("On the floor", ref modSnapFloor); ImGui.SameLine(); ImGui.Checkbox("Back against the wall", ref modSnapWall);
+        ImGui.Checkbox(MoloMax.L.TL("Snap to the grid"), ref modSnapGrid); ImGui.SameLine(); ImGui.SetNextItemWidth(90); ImGui.DragFloat(MoloMax.L.TL("##mgrid"), ref modGrid, 0.05f, 0.05f, 5f, "%.2f m");
+        ImGui.SameLine(); ImGui.Checkbox(MoloMax.L.TL("On the floor"), ref modSnapFloor); ImGui.SameLine(); ImGui.Checkbox(MoloMax.L.TL("Back against the wall"), ref modSnapWall);
         Theme.Tip("Applied to every prop dropped from the library, and to the selection with Snap now.");
-        ImGui.Checkbox("Red flags in the views", ref modShowFlags);
+        ImGui.Checkbox(MoloMax.L.TL("Red flags in the views"), ref modShowFlags);
         Theme.Tip("A prop through a wall, out of the shell or in the free space in front of a door gets a red box.");
         ImGui.Separator();
         var sel = SelObjects().Where(o => o.Mesh != null).ToList();
         Ui.TextDisabled(sel.Count == 0 ? "Select props in the view." : $"{sel.Count} selected");
         if (sel.Count == 0) return;
-        if (ImGui.Button("Snap now")) Do("Snap props", () => { foreach (var o in sel) SnapProp(o); });
+        if (ImGui.Button(MoloMax.L.TL("Snap now"))) Do("Snap props", () => { foreach (var o in sel) SnapProp(o); });
         ImGui.SameLine(); Ui.TextDisabled("Turn");
         foreach (var (lbl, deg) in new[] { ("-90", -90f), ("-15", -15f), ("+15", 15f), ("+90", 90f) })
         {
             ImGui.SameLine();
             if (ImGui.Button(lbl + "°##rot" + lbl)) Do("Turn props", () => { foreach (var o in sel) TurnAboutCentre(o, deg * MathF.PI / 180f); });
         }
-        if (ImGui.Button("Duplicate")) DuplicateProps(sel);
+        if (ImGui.Button(MoloMax.L.TL("Duplicate"))) DuplicateProps(sel);
         Theme.Tip("A copy of each selected prop, one grid step aside, same set and folder");
         Ui.TextDisabled("Align");
         foreach (var (lbl, ax, mode) in new[] { ("Left", 0, -1), ("Centre X", 0, 0), ("Right", 0, 1), ("Front", 1, -1), ("Centre Y", 1, 0), ("Back", 1, 1) })
@@ -449,8 +449,8 @@ public sealed partial class EditorApp
             if (ImGui.Button(lbl + "##al")) Do("Align props", () => AlignProps(sel, ax, mode));
         }
         Ui.TextDisabled("Spread evenly");
-        ImGui.SameLine(); if (ImGui.Button("Along X")) Do("Spread props", () => SpreadProps(sel, 0));
-        ImGui.SameLine(); if (ImGui.Button("Along Y")) Do("Spread props", () => SpreadProps(sel, 1));
+        ImGui.SameLine(); if (ImGui.Button(MoloMax.L.TL("Along X"))) Do("Spread props", () => SpreadProps(sel, 0));
+        ImGui.SameLine(); if (ImGui.Button(MoloMax.L.TL("Along Y"))) Do("Spread props", () => SpreadProps(sel, 1));
         var rooms = ShellRooms(); var doors = ShellDoors();
         foreach (var o in sel.Take(8))
         {
@@ -629,19 +629,19 @@ public sealed partial class EditorApp
             {
                 ImGui.TableNextRow(); ImGui.PushID(n);
                 ImGui.TableNextColumn(); Ui.Text(SetThemes.Labels.TryGetValue(n, out var lab) ? lab : n);
-                ImGui.TableNextColumn(); bool d = declared.Contains(n) || used.ContainsKey(n); if (ImGui.Checkbox("##d", ref d)) { if (d) declared.Add(n); else declared.Remove(n); changed = true; }
+                ImGui.TableNextColumn(); bool d = declared.Contains(n) || used.ContainsKey(n); if (ImGui.Checkbox(MoloMax.L.TL("##d"), ref d)) { if (d) declared.Add(n); else declared.Remove(n); changed = true; }
                 ImGui.TableNextColumn(); int count = used.TryGetValue(n, out var objs) ? objs.Count : 0; Ui.TextDisabled(count.ToString());
                 ImGui.TableNextColumn(); bool vis = !modHiddenSets.Contains(n);
-                if (ImGui.Checkbox("##v", ref vis)) { if (vis) modHiddenSets.Remove(n); else modHiddenSets.Add(n); ApplySetVisibility(); }
-                ImGui.TableNextColumn(); bool on = defaults.Contains(n); if (ImGui.Checkbox("##on", ref on)) { if (on) defaults.Add(n); else defaults.Remove(n); changed = true; }
+                if (ImGui.Checkbox(MoloMax.L.TL("##v"), ref vis)) { if (vis) modHiddenSets.Remove(n); else modHiddenSets.Add(n); ApplySetVisibility(); }
+                ImGui.TableNextColumn(); bool on = defaults.Contains(n); if (ImGui.Checkbox(MoloMax.L.TL("##on"), ref on)) { if (on) defaults.Add(n); else defaults.Remove(n); changed = true; }
                 ImGui.TableNextColumn(); int t = tints.TryGetValue(n, out var tv) ? tv : 0; ImGui.SetNextItemWidth(70);
-                if (ImGui.InputInt("##t", ref t)) { tints[n] = Math.Clamp(t, 0, 31); changed = true; }
+                if (ImGui.InputInt(MoloMax.L.TL("##t"), ref t)) { tints[n] = Math.Clamp(t, 0, 31); changed = true; }
                 ImGui.PopID();
             }
             ImGui.EndTable();
         }
-        ImGui.SetNextItemWidth(200); ImGui.InputTextWithHint("##newset", "another set name", ref modSetNew, 40);
-        ImGui.SameLine(); if (ImGui.Button("Add") && modSetNew.Trim() != "") { declared.Add(modSetNew.Trim().ToLowerInvariant().Replace(' ', '_')); modSetNew = ""; changed = true; }
+        ImGui.SetNextItemWidth(200); ImGui.InputTextWithHint(MoloMax.L.TL("##newset"), "another set name", ref modSetNew, 40);
+        ImGui.SameLine(); if (ImGui.Button(MoloMax.L.TL("Add")) && modSetNew.Trim() != "") { declared.Add(modSetNew.Trim().ToLowerInvariant().Replace(' ', '_')); modSetNew = ""; changed = true; }
         if (changed)
             Do("Entity sets", () => { st.DeclaredEntitySets = string.Join(",", declared); st.DefaultEntitySets = string.Join(",", defaults); st.EntitySetTints = ModularJson.FormatTints(tints); });
         ImGui.Separator();
@@ -654,7 +654,7 @@ public sealed partial class EditorApp
                 ImGui.SameLine();
                 if (ImGui.SmallButton(n + "##put")) Do("Entity set " + n, () => { foreach (var o in sel) o.Gta.EntitySet = n; });
             }
-            ImGui.SameLine(); if (ImGui.SmallButton("none (always)")) Do("No entity set", () => { foreach (var o in sel) o.Gta.EntitySet = ""; });
+            ImGui.SameLine(); if (ImGui.SmallButton(MoloMax.L.TL("none (always)"))) Do("No entity set", () => { foreach (var o in sel) o.Gta.EntitySet = ""; });
             var rooms = ShellRooms();
             if (rooms.Count > 0) Ui.TextDisabled("Attached at export to the room holding them: " + string.Join(", ", sel.Take(6).Select(o => $"{o.Name} → {ModularCheck.RoomOf(Placed(o), rooms)?.Name ?? "no room"}")));
         }
@@ -766,20 +766,20 @@ public sealed partial class EditorApp
         var files = Directory.GetFiles(TemplateDir, "*.json").OrderBy(f => f).ToList();
         bool roomSel = Current?.GtaType == GtaObjectType.MloRoom;
         Ui.TextWrapped("Save a furnished room as a template: each prop is kept against its wall (and corner) or at its share of the room. Applied to a room of another house, the pieces follow the walls; what does not fit is listed, never forced.");
-        ImGui.SetNextItemWidth(200); ImGui.InputText("##tpln", ref modTplName, 40);
+        ImGui.SetNextItemWidth(200); ImGui.InputText(MoloMax.L.TL("##tpln"), ref modTplName, 40);
         ImGui.SameLine();
         if (!roomSel) ImGui.BeginDisabled();
-        if (ImGui.Button("Save the selected room")) SaveRoomTemplate(Current, modTplName);
+        if (ImGui.Button(MoloMax.L.TL("Save the selected room"))) SaveRoomTemplate(Current, modTplName);
         if (!roomSel) ImGui.EndDisabled();
         if (!roomSel) { ImGui.SameLine(); Ui.TextDisabled("select a room of the shell"); }
         ImGui.Separator();
         if (files.Count == 0) { Ui.TextDisabled("No template yet."); return; }
         var names = files.Select(Path.GetFileNameWithoutExtension).ToArray();
         modTplPick = Math.Clamp(modTplPick, 0, names.Length - 1);
-        ImGui.SetNextItemWidth(220); ImGui.Combo("##tplp", ref modTplPick, names, names.Length);
+        ImGui.SetNextItemWidth(220); ImGui.Combo(MoloMax.L.TL("##tplp"), ref modTplPick, names, names.Length);
         ImGui.SameLine();
         if (!roomSel) ImGui.BeginDisabled();
-        if (ImGui.Button("Apply to the selected room"))
+        if (ImGui.Button(MoloMax.L.TL("Apply to the selected room")))
         {
             try { ApplyTemplate(RoomTemplate.FromJson(File.ReadAllText(files[modTplPick])), Current); }
             catch (Exception e) { modStatus = "Template not read: " + e.Message; }
@@ -804,7 +804,7 @@ public sealed partial class EditorApp
 
     void ModCheck()
     {
-        if (ImGui.Button("Check the house")) RunModularCheck();
+        if (ImGui.Button(MoloMax.L.TL("Check the house"))) RunModularCheck();
         Theme.Tip("Props out of their room or through a wall, doors blocked, props without collision, entity sets declared but empty.");
         if (modReport == null) return;
         Ui.TextDisabled(string.Join(" ", modReport.Info));

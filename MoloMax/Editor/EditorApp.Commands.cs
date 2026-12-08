@@ -376,10 +376,10 @@ public sealed partial class EditorApp
     void HideMenuItems()
     {
         bool any = Selected.Count > 0, hiddenSome = Scene.Objects.Any(o => o.Hidden);
-        if (ImGuiNET.ImGui.MenuItem("Isolate Selection", K("/", "Shift+I", "Alt+Q"), false, any)) IsolateSelection(forceOn: true);
-        if (isolated && ImGuiNET.ImGui.MenuItem("End Isolate", K("/", "Shift+I", "Alt+Q"))) EndIsolate();
+        if (ImGuiNET.ImGui.MenuItem(MoloMax.L.TL("Isolate Selection"), K("/", "Shift+I", "Alt+Q"), false, any)) IsolateSelection(forceOn: true);
+        if (isolated && ImGuiNET.ImGui.MenuItem(MoloMax.L.TL("End Isolate"), K("/", "Shift+I", "Alt+Q"))) EndIsolate();
         // Hide Selection / Hide Unselected left the menus (the eye and Isolate do it; their keys still work)
-        if (ImGuiNET.ImGui.MenuItem("Unhide All", K("Alt+H", "Alt+H", ""), false, hiddenSome)) UnhideAll();
+        if (ImGuiNET.ImGui.MenuItem(MoloMax.L.TL("Unhide All"), K("Alt+H", "Alt+H", ""), false, hiddenSome)) UnhideAll();
     }
 
     public void SetLevel(SubObject level)

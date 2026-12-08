@@ -74,31 +74,31 @@ public sealed partial class EditorApp
         {
             float w2 = (ImGui.GetContentRegionAvail().X - 4) / 2;
             Ui.Label("Edit Geometry", Theme.TextDim);
-            if (ImGui.Button("Extrude##ep", new Vector2(w2, 0))) BeginModal(ModalKind.Extrude); ImGui.SameLine(0, 4);
-            if (ImGui.Button("Bevel##ep", new Vector2(w2, 0))) BevelFaces(0.1f, -0.05f, false);
-            if (ImGui.Button("Inset##ep", new Vector2(w2, 0))) BeginModal(ModalKind.Inset); ImGui.SameLine(0, 4);
-            if (ImGui.Button("Chamfer##ep", new Vector2(w2, 0))) BeginModal(ModalKind.Chamfer);
-            if (ImGui.Button("Connect##ep", new Vector2(w2, 0))) ConnectEdges(); ImGui.SameLine(0, 4);
-            if (ImGui.Button("Cut##ep", new Vector2(w2, 0))) BeginModal(ModalKind.Knife);
-            if (ImGui.Button("QuickSlice##ep", new Vector2(-1, 0))) BeginModal(ModalKind.QuickSlice);
+            if (ImGui.Button(MoloMax.L.TL("Extrude##ep"), new Vector2(w2, 0))) BeginModal(ModalKind.Extrude); ImGui.SameLine(0, 4);
+            if (ImGui.Button(MoloMax.L.TL("Bevel##ep"), new Vector2(w2, 0))) BevelFaces(0.1f, -0.05f, false);
+            if (ImGui.Button(MoloMax.L.TL("Inset##ep"), new Vector2(w2, 0))) BeginModal(ModalKind.Inset); ImGui.SameLine(0, 4);
+            if (ImGui.Button(MoloMax.L.TL("Chamfer##ep"), new Vector2(w2, 0))) BeginModal(ModalKind.Chamfer);
+            if (ImGui.Button(MoloMax.L.TL("Connect##ep"), new Vector2(w2, 0))) ConnectEdges(); ImGui.SameLine(0, 4);
+            if (ImGui.Button(MoloMax.L.TL("Cut##ep"), new Vector2(w2, 0))) BeginModal(ModalKind.Knife);
+            if (ImGui.Button(MoloMax.L.TL("QuickSlice##ep"), new Vector2(-1, 0))) BeginModal(ModalKind.QuickSlice);
             Theme.Tip("Two clicks: slices the whole object (or the selected polygons) along the line, like a quick slice.");
-            if (ImGui.Button("Weld##ep", new Vector2(w2, 0))) Weld(0.01f); ImGui.SameLine(0, 4);
-            if (ImGui.Button("Collapse##ep", new Vector2(w2, 0))) Collapse();
-            if (ImGui.Button("Target Weld##ep", new Vector2(-1, 0))) BeginModal(ModalKind.TargetWeld);
+            if (ImGui.Button(MoloMax.L.TL("Weld##ep"), new Vector2(w2, 0))) Weld(0.01f); ImGui.SameLine(0, 4);
+            if (ImGui.Button(MoloMax.L.TL("Collapse##ep"), new Vector2(w2, 0))) Collapse();
+            if (ImGui.Button(MoloMax.L.TL("Target Weld##ep"), new Vector2(-1, 0))) BeginModal(ModalKind.TargetWeld);
             Theme.Tip("Click a vertex, then the vertex to weld it onto (that one stays put).");
             MakePlanarUi();
             Ui.Label("Selection", Theme.TextDim);
-            if (ImGui.Button("Loop##ep", new Vector2(w2, 0))) Loop(); ImGui.SameLine(0, 4);
-            if (ImGui.Button("Ring##ep", new Vector2(w2, 0))) Ring();
+            if (ImGui.Button(MoloMax.L.TL("Loop##ep"), new Vector2(w2, 0))) Loop(); ImGui.SameLine(0, 4);
+            if (ImGui.Button(MoloMax.L.TL("Ring##ep"), new Vector2(w2, 0))) Ring();
             var s = SubSel(o);
             Ui.TextDisabled($"{o.Mesh.Verts.Count:N0} verts · {o.Mesh.Faces.Count:N0} polys · {s.Count(Level)} selected");
-            if (ImGui.Button("Done##ep", new Vector2(-1, 0))) EndModifierEdit(o);
+            if (ImGui.Button(MoloMax.L.TL("Done##ep"), new Vector2(-1, 0))) EndModifierEdit(o);
             Theme.Tip("Ends the edit (Tab does the same). The result stays in this modifier.");
         }
         else
         {
             Ui.TextDisabled(ep.HasEdit ? $"Holds an edit: {ep.Result.FN.Length:N0} polys. Pick a level to go on editing." : "No edit yet: pick a level (or select this modifier and press Tab).");
-            if (ep.HasEdit && ImGui.Button("Reset edits##ep", new Vector2(-1, 0)))
+            if (ep.HasEdit && ImGui.Button(MoloMax.L.TL("Reset edits##ep"), new Vector2(-1, 0)))
                 Do("Reset Edit Poly", () => { ep.Result = null; ep.Origin = null; ep.BasePos = null; o.Touch(); });
         }
         if (ep.Warning != null) Ui.TextColored(new Vector4(1f, 0.6f, 0.25f, 1), ep.Warning);
@@ -110,20 +110,20 @@ public sealed partial class EditorApp
         float w2 = (ImGui.GetContentRegionAvail().X - 4) / 2;
         if (!editing)
         {
-            if (ImGui.Button("Open UV Editor##uw", new Vector2(-1, 0))) { EditModifier(o, index, SubObject.Polygon); OpenUvEditor(); }
+            if (ImGui.Button(MoloMax.L.TL("Open UV Editor##uw"), new Vector2(-1, 0))) { EditModifier(o, index, SubObject.Polygon); OpenUvEditor(); }
             Theme.Tip("Edit the UVs of this step: select faces, move / scale islands, Peel, Relax, Stitch.");
         }
         else
         {
             if (Theme.Toggle("Faces##uwl", Level == SubObject.Polygon, new Vector2(w2, 0))) SetLevelDirect(SubObject.Polygon); ImGui.SameLine(0, 4);
             if (Theme.Toggle("Edges (seams)##uwl", Level == SubObject.Edge, new Vector2(w2, 0))) SetLevelDirect(SubObject.Edge);
-            if (ImGui.Button("UV Editor##uw2", new Vector2(w2, 0))) OpenUvEditor(); ImGui.SameLine(0, 4);
-            if (ImGui.Button("Done##uw", new Vector2(w2, 0))) { EndModifierEdit(o); uvOpen = false; }
+            if (ImGui.Button(MoloMax.L.TL("UV Editor##uw2"), new Vector2(w2, 0))) OpenUvEditor(); ImGui.SameLine(0, 4);
+            if (ImGui.Button(MoloMax.L.TL("Done##uw"), new Vector2(w2, 0))) { EndModifierEdit(o); uvOpen = false; }
         }
         Ui.Label("Unwrap", Theme.TextDim);
         ImGui.SetNextItemWidth(-1);
-        if (ImGui.SliderFloat("##uwang", ref uw.AngleLimit, 10, 89, "Seam angle %.0f°")) Dirty = true;
-        if (ImGui.Button("Auto Unwrap##uw", new Vector2(-1, 26)))
+        if (ImGui.SliderFloat(MoloMax.L.TL("##uwang"), ref uw.AngleLimit, 10, 89, "Seam angle %.0f°")) Dirty = true;
+        if (ImGui.Button(MoloMax.L.TL("Auto Unwrap##uw"), new Vector2(-1, 26)))
             UnwrapOp(o, index, uw, "Auto Unwrap", (m, faces, mod) =>
             {
                 var (n, seams) = UvUnfold.AutoUnwrap(m, mod.AngleLimit, faces);
@@ -135,7 +135,7 @@ public sealed partial class EditorApp
                 SetStatus($"Auto Unwrap: {n} charts, {seams.Count} seams.");
             });
         Theme.Tip("Molo Auto UV chain: automatic seams (sharp edges, materials, tubes and closed shapes cut), unfold, same texel density, pack.");
-        if (ImGui.Button("Peel##uw", new Vector2(w2, 0)))
+        if (ImGui.Button(MoloMax.L.TL("Peel##uw"), new Vector2(w2, 0)))
             UnwrapOp(o, index, uw, "Peel", (m, faces, mod) =>
             {
                 var seams = mod.SeamSet(); if (seams.Count == 0) seams = UvUnfold.AutoSeams(m, mod.AngleLimit, faces);
@@ -144,43 +144,43 @@ public sealed partial class EditorApp
             });
         Theme.Tip("Unfolds the faces along the seams (least squares conformal), then packs.");
         ImGui.SameLine(0, 4);
-        if (ImGui.Button("Smart Project##uw", new Vector2(w2, 0)))
+        if (ImGui.Button(MoloMax.L.TL("Smart Project##uw"), new Vector2(w2, 0)))
             UnwrapOp(o, index, uw, "Smart Project", (m, faces, mod) => { UvUnwrap.SmartProject(m, mod.AngleLimit, 0.004f, faces); });
-        if (ImGui.Button("Relax##uw", new Vector2(w2, 0)))
+        if (ImGui.Button(MoloMax.L.TL("Relax##uw"), new Vector2(w2, 0)))
             UnwrapOp(o, index, uw, "Relax", (m, faces, mod) => UvUnfold.Relax(m, faces, 80));
         Theme.Tip("Evens out stretched UVs (edge lengths pulled toward the 3D lengths).");
         ImGui.SameLine(0, 4);
         ImGui.BeginDisabled(!editing);
-        if (ImGui.Button("Stitch##uw", new Vector2(w2, 0)))
+        if (ImGui.Button(MoloMax.L.TL("Stitch##uw"), new Vector2(w2, 0)))
             UnwrapOp(o, index, uw, "Stitch", (m, faces, mod) => { int n = UvUnfold.Stitch(m, faces); SetStatus(n > 0 ? $"Stitched {n} island(s) onto the biggest one." : "Stitch: select faces in two islands that share an edge."); });
         ImGui.EndDisabled();
         Theme.Tip("Select faces of two islands that touch in 3D: the smaller island moves onto the bigger one and their edge is welded.");
-        if (ImGui.Button("Pack##uw", new Vector2(-1, 0)))
+        if (ImGui.Button(MoloMax.L.TL("Pack##uw"), new Vector2(-1, 0)))
             UnwrapOp(o, index, uw, "Pack", (m, faces, mod) => UvTools.Pack(m, faces));
         Ui.Label("Texel density", Theme.TextDim);
         ImGui.SetNextItemWidth(w2);
-        if (ImGui.DragFloat("##uwden", ref uw.Density, 2, 16, 4096, "%.0f px/m")) Dirty = true;
+        if (ImGui.DragFloat(MoloMax.L.TL("##uwden"), ref uw.Density, 2, 16, 4096, "%.0f px/m")) Dirty = true;
         ImGui.SameLine(0, 4); ImGui.SetNextItemWidth(-1);
         int ts = Array.IndexOf(new[] { 256, 512, 1024, 2048, 4096 }, uw.TextureSize); if (ts < 0) ts = 2;
-        if (ImGui.Combo("##uwts", ref ts, new[] { "256", "512", "1024", "2048", "4096" }, 5)) { uw.TextureSize = new[] { 256, 512, 1024, 2048, 4096 }[ts]; Dirty = true; }
-        if (ImGui.Button("Set density##uw", new Vector2(w2, 0)))
+        if (ImGui.Combo(MoloMax.L.TL("##uwts"), ref ts, new[] { "256", "512", "1024", "2048", "4096" }, 5)) { uw.TextureSize = new[] { 256, 512, 1024, 2048, 4096 }[ts]; Dirty = true; }
+        if (ImGui.Button(MoloMax.L.TL("Set density##uw"), new Vector2(w2, 0)))
             UnwrapOp(o, index, uw, "Set Texel Density", (m, faces, mod) => UvTools.SetDensity(m, faces, mod.Density, mod.TextureSize));
         ImGui.SameLine(0, 4);
-        if (ImGui.Button("Measure##uw", new Vector2(w2, 0)))
+        if (ImGui.Button(MoloMax.L.TL("Measure##uw"), new Vector2(w2, 0)))
         {
             var input = editing ? o.Mesh : uw.BeginEdit(ModifierStack.Evaluate(o.ModEdit?.Base ?? o.Mesh, o.FullStack.Take(index).ToList(), false, false));
             uw.Density = MathF.Round(UvTools.TexelDensity(input, Enumerable.Range(0, input.Faces.Count), uw.TextureSize));
         }
         Ui.Label($"Seams ({uw.Seams?.Length / 2 ?? 0})", Theme.TextDim);
         ImGui.BeginDisabled(!editing || Level != SubObject.Edge);
-        if (ImGui.Button("Mark selected##uws", new Vector2(w2, 0))) Do("Mark Seams", () => { uw.SetSeams(uw.SeamSet().Union(SubSel(o).Edges)); });
+        if (ImGui.Button(MoloMax.L.TL("Mark selected##uws"), new Vector2(w2, 0))) Do("Mark Seams", () => { uw.SetSeams(uw.SeamSet().Union(SubSel(o).Edges)); });
         ImGui.SameLine(0, 4);
-        if (ImGui.Button("Clear selected##uws", new Vector2(w2, 0))) Do("Clear Seams", () => { var s = uw.SeamSet(); s.ExceptWith(SubSel(o).Edges); uw.SetSeams(s); });
+        if (ImGui.Button(MoloMax.L.TL("Clear selected##uws"), new Vector2(w2, 0))) Do("Clear Seams", () => { var s = uw.SeamSet(); s.ExceptWith(SubSel(o).Edges); uw.SetSeams(s); });
         ImGui.EndDisabled();
-        if (ImGui.Button("Seams from islands##uws", new Vector2(w2, 0)))
+        if (ImGui.Button(MoloMax.L.TL("Seams from islands##uws"), new Vector2(w2, 0)))
             UnwrapOp(o, index, uw, "Seams from UV Islands", (m, faces, mod) => mod.SetSeams(UvUnfold.SeamsFromUv(m)));
         ImGui.SameLine(0, 4);
-        if (ImGui.Button("Clear all##uws", new Vector2(w2, 0))) Do("Clear Seams", () => uw.Seams = null);
+        if (ImGui.Button(MoloMax.L.TL("Clear all##uws"), new Vector2(w2, 0))) Do("Clear Seams", () => uw.Seams = null);
         if (uw.Warning != null) Ui.TextColored(new Vector4(1f, 0.6f, 0.25f, 1), uw.Warning);
     }
 

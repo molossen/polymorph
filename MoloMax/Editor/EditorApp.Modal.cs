@@ -574,7 +574,7 @@ public sealed partial class EditorApp
         ImGui.SetNextWindowBgAlpha(0.92f);
         ImGui.Begin("##knifepanel", ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoFocusOnAppearing);
         Ui.Heading("Knife");
-        ImGui.TextDisabled("Angle step (1-4, Shift = 45°)");
+        ImGui.TextDisabled(MoloMax.L.T("Angle step (1-4, Shift = 45°)"));
         int[] steps = { 0, 15, 45, 90 };
         for (int i = 0; i < steps.Length; i++)
         {
@@ -584,9 +584,9 @@ public sealed partial class EditorApp
             if (ImGui.Button((steps[i] == 0 ? "Free" : steps[i] + "°") + "##ks", new Vector2(50, 0))) knifeSnap = steps[i];
             if (on) ImGui.PopStyleColor();
         }
-        ImGui.Checkbox("Straight on world axes (A)", ref knifeWorld);
+        ImGui.Checkbox(MoloMax.L.TL("Straight on world axes (A)"), ref knifeWorld);
         Theme.Tip("The cut is turned onto the nearest axis (X, Y or Z) through the point you clicked: perfectly level or plumb lines");
-        ImGui.Checkbox("Visible faces only (V)", ref knifeVisibleOnly);
+        ImGui.Checkbox(MoloMax.L.TL("Visible faces only (V)"), ref knifeVisibleOnly);
         Theme.Tip("Off: the cut goes through the whole mesh, the back too. On: only the faces turned towards you");
         ImGui.End();
         KnifeHeader();
@@ -605,7 +605,7 @@ public sealed partial class EditorApp
         ImGui.SetNextWindowBgAlpha(0.92f);
         ImGui.Begin("##loopcutpanel", ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoFocusOnAppearing);
         Ui.Heading("Loop Cut");
-        ImGui.SetNextItemWidth(160); ImGui.SliderInt("Cuts", ref loopCuts, 1, 32);
+        ImGui.SetNextItemWidth(160); ImGui.SliderInt(MoloMax.L.TL("Cuts"), ref loopCuts, 1, 32);
         Theme.Tip("Number of loops, evenly spaced (mouse wheel, + / -)");
         if (ImGui.Button(loopCross ? "Direction: across (Tab)" : "Direction: along (Tab)", new Vector2(200, 0))) loopCross = !loopCross;
         Theme.Tip("Turns the cut the other way on the same faces");

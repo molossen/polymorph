@@ -312,26 +312,26 @@ public sealed partial class EditorApp
         Ui.Text("Model on the map");
         Theme.Tip("Everything made here is written with the map: new models, an MLO when you draw rooms, and the entities that place them.");
         float w2 = (ImGui.GetContentRegionAvail().X - 4) / 2;
-        if (ImGui.Button("Box here", new Vector2(w2, 0))) { Cursor3D = MapGround(); AddPrimitive(CreateKind.Box); }
+        if (ImGui.Button(MoloMax.L.TL("Box here"), new Vector2(w2, 0))) { Cursor3D = MapGround(); AddPrimitive(CreateKind.Box); }
         TutRect("map_box");
         Theme.Tip("A box on the ground at the middle of the view. Tab (or 1-5) to edit it like in MODEL mode.");
         ImGui.SameLine(0, 4);
-        if (ImGui.Button("MLO rooms here", new Vector2(w2, 0))) OpenPlanOnMap();
+        if (ImGui.Button(MoloMax.L.TL("MLO rooms here"), new Vector2(w2, 0))) OpenPlanOnMap();
         TutRect("map_mlo");
         Theme.Tip("Opens the MLO Room Builder with its plan on the ground at the middle of the view: the rooms build right on the map.");
         if (Current != null && entOf.ContainsKey(Current.Id))
         {
-            if (ImGui.Button("Edit this game model", new Vector2(-1, 0)) && EditInPlace(Current)) SetLevel(SubObject.Polygon);
+            if (ImGui.Button(MoloMax.L.TL("Edit this game model"), new Vector2(-1, 0)) && EditInPlace(Current)) SetLevel(SubObject.Polygon);
             TutRect("map_edit");
             Theme.Tip("Makes your own copy of the selected game model, right where it is, and opens it in edit mode.");
         }
-        if (ImGui.Button("Import a 3D scene here...", new Vector2(w2, 0))) ImportSceneOnMapDialog();
+        if (ImGui.Button(MoloMax.L.TL("Import a 3D scene here..."), new Vector2(w2, 0))) ImportSceneOnMapDialog();
         TutRect("map_import");
         Theme.Tip("A Polymorph scene (.mmx), a .glb / .obj or a GTA model, put on the ground at the middle of the view. It is saved with the map.");
         ImGui.SameLine(0, 4);
         var ms = otherMode?.Scene;
         ImGui.BeginDisabled(ms == null || ms.Objects.Count == 0);
-        if (ImGui.Button("My MODEL scene here", new Vector2(w2, 0)) && ms != null) AskPlaceOnMap(ms, "MODEL scene", string.IsNullOrEmpty(CurrentFile) ? null : Path.GetDirectoryName(CurrentFile));
+        if (ImGui.Button(MoloMax.L.TL("My MODEL scene here"), new Vector2(w2, 0)) && ms != null) AskPlaceOnMap(ms, "MODEL scene", string.IsNullOrEmpty(CurrentFile) ? null : Path.GetDirectoryName(CurrentFile));
         ImGui.EndDisabled();
         Theme.Tip("A copy of what you modeled in MODEL mode, on the ground at the middle of the view.");
         var n = MapBuildObjects().Count;

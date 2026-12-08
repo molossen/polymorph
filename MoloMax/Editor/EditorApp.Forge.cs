@@ -49,7 +49,7 @@ public sealed partial class EditorApp
         if (game != null) return false;
         Ui.TextWrapped("The donors come from your GTA V files.");
         if (gameTask != null && !gameTask.IsCompleted) Ui.TextDisabled("Loading the game files...");
-        else if (ImGui.Button("Load the game files", new Vector2(-1, 0)))
+        else if (ImGui.Button(MoloMax.L.TL("Load the game files"), new Vector2(-1, 0)))
         {
             if (MoloMax.Core.Gta.Game.GameFiles.LooksLikeGta(Settings.GtaFolder, out _)) StartGameLoad(Settings.GtaFolder); else SetStatus("Set the GTA V folder in the Scene tab first.");
         }
@@ -105,30 +105,30 @@ public sealed partial class EditorApp
         if (ForgeNeedsGame()) return;
         var labels = WeaponForge.Donors.Select(d => d.Label).ToArray();
         ImGui.SetNextItemWidth(-90);
-        if (ImGui.Combo("Donor", ref weaponDonor, labels, labels.Length)) { weaponBones = null; weaponMuzzle = null; }
+        if (ImGui.Combo(MoloMax.L.TL("Donor"), ref weaponDonor, labels, labels.Length)) { weaponBones = null; weaponMuzzle = null; }
         var donor = WeaponForge.Donors[weaponDonor];
-        if (ImGui.Button("1. Show the donor", new Vector2(-1, 0))) LoadWeaponDonor();
+        if (ImGui.Button(MoloMax.L.TL("1. Show the donor"), new Vector2(-1, 0))) LoadWeaponDonor();
         TutRect("wf_donor");
         Theme.Tip("Brings the game weapon in as an orange ghost at the origin, with its bones.");
         var sel = ForgeSelection();
-        ImGui.Checkbox("Same size as the donor", ref weaponMatchSize);
+        ImGui.Checkbox(MoloMax.L.TL("Same size as the donor"), ref weaponMatchSize);
         ImGui.BeginDisabled(weaponBones == null || sel.Count == 0);
-        if (ImGui.Button("2. Fit my model on it", new Vector2(-1, 0))) FitWeapon(sel);
+        if (ImGui.Button(MoloMax.L.TL("2. Fit my model on it"), new Vector2(-1, 0))) FitWeapon(sel);
         TutRect("wf_fit");
         ImGui.EndDisabled();
         Theme.Tip("Select your model: its barrel (the thin end) goes on the donor's muzzle, same length, centred. Fine-tune with the gizmo.");
         if (weaponMuzzle is { } mz)
         {
             var v = mz; ImGui.SetNextItemWidth(-90);
-            if (ImGui.DragFloat3("Muzzle", ref v, 0.002f)) weaponMuzzle = v;
+            if (ImGui.DragFloat3(MoloMax.L.TL("Muzzle"), ref v, 0.002f)) weaponMuzzle = v;
             Theme.Tip("Where the bullets and the flash come out (the gun_muzzle bone).");
         }
         ImGui.Separator();
-        ImGui.RadioButton("Add-on weapon", !weaponReplace); if (ImGui.IsItemClicked()) weaponReplace = false;
+        ImGui.RadioButton(MoloMax.L.TL("Add-on weapon"), !weaponReplace); if (ImGui.IsItemClicked()) weaponReplace = false;
         ImGui.SameLine(); ImGui.RadioButton($"Replace the {donor.Label.ToLowerInvariant()}", weaponReplace); if (ImGui.IsItemClicked()) weaponReplace = true;
-        if (!weaponReplace) { ImGui.SetNextItemWidth(-90); ImGui.InputText("Name", ref weaponName, 40); }
+        if (!weaponReplace) { ImGui.SetNextItemWidth(-90); ImGui.InputText(MoloMax.L.TL("Name"), ref weaponName, 40); }
         ImGui.BeginDisabled(sel.Count == 0);
-        if (ImGui.Button("3. Make the weapon", new Vector2(-1, 30))) ExportWeapon(sel);
+        if (ImGui.Button(MoloMax.L.TL("3. Make the weapon"), new Vector2(-1, 30))) ExportWeapon(sel);
         TutRect("wf_make");
         ImGui.EndDisabled();
         Theme.Tip(weaponReplace ? "Streams your model under the donor's name: every one in game becomes yours." : "A new weapon with its metas cloned from the donor (stats, animations), fxmanifest and a /give command.");
@@ -175,37 +175,37 @@ public sealed partial class EditorApp
         Ui.TextWrapped("Turn a 3D car into a FiveM vehicle: it takes the skeleton, wheels, collision and handling of a game car.");
         if (ForgeNeedsGame()) return;
         ImGui.SetNextItemWidth(-90);
-        if (ImGui.BeginCombo("Donor##2", vehicleDonorName))
+        if (ImGui.BeginCombo(MoloMax.L.TL("Donor##2"), vehicleDonorName))
         {
             foreach (var n in VehicleForge.Suggested) if (ImGui.Selectable(n, n == vehicleDonorName)) vehicleDonorName = n;
             ImGui.EndCombo();
         }
-        ImGui.SetNextItemWidth(-90); ImGui.InputText("Other", ref vehicleDonorName, 32);
+        ImGui.SetNextItemWidth(-90); ImGui.InputText(MoloMax.L.TL("Other"), ref vehicleDonorName, 32);
         Theme.Tip("Any game vehicle name (the spawn name): pick one about the size and type of your car.");
-        if (ImGui.Button("1. Show the donor##2", new Vector2(-1, 0))) LoadVehicleDonor();
+        if (ImGui.Button(MoloMax.L.TL("1. Show the donor##2"), new Vector2(-1, 0))) LoadVehicleDonor();
         TutRect("vf_donor");
         var sel = ForgeSelection();
-        ImGui.Checkbox("My car faces +X / +Y", ref vehicleFrontPositive);
+        ImGui.Checkbox(MoloMax.L.TL("My car faces +X / +Y"), ref vehicleFrontPositive);
         Theme.Tip("Which end of your model is the front, along its length (untick if it comes out backwards).");
         ImGui.BeginDisabled(sel.Count == 0);
-        if (ImGui.Button("2. Find my wheels", new Vector2(-1, 0))) FindVehicleWheels(sel);
+        if (ImGui.Button(MoloMax.L.TL("2. Find my wheels"), new Vector2(-1, 0))) FindVehicleWheels(sel);
         TutRect("vf_wheels");
         ImGui.EndDisabled();
         Theme.Tip("Looks for four separate round parts low in the model, one per corner.");
         if (vehicleWheels != null) Ui.TextDisabled("Wheels: " + string.Join("  ", vehicleWheels.Select(w => $"{w.Key[6..]}")));
-        ImGui.Checkbox("Keep the proportions", ref vehicleKeepProportions);
+        ImGui.Checkbox(MoloMax.L.TL("Keep the proportions"), ref vehicleKeepProportions);
         Theme.Tip("Off: stretched a little so your wheels land exactly on the donor's. On: same scale on every axis.");
         ImGui.BeginDisabled(vehicleWheels == null || vehicleDonor == null);
-        if (ImGui.Button("3. Fit on the donor's wheels", new Vector2(-1, 0))) FitVehicle(sel);
+        if (ImGui.Button(MoloMax.L.TL("3. Fit on the donor's wheels"), new Vector2(-1, 0))) FitVehicle(sel);
         TutRect("vf_fit");
         ImGui.EndDisabled();
         ImGui.Separator();
-        ImGui.Checkbox("Use the donor's wheels (they turn)", ref vehicleDonorWheels);
+        ImGui.Checkbox(MoloMax.L.TL("Use the donor's wheels (they turn)"), ref vehicleDonorWheels);
         Theme.Tip("Your wheels are left out of the body; the donor's steer and spin.");
-        ImGui.SetNextItemWidth(-90); ImGui.InputText("Spawn name", ref vehicleName, 24);
-        ImGui.SetNextItemWidth(-90); ImGui.InputText("Label", ref vehicleLabel, 40);
+        ImGui.SetNextItemWidth(-90); ImGui.InputText(MoloMax.L.TL("Spawn name"), ref vehicleName, 24);
+        ImGui.SetNextItemWidth(-90); ImGui.InputText(MoloMax.L.TL("Label"), ref vehicleLabel, 40);
         ImGui.BeginDisabled(sel.Count == 0 || vehicleDonor == null);
-        if (ImGui.Button("4. Make the vehicle", new Vector2(-1, 30))) ExportVehicle(sel);
+        if (ImGui.Button(MoloMax.L.TL("4. Make the vehicle"), new Vector2(-1, 30))) ExportVehicle(sel);
         TutRect("vf_make");
         ImGui.EndDisabled();
         Theme.Tip("Writes name.yft (+ _hi), the donor's textures, vehicles / handling / carvariations metas cloned from the donor, fxmanifest and a /spawn command.");
@@ -291,20 +291,20 @@ public sealed partial class EditorApp
         if (ForgeNeedsGame()) return;
         var labels = PedForge.Donors.Select(d => d.Label).ToArray();
         ImGui.SetNextItemWidth(-90);
-        if (ImGui.Combo("Donor##ped", ref pedDonor, labels, labels.Length)) pedBody = null;
-        if (ImGui.Button("1. Show the donor##ped", new Vector2(-1, 0))) LoadPedDonor();
+        if (ImGui.Combo(MoloMax.L.TL("Donor##ped"), ref pedDonor, labels, labels.Length)) pedBody = null;
+        if (ImGui.Button(MoloMax.L.TL("1. Show the donor##ped"), new Vector2(-1, 0))) LoadPedDonor();
         TutRect("pf_donor");
         Theme.Tip("Brings the game ped in as an orange ghost at the origin (its body in the bind pose, with its main bones).");
         var sel = ForgeSelection();
         ImGui.BeginDisabled(pedBody == null || sel.Count == 0);
-        if (ImGui.Button("2. Fit my model on it##ped", new Vector2(-1, 0))) FitPed(sel);
+        if (ImGui.Button(MoloMax.L.TL("2. Fit my model on it##ped"), new Vector2(-1, 0))) FitPed(sel);
         TutRect("pf_fit");
         ImGui.EndDisabled();
         Theme.Tip("Same height as the donor, feet on its feet, centred. Then pose-match by hand: arms, legs and head over the donor's (the weights come from the nearest point of its body).");
         ImGui.Separator();
-        ImGui.SetNextItemWidth(-90); ImGui.InputText("Name##ped", ref pedName, 32);
+        ImGui.SetNextItemWidth(-90); ImGui.InputText(MoloMax.L.TL("Name##ped"), ref pedName, 32);
         ImGui.BeginDisabled(sel.Count == 0);
-        if (ImGui.Button("3. Make the ped", new Vector2(-1, 30))) ExportPed(sel);
+        if (ImGui.Button(MoloMax.L.TL("3. Make the ped"), new Vector2(-1, 30))) ExportPed(sel);
         TutRect("pf_make");
         ImGui.EndDisabled();
         Theme.Tip("Writes name.ydd (your model, skinned), .ytd (its texture), .ymt (variations), .yft (the donor's skeleton and ragdoll), peds.meta cloned from the donor, fxmanifest and a /name command to become the ped.");
@@ -346,7 +346,7 @@ public sealed partial class EditorApp
     void ForgeOutputUi()
     {
         var f = ForgeOutputFolder();
-        ImGui.SetNextItemWidth(-90); ImGui.InputText("Output", ref f, 400); forgeOut = f;
+        ImGui.SetNextItemWidth(-90); ImGui.InputText(MoloMax.L.TL("Output"), ref f, 400); forgeOut = f;
         Theme.Tip("Where the resource folder is written (your FiveM server's resources folder).");
     }
 
@@ -357,7 +357,7 @@ public sealed partial class EditorApp
         foreach (var e in forgeReport.Errors) { ImGui.PushStyleColor(ImGuiCol.Text, new Vector4(1, 0.4f, 0.35f, 1)); Ui.TextWrapped(e); ImGui.PopStyleColor(); }
         foreach (var w in forgeReport.Warnings) { ImGui.PushStyleColor(ImGuiCol.Text, new Vector4(1, 0.8f, 0.3f, 1)); Ui.TextWrapped(w); ImGui.PopStyleColor(); }
         foreach (var i in forgeReport.Info) Ui.TextWrapped(i);
-        if (forgeReport.Folder != null && Directory.Exists(forgeReport.Folder) && ImGui.Button("Open the folder", new Vector2(-1, 0)))
+        if (forgeReport.Folder != null && Directory.Exists(forgeReport.Folder) && ImGui.Button(MoloMax.L.TL("Open the folder"), new Vector2(-1, 0)))
             try { System.Diagnostics.Process.Start("explorer.exe", forgeReport.Folder); } catch { }
     }
 

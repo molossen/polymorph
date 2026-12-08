@@ -43,11 +43,11 @@ public sealed partial class EditorApp
     {
         float fw = ImGui.GetContentRegionAvail().X;
         ImGui.SetNextItemWidth(fw - 60);
-        ImGui.InputTextWithHint("##filter", "Find...", ref explorerFilter, 64);
+        ImGui.InputTextWithHint(MoloMax.L.TL("##filter"), "Find...", ref explorerFilter, 64);
         ImGui.SameLine(0, 4);
         bool typed = outFilter != OutFilter.None;
         if (typed) { ImGui.PushStyleColor(ImGuiCol.Button, Theme.ToggleOn); }
-        if (ImGui.Button("\u2261##of", new Vector2(26, 0))) ImGui.OpenPopup("##outfilter");
+        if (ImGui.Button(MoloMax.L.TL("\u2261##of"), new Vector2(26, 0))) ImGui.OpenPopup("##outfilter");
         if (typed) ImGui.PopStyleColor();
         Theme.Tip(typed ? "Filter on: " + outFilter : "Show only some kinds of objects");
         if (ImGui.BeginPopup("##outfilter"))
@@ -60,20 +60,20 @@ public sealed partial class EditorApp
                 if (ImGui.Checkbox(FilterLabel(f), ref on)) outFilter = on ? outFilter | f : outFilter & ~f;
             }
             ImGui.Separator();
-            if (ImGui.Button("Clear", new Vector2(-1, 0))) outFilter = OutFilter.None;
+            if (ImGui.Button(MoloMax.L.TL("Clear"), new Vector2(-1, 0))) outFilter = OutFilter.None;
             ImGui.EndPopup();
         }
         ImGui.SameLine(0, 4);
-        if (ImGui.Button("+##nf", new Vector2(26, 0))) NewFolder(true);
+        if (ImGui.Button(MoloMax.L.TL("+##nf"), new Vector2(26, 0))) NewFolder(true);
         Theme.Tip("New folder (selected objects go inside)");
         float b3 = (fw - 8) / 3;
-        if (ImGui.Button("Drawable", new Vector2(b3, 0))) CreateDrawable();
+        if (ImGui.Button(MoloMax.L.TL("Drawable"), new Vector2(b3, 0))) CreateDrawable();
         Theme.Tip("GIMS: put the selected game meshes (and their collision) under a new Drawable. One Drawable = one .ydr.");
         ImGui.SameLine(0, 4);
-        if (ImGui.Button("Col group", new Vector2(b3, 0))) CreateCollisionGroup();
+        if (ImGui.Button(MoloMax.L.TL("Col group"), new Vector2(b3, 0))) CreateCollisionGroup();
         Theme.Tip("GIMS 'Drawable Col': a folder under the Drawable that holds its collision meshes (drag collisions into it)");
         ImGui.SameLine(0, 4);
-        if (ImGui.Button("Collision", new Vector2(-1, 0))) CollisionFromSelection();
+        if (ImGui.Button(MoloMax.L.TL("Collision"), new Vector2(-1, 0))) CollisionFromSelection();
         Theme.Tip("Copy the selected meshes as Collision, into the Drawable's collision group");
         // what the view and the list show: everything, only the drawables, only the collisions
         float b4 = (fw - 12 - 52) / 3;
@@ -85,10 +85,10 @@ public sealed partial class EditorApp
         }
         Theme.Tip("Show only the drawables or only the collisions, in the view and in this list. All brings everything back.");
         ImGui.SameLine(0, 4);
-        if (ImGui.Button("\u2212##coll", new Vector2(24, 0))) CollapseAll();
+        if (ImGui.Button(MoloMax.L.TL("\u2212##coll"), new Vector2(24, 0))) CollapseAll();
         Theme.Tip("Collapse all");
         ImGui.SameLine(0, 4);
-        if (ImGui.Button("+##expa", new Vector2(24, 0))) ExpandAll();
+        if (ImGui.Button(MoloMax.L.TL("+##expa"), new Vector2(24, 0))) ExpandAll();
         Theme.Tip("Expand all");
 
         bool filtering = explorerFilter.Length > 0 || outFilter != OutFilter.None;
@@ -180,10 +180,10 @@ public sealed partial class EditorApp
         if (ImGui.IsItemActive() && outBandStart == null && ImGui.IsMouseDragging(ImGuiMouseButton.Left, 4)) BeginOutlinerBand();
         if (ImGui.BeginPopupContextItem("##emptyctx"))
         {
-            if (ImGui.MenuItem("New folder")) NewFolder(false);
+            if (ImGui.MenuItem(MoloMax.L.TL("New folder"))) NewFolder(false);
             ImGui.Separator();
-            if (ImGui.MenuItem("Collapse all")) CollapseAll();
-            if (ImGui.MenuItem("Expand all")) ExpandAll();
+            if (ImGui.MenuItem(MoloMax.L.TL("Collapse all"))) CollapseAll();
+            if (ImGui.MenuItem(MoloMax.L.TL("Expand all"))) ExpandAll();
             ImGui.EndPopup();
         }
         UpdateOutlinerBand();
@@ -356,14 +356,14 @@ public sealed partial class EditorApp
         {
             ImGui.SetNextItemWidth(-1);
             if (folderRenameFocus) { ImGui.SetKeyboardFocusHere(); folderRenameFocus = false; }
-            if (ImGui.InputText("##frn", ref folderRenameBuf, 63, ImGuiInputTextFlags.EnterReturnsTrue | ImGuiInputTextFlags.AutoSelectAll)) RenameFolder(folder, folderRenameBuf.Trim());
+            if (ImGui.InputText(MoloMax.L.TL("##frn"), ref folderRenameBuf, 63, ImGuiInputTextFlags.EnterReturnsTrue | ImGuiInputTextFlags.AutoSelectAll)) RenameFolder(folder, folderRenameBuf.Trim());
             if (ImGui.IsItemDeactivated()) folderRename = null;
             ImGui.PopID();
             return;
         }
         bool isOpen = !closedFolders.Contains(folder);
         ImGui.SetNextItemOpen(isOpen);
-        bool open = ImGui.TreeNodeEx("##fold", ImGuiTreeNodeFlags.SpanAvailWidth | ImGuiTreeNodeFlags.OpenOnArrow | ImGuiTreeNodeFlags.OpenOnDoubleClick | ImGuiTreeNodeFlags.NoTreePushOnOpen, "");
+        bool open = ImGui.TreeNodeEx(MoloMax.L.TL("##fold"), ImGuiTreeNodeFlags.SpanAvailWidth | ImGuiTreeNodeFlags.OpenOnArrow | ImGuiTreeNodeFlags.OpenOnDoubleClick | ImGuiTreeNodeFlags.NoTreePushOnOpen, "");
         if (open != isOpen) { if (open) { closedFolders.Remove(folder); outUserOpened.Add(folder); } else { closedFolders.Add(folder); outUserOpened.Remove(folder); } }
         var min = ImGui.GetItemRectMin();
         if (ImGui.IsItemClicked(ImGuiMouseButton.Left) && !ImGui.IsItemToggledOpen())
@@ -374,25 +374,25 @@ public sealed partial class EditorApp
         FolderDropTarget(folder);
         if (ImGui.BeginPopupContextItem("##fctx"))
         {
-            if (ImGui.MenuItem("Select objects")) SelectObjects(objs, false);
-            if (ImGui.MenuItem("Collapse all")) CollapseAll();
-            if (ImGui.MenuItem("Expand all")) ExpandAll();
-            if (ImGui.MenuItem("Move selection here", null, false, Selected.Count > 0)) MoveToFolder(SelObjects().ToList(), folder, unlink: true);
+            if (ImGui.MenuItem(MoloMax.L.TL("Select objects"))) SelectObjects(objs, false);
+            if (ImGui.MenuItem(MoloMax.L.TL("Collapse all"))) CollapseAll();
+            if (ImGui.MenuItem(MoloMax.L.TL("Expand all"))) ExpandAll();
+            if (ImGui.MenuItem(MoloMax.L.TL("Move selection here"), null, false, Selected.Count > 0)) MoveToFolder(SelObjects().ToList(), folder, unlink: true);
             ImGui.Separator();
-            if (ImGui.MenuItem("Expand all")) { closedFolders.Clear(); closedObjs.Clear(); }
-            if (ImGui.MenuItem("Collapse all")) { foreach (var o in Scene.Objects) closedObjs.Add(o.Id); }
+            if (ImGui.MenuItem(MoloMax.L.TL("Expand all"))) { closedFolders.Clear(); closedObjs.Clear(); }
+            if (ImGui.MenuItem(MoloMax.L.TL("Collapse all"))) { foreach (var o in Scene.Objects) closedObjs.Add(o.Id); }
             ImGui.Separator();
             if (MapMode && mapDocs.TryGetValue(folder, out var fdoc))
             {
-                if (ImGui.MenuItem("Save this .ymap", "Ctrl+S")) SaveMapDoc(fdoc);
-                if (ImGui.MenuItem("Save this .ymap as...")) SaveMapDoc(fdoc, saveAs: true);
+                if (ImGui.MenuItem(MoloMax.L.TL("Save this .ymap"), "Ctrl+S")) SaveMapDoc(fdoc);
+                if (ImGui.MenuItem(MoloMax.L.TL("Save this .ymap as..."))) SaveMapDoc(fdoc, saveAs: true);
                 ImGui.Separator();
             }
-            if (ImGui.MenuItem("New folder")) NewFolder(false);
+            if (ImGui.MenuItem(MoloMax.L.TL("New folder"))) NewFolder(false);
             if (folder != "")
             {
-                if (ImGui.MenuItem("Rename")) { folderRename = folder; folderRenameBuf = folder; folderRenameFocus = true; }
-                if (ImGui.MenuItem("Delete folder (keep objects)")) DeleteFolder(folder);
+                if (ImGui.MenuItem(MoloMax.L.TL("Rename"))) { folderRename = folder; folderRenameBuf = folder; folderRenameFocus = true; }
+                if (ImGui.MenuItem(MoloMax.L.TL("Delete folder (keep objects)"))) DeleteFolder(folder);
             }
             ImGui.EndPopup();
         }
@@ -438,7 +438,7 @@ public sealed partial class EditorApp
         {
             ImGui.SetNextItemWidth(-1);
             if (renameFocus) { ImGui.SetKeyboardFocusHere(); renameFocus = false; }
-            if (ImGui.InputText("##rn", ref renameBuf, 63, ImGuiInputTextFlags.EnterReturnsTrue | ImGuiInputTextFlags.AutoSelectAll))
+            if (ImGui.InputText(MoloMax.L.TL("##rn"), ref renameBuf, 63, ImGuiInputTextFlags.EnterReturnsTrue | ImGuiInputTextFlags.AutoSelectAll))
             {
                 var newName = renameBuf.Trim();
                 if (newName.Length > 0) Do("Rename", () => o.Name = newName);
@@ -459,7 +459,7 @@ public sealed partial class EditorApp
         var flags = ImGuiTreeNodeFlags.SpanAvailWidth | ImGuiTreeNodeFlags.OpenOnArrow | ImGuiTreeNodeFlags.NoTreePushOnOpen | (sel ? ImGuiTreeNodeFlags.Selected : 0)
                   | (kids.Count == 0 ? ImGuiTreeNodeFlags.Leaf : 0);
         if (kids.Count > 0) ImGui.SetNextItemOpen(isOpen);
-        bool open = ImGui.TreeNodeEx("##obj", flags, "");
+        bool open = ImGui.TreeNodeEx(MoloMax.L.TL("##obj"), flags, "");
         if (sel) ImGui.PopStyleColor(3);
         if (kids.Count > 0 && open != isOpen) { if (open) closedObjs.Remove(o.Id); else closedObjs.Add(o.Id); }
         var min = ImGui.GetItemRectMin();
@@ -490,25 +490,25 @@ public sealed partial class EditorApp
         {
             if (!Selected.Contains(o.Id)) { Selected.Clear(); Selected.Add(o.Id); ActiveId = o.Id; SelectionChanged(); }
             if (MapMode && SelectedMapDoc() is { } odoc) { if (ImGui.MenuItem($"Save its .ymap ({odoc.Name})")) SaveMapDoc(odoc); ImGui.Separator(); }
-            if (ImGui.MenuItem("Rename")) { renameId = o.Id; renameBuf = o.Name; renameFocus = true; }
-            if (ImGui.MenuItem("Create Drawable from selection")) CreateDrawable();
-            if (ImGui.MenuItem("Collision from selection")) CollisionFromSelection();
-            if (ImGui.MenuItem("New collision group here")) CreateCollisionGroup();
+            if (ImGui.MenuItem(MoloMax.L.TL("Rename"))) { renameId = o.Id; renameBuf = o.Name; renameFocus = true; }
+            if (ImGui.MenuItem(MoloMax.L.TL("Create Drawable from selection"))) CreateDrawable();
+            if (ImGui.MenuItem(MoloMax.L.TL("Collision from selection"))) CollisionFromSelection();
+            if (ImGui.MenuItem(MoloMax.L.TL("New collision group here"))) CreateCollisionGroup();
             ImGui.Separator();
-            if (ImGui.MenuItem("Copy", K("Shift+D", "Ctrl+D"))) CloneSelection(false);
-            if (ImGui.MenuItem("Instance", K("Alt+D", "Ctrl+V"))) CloneSelection(true);
+            if (ImGui.MenuItem(MoloMax.L.TL("Copy"), K("Shift+D", "Ctrl+D"))) CloneSelection(false);
+            if (ImGui.MenuItem(MoloMax.L.TL("Instance"), K("Alt+D", "Ctrl+V"))) CloneSelection(true);
             if (inst > 1)
             {
                 if (ImGui.MenuItem($"Select instances ({inst})")) SelectInstances(o);
-                if (ImGui.MenuItem("Make unique")) MakeUniqueSelection();
+                if (ImGui.MenuItem(MoloMax.L.TL("Make unique"))) MakeUniqueSelection();
             }
             ImGui.Separator();
-            if (ImGui.MenuItem("Select children", null, false, kids.Count > 0)) { foreach (var d in Scene.Descendants(o)) Selected.Add(d.Id); SelectionChanged(); }
-            if (ImGui.MenuItem("Unlink from parent", null, false, Scene.Parent(o) != null))
+            if (ImGui.MenuItem(MoloMax.L.TL("Select children"), null, false, kids.Count > 0)) { foreach (var d in Scene.Descendants(o)) Selected.Add(d.Id); SelectionChanged(); }
+            if (ImGui.MenuItem(MoloMax.L.TL("Unlink from parent"), null, false, Scene.Parent(o) != null))
                 Do("Unlink", () => { foreach (var x in SelObjects().ToList()) Scene.SetParent(x, null); });
-            if (ImGui.BeginMenu("Move to folder"))
+            if (ImGui.BeginMenu(MoloMax.L.TL("Move to folder")))
             {
-                if (ImGui.MenuItem("0 (default)")) MoveToFolder(SelObjects().ToList(), "", unlink: true);
+                if (ImGui.MenuItem(MoloMax.L.TL("0 (default)"))) MoveToFolder(SelObjects().ToList(), "", unlink: true);
                 foreach (var f in AllFolders()) if (ImGui.MenuItem(f)) MoveToFolder(SelObjects().ToList(), f, unlink: true);
                 ImGui.EndMenu();
             }
@@ -516,10 +516,10 @@ public sealed partial class EditorApp
             SendToModelMenuItem();
             HideMenuItems();
             ImGui.Separator();
-            if (ImGui.MenuItem("Collapse all")) CollapseAll();
-            if (ImGui.MenuItem("Expand all")) ExpandAll();
+            if (ImGui.MenuItem(MoloMax.L.TL("Collapse all"))) CollapseAll();
+            if (ImGui.MenuItem(MoloMax.L.TL("Expand all"))) ExpandAll();
             ImGui.Separator();
-            if (ImGui.MenuItem("Delete", "X")) DeleteSelection();
+            if (ImGui.MenuItem(MoloMax.L.TL("Delete"), "X")) DeleteSelection();
             ImGui.EndPopup();
         }
         var dl = ImGui.GetWindowDrawList();

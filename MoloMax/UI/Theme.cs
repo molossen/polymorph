@@ -219,7 +219,7 @@ public static class Theme
             ImGui.PushStyleColor(ImGuiCol.ButtonHovered, ToggleOnHover);
             ImGui.PushStyleColor(ImGuiCol.Text, ToggleOnText);
         }
-        bool r = ImGui.Button(label, size);
+        bool r = ImGui.Button(MoloMax.L.TL(label), size);
         if (on) ImGui.PopStyleColor(3);
         Glow(on);
         return r;

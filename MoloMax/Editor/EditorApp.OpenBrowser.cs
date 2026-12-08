@@ -72,12 +72,12 @@ public sealed partial class EditorApp
             if (ImGui.Selectable(Path.GetFileName(b.TrimEnd('\\', '/')) + "##bm" + b, string.Equals(b, openFolder, StringComparison.OrdinalIgnoreCase))) OpenGo(b);
             if (!ok) ImGui.EndDisabled();
             if (ImGui.IsItemHovered()) ImGui.SetTooltip(b + "\nRight-click: remove");
-            if (ImGui.BeginPopupContextItem("##bmctx" + b)) { if (ImGui.MenuItem("Remove bookmark")) remove = b; ImGui.EndPopup(); }
+            if (ImGui.BeginPopupContextItem("##bmctx" + b)) { if (ImGui.MenuItem(MoloMax.L.TL("Remove bookmark"))) remove = b; ImGui.EndPopup(); }
         }
         if (remove != null) { Settings.Bookmarks.Remove(remove); Settings.Save(); }
         if (Settings.Bookmarks.Count == 0) Ui.TextDisabled("None yet: open a folder, then\n\"Bookmark this folder\".");
         bool marked = Settings.Bookmarks.Any(b => string.Equals(b, openFolder, StringComparison.OrdinalIgnoreCase));
-        if (!marked && ImGui.Button("+ Bookmark this folder", new Vector2(-1, 0))) AddBookmark(openFolder);
+        if (!marked && ImGui.Button(MoloMax.L.TL("+ Bookmark this folder"), new Vector2(-1, 0))) AddBookmark(openFolder);
         ImGui.Spacing();
         Ui.Heading("Places");
         foreach (var (name, path) in new[] { ("Desktop", Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)), ("Documents", Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)) })
@@ -94,13 +94,13 @@ public sealed partial class EditorApp
 
         // right: the folder
         ImGui.BeginGroup();
-        if (ImGui.Button("Up", new Vector2(40, 0))) { var up = Path.GetDirectoryName(openFolder?.TrimEnd('\\', '/') ?? ""); if (!string.IsNullOrEmpty(up)) OpenGo(up); }
+        if (ImGui.Button(MoloMax.L.TL("Up"), new Vector2(40, 0))) { var up = Path.GetDirectoryName(openFolder?.TrimEnd('\\', '/') ?? ""); if (!string.IsNullOrEmpty(up)) OpenGo(up); }
         ImGui.SameLine(); ImGui.SetNextItemWidth(-1);
-        if (ImGui.InputText("##openpath", ref openPathEdit, 500, ImGuiInputTextFlags.EnterReturnsTrue)) OpenGo(openPathEdit);
+        if (ImGui.InputText(MoloMax.L.TL("##openpath"), ref openPathEdit, 500, ImGuiInputTextFlags.EnterReturnsTrue)) OpenGo(openPathEdit);
         ImGui.BeginChild("##openlist", new Vector2(-1, -34), ImGuiChildFlags.Borders);
         foreach (var d in openDirs)
         {
-            if (ImGui.Selectable("[ ] " + Path.GetFileName(d) + "##d" + d, false, ImGuiSelectableFlags.AllowDoubleClick) && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left)) { OpenGo(d); break; }
+            if (ImGui.Selectable(MoloMax.L.TL("[ ] ") + Path.GetFileName(d) + "##d" + d, false, ImGuiSelectableFlags.AllowDoubleClick) && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left)) { OpenGo(d); break; }
             if (ImGui.IsItemClicked()) { }
         }
         string pick = null;
@@ -120,13 +120,13 @@ public sealed partial class EditorApp
 
         // bottom
         if (openSel == null) ImGui.BeginDisabled();
-        if (ImGui.Button("Open", new Vector2(120, 26))) pick = openSel;
+        if (ImGui.Button(MoloMax.L.TL("Open"), new Vector2(120, 26))) pick = openSel;
         if (openSel == null) ImGui.EndDisabled();
         ImGui.SameLine();
-        if (ImGui.Button("Windows window...", new Vector2(150, 26))) { openWin = false; OpenDialogWindows(); }
+        if (ImGui.Button(MoloMax.L.TL("Windows window..."), new Vector2(150, 26))) { openWin = false; OpenDialogWindows(); }
         Theme.Tip("The usual Windows file window (your bookmarks are on its left too).");
         ImGui.SameLine();
-        if (ImGui.Button("Cancel", new Vector2(90, 26))) openWin = false;
+        if (ImGui.Button(MoloMax.L.TL("Cancel"), new Vector2(90, 26))) openWin = false;
         ImGui.SameLine(); Ui.TextDisabled("Double-click a folder to go in, a scene to open it.");
         ImGui.End();
         if (pick != null) OpenPick(pick);

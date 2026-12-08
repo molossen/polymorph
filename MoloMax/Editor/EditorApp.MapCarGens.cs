@@ -124,22 +124,22 @@ public sealed partial class EditorApp
         bool edit = false, shape = false;
         ImGui.SetNextItemWidth(-90);
         string model = g.Model;
-        if (ImGui.InputTextWithHint("Car model", "any car", ref model, 64)) { g.Model = model.Trim().ToLowerInvariant(); edit = true; }
+        if (ImGui.InputTextWithHint(MoloMax.L.TL("Car model"), "any car", ref model, 64)) { g.Model = model.Trim().ToLowerInvariant(); edit = true; }
         Theme.Tip("The vehicle the game parks here (e.g. sultan, blista). Empty: a car of the population group, or any car of the area.");
         ImGui.SetNextItemWidth(-90);
         string pop = g.PopGroup;
-        if (ImGui.InputTextWithHint("Pop group", "none", ref pop, 64)) { g.PopGroup = pop.Trim().ToLowerInvariant(); edit = true; }
+        if (ImGui.InputTextWithHint(MoloMax.L.TL("Pop group"), "none", ref pop, 64)) { g.PopGroup = pop.Trim().ToLowerInvariant(); edit = true; }
         float len = g.Length, wid = g.Width;
         ImGui.SetNextItemWidth(-90);
-        if (ImGui.DragFloat("Length", ref len, 0.05f, 1, 30, "%.2f m")) { g.Length = len; edit = shape = true; }
+        if (ImGui.DragFloat(MoloMax.L.TL("Length"), ref len, 0.05f, 1, 30, "%.2f m")) { g.Length = len; edit = shape = true; }
         ImGui.SetNextItemWidth(-90);
-        if (ImGui.DragFloat("Width", ref wid, 0.05f, 0.5f, 15, "%.2f m")) { g.Width = wid; edit = shape = true; }
+        if (ImGui.DragFloat(MoloMax.L.TL("Width"), ref wid, 0.05f, 0.5f, 15, "%.2f m")) { g.Width = wid; edit = shape = true; }
         int[] cols = { g.Color1, g.Color2, g.Color3, g.Color4 };
         ImGui.SetNextItemWidth(-90);
         if (ImGui.InputInt4("Colours", ref cols[0])) { g.Color1 = cols[0]; g.Color2 = cols[1]; g.Color3 = cols[2]; g.Color4 = cols[3]; edit = true; }
         Theme.Tip("Body colours (game colour numbers): primary, secondary, pearl, wheels. -1 = random.");
         int liv = g.Livery; ImGui.SetNextItemWidth(-90);
-        if (ImGui.InputInt("Livery", ref liv)) { g.Livery = Math.Clamp(liv, -1, 127); edit = true; }
+        if (ImGui.InputInt(MoloMax.L.TL("Livery"), ref liv)) { g.Livery = Math.Clamp(liv, -1, 127); edit = true; }
         Ui.Label("Flags", Theme.TextDim);
         foreach (var (bit, name) in CarSpotFlags)
         {
@@ -147,7 +147,7 @@ public sealed partial class EditorApp
             if (ImGui.Checkbox(name, ref on)) { g.Flags = on ? g.Flags | bit : g.Flags & ~bit; edit = true; }
         }
         int fl = unchecked((int)g.Flags); ImGui.SetNextItemWidth(-90);
-        if (ImGui.InputInt("All flags", ref fl, 0)) { g.Flags = unchecked((uint)fl); edit = true; }
+        if (ImGui.InputInt(MoloMax.L.TL("All flags"), ref fl, 0)) { g.Flags = unchecked((uint)fl); edit = true; }
         Ui.TextDisabled($"in {d.Name}");
         if (edit)
         {

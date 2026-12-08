@@ -1046,7 +1046,7 @@ public sealed partial class EditorApp
 
     void MapProps()
     {
-        if (!MapMode) { Ui.TextWrapped("Switch to MAP (tab at the top) to open GTA maps and place props."); if (ImGui.Button("Go to MAP mode", new Vector2(-1, 28))) SetMapMode(true); return; }
+        if (!MapMode) { Ui.TextWrapped("Switch to MAP (tab at the top) to open GTA maps and place props."); if (ImGui.Button(MoloMax.L.TL("Go to MAP mode"), new Vector2(-1, 28))) SetMapMode(true); return; }
         float w2 = (ImGui.GetContentRegionAvail().X - 4) / 2;
         // ---- world
         if (Ui.Header("World", Open))
@@ -1055,7 +1055,7 @@ public sealed partial class EditorApp
             {
                 bool busy = gameTask is { IsCompleted: false };
                 Ui.TextWrapped(busy ? gameStatus : "Load the GTA V files to see the world (folder set in Game Files).");
-                if (!busy && ImGui.Button("Load the game", new Vector2(-1, 26)))
+                if (!busy && ImGui.Button(MoloMax.L.TL("Load the game"), new Vector2(-1, 26)))
                 {
                     if (GameFiles.LooksLikeGta(Settings.GtaFolder, out _)) StartGameLoad(Settings.GtaFolder); else OpenGameBrowser();
                 }
@@ -1083,15 +1083,15 @@ public sealed partial class EditorApp
             var t = MapFocus();
             Ui.TextDisabled($"camera on {t.X:0.0}, {t.Y:0.0}, {t.Z:0.0}");
             ImGui.SameLine();
-            if (ImGui.SmallButton("copy")) ImGui.SetClipboardText($"vector3({t.X:0.00}, {t.Y:0.00}, {t.Z:0.00})");
+            if (ImGui.SmallButton(MoloMax.L.TL("copy"))) ImGui.SetClipboardText($"vector3({t.X:0.00}, {t.Y:0.00}, {t.Z:0.00})");
         }
         // ---- maps
         if (Ui.Header("Maps (.ymap)", Open))
         {
             StreamFolderPanel(w2);
-            if (ImGui.Button("New map", new Vector2(w2, 0))) { var d = MapDocument.New(MapSafeName(NextMapName())); mapDocs[d.Name] = d; mapPinned.Add(d.Name); Scene.Folders.Add(d.Name); mapActive = d.Name; }
+            if (ImGui.Button(MoloMax.L.TL("New map"), new Vector2(w2, 0))) { var d = MapDocument.New(MapSafeName(NextMapName())); mapDocs[d.Name] = d; mapPinned.Add(d.Name); Scene.Folders.Add(d.Name); mapActive = d.Name; }
             ImGui.SameLine(0, 4);
-            if (ImGui.Button("Open file...", new Vector2(w2, 0)))
+            if (ImGui.Button(MoloMax.L.TL("Open file..."), new Vector2(w2, 0)))
             {
                 using var dlg = new System.Windows.Forms.OpenFileDialog { Filter = "GTA map (*.ymap)|*.ymap", Title = "Open a .ymap" };
                 if (ShowFileDialog(dlg) == System.Windows.Forms.DialogResult.OK) OpenYmapFile(dlg.FileName);
@@ -1099,7 +1099,7 @@ public sealed partial class EditorApp
             }
             if (world != null)
             {
-                ImGui.SetNextItemWidth(-1); ImGui.InputTextWithHint("##ymsearch", "Open a game map by name (e.g. dt1_02)...", ref mapYmapSearch, 64);
+                ImGui.SetNextItemWidth(-1); ImGui.InputTextWithHint(MoloMax.L.TL("##ymsearch"), "Open a game map by name (e.g. dt1_02)...", ref mapYmapSearch, 64);
                 if (mapYmapSearch.Length >= 2)
                 {
                     ImGui.BeginChild("##ymres", new Vector2(-1, 110), ImGuiChildFlags.Borders);
@@ -1123,19 +1123,19 @@ public sealed partial class EditorApp
             {
                 bool changed = d.Modified || mapChanged.Contains(d.Name);
                 ImGui.PushID(d.Name);
-                if (ImGui.RadioButton("##act", mapActive == d.Name && interiorActive == null)) { mapActive = d.Name; interiorActive = null; }
+                if (ImGui.RadioButton(MoloMax.L.TL("##act"), mapActive == d.Name && interiorActive == null)) { mapActive = d.Name; interiorActive = null; }
                 Theme.Tip("New props go into this map");
                 ImGui.SameLine();
                 if (ImGui.Selectable($"{d.Name}{(changed ? " *" : "")}   {d.Entities.Count} ent.{(mapPinned.Contains(d.Name) ? "" : "  (streamed)")}", false)) FrameMapDoc(d);
                 if (ImGui.BeginPopupContextItem())
                 {
-                    if (ImGui.MenuItem("New props go here")) { mapActive = d.Name; interiorActive = null; }
-                    if (ImGui.MenuItem("Keep loaded", null, mapPinned.Contains(d.Name))) { if (!mapPinned.Remove(d.Name)) mapPinned.Add(d.Name); }
-                    if (ImGui.MenuItem("Save this .ymap", "Ctrl+S")) SaveMapDoc(d);
-                    if (ImGui.MenuItem("Save this .ymap as...")) SaveMapDoc(d, saveAs: true);
+                    if (ImGui.MenuItem(MoloMax.L.TL("New props go here"))) { mapActive = d.Name; interiorActive = null; }
+                    if (ImGui.MenuItem(MoloMax.L.TL("Keep loaded"), null, mapPinned.Contains(d.Name))) { if (!mapPinned.Remove(d.Name)) mapPinned.Add(d.Name); }
+                    if (ImGui.MenuItem(MoloMax.L.TL("Save this .ymap"), "Ctrl+S")) SaveMapDoc(d);
+                    if (ImGui.MenuItem(MoloMax.L.TL("Save this .ymap as..."))) SaveMapDoc(d, saveAs: true);
                     ImGui.Separator();
-                    if (ImGui.MenuItem("Select its entities")) { Selected.Clear(); foreach (var o in Scene.Objects) if (o.Folder == d.Name) Selected.Add(o.Id); SelectionChanged(); }
-                    if (ImGui.MenuItem("Close (unsaved changes are lost)")) UnloadMapDoc(d);
+                    if (ImGui.MenuItem(MoloMax.L.TL("Select its entities"))) { Selected.Clear(); foreach (var o in Scene.Objects) if (o.Folder == d.Name) Selected.Add(o.Id); SelectionChanged(); }
+                    if (ImGui.MenuItem(MoloMax.L.TL("Close (unsaved changes are lost)"))) UnloadMapDoc(d);
                     ImGui.EndPopup();
                 }
                 ImGui.PopID();
@@ -1159,7 +1159,7 @@ public sealed partial class EditorApp
         if (Ui.Header("Place props", Open))
         {
             ImGui.SetNextItemWidth(-1);
-            ImGui.InputTextWithHint("##plsearch", "Search a prop (game or your MODEL scene)...", ref placeSearch, 64);
+            ImGui.InputTextWithHint(MoloMax.L.TL("##plsearch"), "Search a prop (game or your MODEL scene)...", ref placeSearch, 64);
             string key = placeSearch + "|" + (game?.Models.Count ?? 0);
             if (key != placeResultsKey)
             {
@@ -1183,34 +1183,34 @@ public sealed partial class EditorApp
             }
             ImGui.EndChild();
             Ui.TextDisabled("[mine] = your models (MODEL scene). Double-click to place, then click on the ground or a wall.");
-            ImGui.Checkbox("Stick to the surface", ref PlaceAlign);
+            ImGui.Checkbox(MoloMax.L.TL("Stick to the surface"), ref PlaceAlign);
             Theme.Tip("Props follow the surface under the mouse: standing on the ground, back against walls.");
             if (PlaceAlign)
             {
                 ImGui.SameLine();
                 ImGui.SetNextItemWidth(-1);
-                ImGui.Combo("##alm", ref PlaceAlignMode, new[] { "Stand (upright)", "Follow the normal" }, 2);
+                ImGui.Combo(MoloMax.L.TL("##alm"), ref PlaceAlignMode, new[] { "Stand (upright)", "Follow the normal" }, 2);
             }
-            ImGui.Checkbox("Random rotation", ref PlaceRandomYaw);
-            if (placeGhost >= 0 && ImGui.Button("Stop placing (Esc)", new Vector2(-1, 0))) EndPlacement();
-            if (ImGui.Button("Drop selection to the ground", new Vector2(-1, 0))) DropToGround();
+            ImGui.Checkbox(MoloMax.L.TL("Random rotation"), ref PlaceRandomYaw);
+            if (placeGhost >= 0 && ImGui.Button(MoloMax.L.TL("Stop placing (Esc)"), new Vector2(-1, 0))) EndPlacement();
+            if (ImGui.Button(MoloMax.L.TL("Drop selection to the ground"), new Vector2(-1, 0))) DropToGround();
         }
         // ---- layers: things of the maps that are not models
         if (Ui.Header("Layers", Open))
         {
-            ImGui.Checkbox("Car spots (parked cars)", ref ShowCarSpots);
+            ImGui.Checkbox(MoloMax.L.TL("Car spots (parked cars)"), ref ShowCarSpots);
             Theme.Tip("Blue frames: where the game parks cars (car generators). Click one to open its map and edit it.");
             ImGui.SameLine();
-            if (ImGui.SmallButton("+ Add")) AddCarSpot();
+            if (ImGui.SmallButton(MoloMax.L.TL("+ Add"))) AddCarSpot();
             Theme.Tip("Adds a parking spot where you look, in the map that receives new things.");
-            if (ImGui.Checkbox("Occlusion", ref ShowOccluders)) ApplyOccluderVisibility();
+            if (ImGui.Checkbox(MoloMax.L.TL("Occlusion"), ref ShowOccluders)) ApplyOccluderVisibility();
             Theme.Tip("Pink: occluders. The game does not draw what is hidden behind them. A building removed without its occluder leaves a hole in the city behind it. Click one to open its map and edit or delete it.");
             ImGui.SameLine();
-            if (ImGui.SmallButton("Box from selection")) OccluderFromSelection();
+            if (ImGui.SmallButton(MoloMax.L.TL("Box from selection"))) OccluderFromSelection();
             Theme.Tip("A box occluder a little inside the selected building(s), in the map that receives new things.");
             if (ShowOccluders && occLayer == null && occLayerTask != null) Ui.TextDisabled("reading the occluder maps...");
-            ImGui.Checkbox("Navmesh (where peds walk)", ref ShowNavMesh);
-            if (ImGui.SmallButton("Characters (peds, animals, animations)...")) OpenCharacters();
+            ImGui.Checkbox(MoloMax.L.TL("Navmesh (where peds walk)"), ref ShowNavMesh);
+            if (ImGui.SmallButton(MoloMax.L.TL("Characters (peds, animals, animations)..."))) OpenCharacters();
             Theme.Tip("The game's 1,100 peds and animals with every animation of the game, in a large view.");
             Theme.Tip("The game's navmesh around the camera, coloured by surface. Peds walk through what you add on it and walk in the air where you delete a building: check it after big changes.");
             NavMeshLegend();
@@ -1223,7 +1223,7 @@ public sealed partial class EditorApp
             entOf.TryGetValue(cur.Id, out var de);
             string arch = cur.Gta.MapArchetype;
             ImGui.SetNextItemWidth(-90);
-            if (ImGui.InputText("Archetype", ref arch, 64, ImGuiInputTextFlags.EnterReturnsTrue))
+            if (ImGui.InputText(MoloMax.L.TL("Archetype"), ref arch, 64, ImGuiInputTextFlags.EnterReturnsTrue))
             {
                 var a = arch.Trim().ToLowerInvariant();
                 Do("Change archetype", () =>
@@ -1237,13 +1237,13 @@ public sealed partial class EditorApp
             if (de.Ent != null)
             {
                 float ld = de.Ent.LodDist; ImGui.SetNextItemWidth(-90);
-                if (ImGui.DragFloat("Lod distance", ref ld, 1, 5, 3000, "%.0f m")) { de.Ent.LodDist = ld; de.Doc.Modified = true; }
+                if (ImGui.DragFloat(MoloMax.L.TL("Lod distance"), ref ld, 1, 5, 3000, "%.0f m")) { de.Ent.LodDist = ld; de.Doc.Modified = true; }
             }
             if (archSlots.TryGetValue(MapDocument.Hash(cur.Gta.MapArchetype), out var sl) && sl.State == 3)
                 Ui.TextColored(new Vector4(1, 0.6f, 0.3f, 1), "Model not shown (" + (sl.Error ?? "not found in the game files") + "): the entity is kept as is.");
             if (de.Ent != null && de.Ent.IsMlo)
             {
-                if (ImGui.Button("Edit this interior (rooms)", new Vector2(-1, 0))) EditInterior(cur);
+                if (ImGui.Button(MoloMax.L.TL("Edit this interior (rooms)"), new Vector2(-1, 0))) EditInterior(cur);
                 Theme.Tip("Brings the objects of this interior's rooms into the scene. Move, delete or add props, then SAVE MAP RESOURCE writes its .ytyp.");
             }
             if (intEntOf.TryGetValue(cur.Id, out var ie))

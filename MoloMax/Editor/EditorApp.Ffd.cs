@@ -190,7 +190,7 @@ public sealed partial class EditorApp
             m.SetResolution(res[0], res[1], res[2]); c = true;
         }
         Theme.Tip("Control points per axis (2x2x2, 3x3x3, 4x4x4; each axis can differ). Changing it resets the points.");
-        c |= ImGui.Checkbox("Only in volume", ref m.InsideOnly);
+        c |= ImGui.Checkbox(MoloMax.L.TL("Only in volume"), ref m.InsideOnly);
         Theme.Tip("On: only the points inside the cage move. Off: the whole mesh follows.");
         bool editing = modal.Kind == ModalKind.FfdPoints && ffdMod == m;
         if (Theme.Toggle(editing ? "Editing control points (Esc)##ffded" : "Edit control points##ffded", editing, new Vector2(-1, 0)))
@@ -199,7 +199,7 @@ public sealed partial class EditorApp
         }
         Theme.Tip("Shows the cage on the object: click points, drag to move them (X / Y / Z lock an axis).");
         float w2 = (ImGui.GetContentRegionAvail().X - 4) / 2;
-        if (ImGui.Button("Reset##ffd", new Vector2(w2, 0)) && o != null)
+        if (ImGui.Button(MoloMax.L.TL("Reset##ffd"), new Vector2(w2, 0)) && o != null)
         {
             Undo.Record("Reset FFD", Scene);
             for (int i = 0; i < m.Count; i++) m.SetOffset(i, Vector3.Zero);
@@ -207,7 +207,7 @@ public sealed partial class EditorApp
         }
         Theme.Tip("Puts every point back in place.");
         ImGui.SameLine(0, 4);
-        if (ImGui.Button("Conform##ffd", new Vector2(w2, 0)) && o != null)
+        if (ImGui.Button(MoloMax.L.TL("Conform##ffd"), new Vector2(w2, 0)) && o != null)
         {
             Undo.Record("Conform FFD", Scene);
             int idx = o.Modifiers.IndexOf(m);

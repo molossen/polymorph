@@ -47,22 +47,22 @@ public sealed partial class EditorApp
         {
             EnsureLibrary();
             ImGui.SetNextItemWidth(fw);
-            ImGui.InputTextWithHint("##shsearch", "search name, shader, MLO...", ref shelfSearch, 80);
+            ImGui.InputTextWithHint(MoloMax.L.TL("##shsearch"), "search name, shader, MLO...", ref shelfSearch, 80);
             if (shelfTab == 0)
             {
                 ImGui.SetNextItemWidth(fw);
                 var cats = MaterialLibrary.Categories.Where(c => c != "Decals" && c != "Dirt & stains").ToArray();
                 int ci = Math.Max(0, Array.IndexOf(cats, shelfCategory));
-                if (ImGui.Combo("##shcat", ref ci, cats, cats.Length)) shelfCategory = cats[ci];
+                if (ImGui.Combo(MoloMax.L.TL("##shcat"), ref ci, cats, cats.Length)) shelfCategory = cats[ci];
                 Theme.Tip("Category");
             }
             if (library != null)
             {
                 if (shelfShadersTab != shelfTab) { shelfShaders = library.Shaders(shelfTab == 1).ToArray(); shelfShadersTab = shelfTab; shelfShader = ""; }
                 ImGui.SetNextItemWidth(fw);
-                if (ImGui.BeginCombo("##shshader", shelfShader == "" ? "All shaders" : shelfShader, ImGuiComboFlags.HeightLarge))
+                if (ImGui.BeginCombo(MoloMax.L.TL("##shshader"), shelfShader == "" ? "All shaders" : shelfShader, ImGuiComboFlags.HeightLarge))
                 {
-                    if (ImGui.Selectable("All shaders", shelfShader == "")) shelfShader = "";
+                    if (ImGui.Selectable(MoloMax.L.TL("All shaders"), shelfShader == "")) shelfShader = "";
                     foreach (var (sh, n) in shelfShaders)
                         if (ImGui.Selectable($"{sh}  ({n})", shelfShader == sh)) shelfShader = sh;
                     ImGui.EndCombo();
@@ -74,7 +74,7 @@ public sealed partial class EditorApp
             {
                 int sc = (int)shelfDropScope;
                 ImGui.SetNextItemWidth(fw);
-                if (ImGui.Combo("##dropscope", ref sc, DropScopeNames, DropScopeNames.Length)) shelfDropScope = (SurfaceScope)sc;
+                if (ImGui.Combo(MoloMax.L.TL("##dropscope"), ref sc, DropScopeNames, DropScopeNames.Length)) shelfDropScope = (SurfaceScope)sc;
                 Theme.Tip("Where a dropped material goes. Surface: the wall or floor under the mouse (it recognises walls and floors), shown in blue while you drag.");
             }
         }
@@ -83,18 +83,18 @@ public sealed partial class EditorApp
         {
             Ui.TextDisabled("click = brush tip (shape of the brush)");
             float bw = (fw - 2) / 2;
-            if (ImGui.Button("Import alphas...", new Vector2(bw, 0))) ImportAlphas();
+            if (ImGui.Button(MoloMax.L.TL("Import alphas..."), new Vector2(bw, 0))) ImportAlphas();
             Theme.Tip("Your own brush shapes (PNG, JPG, TGA): white = paint. They go in Documents\\Polymorph\\alphas.");
             ImGui.SameLine(0, 2);
-            if (ImGui.Button("Open the folder##alf", new Vector2(bw, 0))) { Directory.CreateDirectory(BrushTips.UserFolder); try { System.Diagnostics.Process.Start("explorer.exe", BrushTips.UserFolder); } catch { } }
+            if (ImGui.Button(MoloMax.L.TL("Open the folder##alf"), new Vector2(bw, 0))) { Directory.CreateDirectory(BrushTips.UserFolder); try { System.Diagnostics.Process.Start("explorer.exe", BrushTips.UserFolder); } catch { } }
             ImGui.SetNextItemWidth(fw);
-            ImGui.InputTextWithHint("##alsearch", "search...", ref alphaSearch, 60);
+            ImGui.InputTextWithHint(MoloMax.L.TL("##alsearch"), "search...", ref alphaSearch, 60);
         }
         else
         {
             Ui.TextDisabled("click = new relief layer (height, tiles every metre)");
             ImGui.SetNextItemWidth(fw);
-            ImGui.InputTextWithHint("##rlsearch", "search...", ref reliefSearch, 60);
+            ImGui.InputTextWithHint(MoloMax.L.TL("##rlsearch"), "search...", ref reliefSearch, 60);
         }
         ImGui.Separator();
 
@@ -121,7 +121,7 @@ public sealed partial class EditorApp
                     ImGui.InvisibleButton("##sm", new Vector2(cell, cell));
                     bool hov = ImGui.IsItemHovered();
                     ShelfDragSource(null, name);
-                    if (title == "Mine" && ImGui.BeginPopupContextItem()) { if (ImGui.MenuItem("Delete")) SmartLibrary.Delete(name); ImGui.EndPopup(); }
+                    if (title == "Mine" && ImGui.BeginPopupContextItem()) { if (ImGui.MenuItem(MoloMax.L.TL("Delete"))) SmartLibrary.Delete(name); ImGui.EndPopup(); }
                     ImGui.PopID();
                     SmartSwatch(ImGui.GetWindowDrawList(), name, p, cell, hov);
                     Ui.TextDisabled(Clip(name, cell));
@@ -365,23 +365,23 @@ public sealed partial class EditorApp
             Theme.Tip(tip);
         }
         ImGui.Separator();
-        if (paintTool == PaintTool.VertexColour) ImGui.ColorEdit4("##vcol", ref vertexColour, ImGuiColorEditFlags.NoInputs | ImGuiColorEditFlags.NoLabel);
-        else ImGui.ColorEdit3("##bcol", ref brush.ColorValue, ImGuiColorEditFlags.NoInputs | ImGuiColorEditFlags.NoLabel);
+        if (paintTool == PaintTool.VertexColour) ImGui.ColorEdit4(MoloMax.L.TL("##vcol"), ref vertexColour, ImGuiColorEditFlags.NoInputs | ImGuiColorEditFlags.NoLabel);
+        else ImGui.ColorEdit3(MoloMax.L.TL("##bcol"), ref brush.ColorValue, ImGuiColorEditFlags.NoInputs | ImGuiColorEditFlags.NoLabel);
         Theme.Tip("Colour");
         ImGui.SetNextItemWidth(64);
-        ImGui.DragFloat("##bsize", ref brush.Radius, 0.002f, 0.002f, 20f, "%.2f m");
+        ImGui.DragFloat(MoloMax.L.TL("##bsize"), ref brush.Radius, 0.002f, 0.002f, 20f, "%.2f m");
         Theme.Tip("Brush size ([ and ])");
         ImGui.SetNextItemWidth(64);
-        ImGui.SliderFloat("##bstr", ref brush.Strength, 0.02f, 1f, "%.2f");
+        ImGui.SliderFloat(MoloMax.L.TL("##bstr"), ref brush.Strength, 0.02f, 1f, "%.2f");
         Theme.Tip("Strength");
         if (Theme.Toggle("Mask", brush.MaskMode, sz)) brush.MaskMode = !brush.MaskMode;
         Theme.Tip("Paint the mask of the selected layer");
         if (Theme.Toggle("Mirror X", brush.SymX, sz)) brush.SymX = !brush.SymX;
         ImGui.Separator();
-        if (ImGui.Button("Undo", sz)) PaintUndo();
-        if (ImGui.Button("Save", sz)) BakePaint(Current);
+        if (ImGui.Button(MoloMax.L.TL("Undo"), sz)) PaintUndo();
+        if (ImGui.Button(MoloMax.L.TL("Save"), sz)) BakePaint(Current);
         Theme.Tip("Write the GTA textures (.dds, _n, _s)");
-        if (ImGui.Button("Done", sz)) paintMode = false;
+        if (ImGui.Button(MoloMax.L.TL("Done"), sz)) paintMode = false;
         ImGui.End();
     }
 }

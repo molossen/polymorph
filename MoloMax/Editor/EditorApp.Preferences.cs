@@ -186,17 +186,30 @@ public sealed partial class EditorApp : IAddonHost
         Theme.Tip("Classic grey colours and 4 views. Your keys stay the same.");
         Ui.TextDisabled("Also in Edit > Look and Views > Look. Only the colours and views change, never the keys.");
         ImGui.Separator();
+        Ui.Heading("Language");
+        {
+            int cur = Math.Max(0, Array.FindIndex(L.Languages, x => x.Code == (Settings.Language ?? "en")));
+            ImGui.SetNextItemWidth(220);
+            if (ImGui.BeginCombo("##lang", L.Languages[cur].Name))
+            {
+                for (int i = 0; i < L.Languages.Length; i++)
+                    if (ImGui.Selectable(L.Languages[i].Name, i == cur)) { Settings.Language = L.Languages[i].Code; Settings.Save(); SetStatus("Language: restart Polymorph to apply it."); }
+                ImGui.EndCombo();
+            }
+            if ((Settings.Language ?? "en") != L.Code) { ImGui.SameLine(); Ui.TextColored(Theme.NeonOrange, "Restart Polymorph to apply"); }
+        }
+        ImGui.Separator();
         Ui.Heading("Interface");
-        ImGui.Checkbox("Outliner", ref ShowExplorer);
-        ImGui.Checkbox("Properties", ref ShowPanel);
-        ImGui.Checkbox("Show grid", ref ShowGrid);
-        ImGui.Checkbox("Back-face culling in the viewport", ref BackfaceCull);
-        ImGui.Checkbox("Face orientation (front / back colours)", ref FaceOrientation);
+        ImGui.Checkbox(MoloMax.L.TL("Outliner"), ref ShowExplorer);
+        ImGui.Checkbox(MoloMax.L.TL("Properties"), ref ShowPanel);
+        ImGui.Checkbox(MoloMax.L.TL("Show grid"), ref ShowGrid);
+        ImGui.Checkbox(MoloMax.L.TL("Back-face culling in the viewport"), ref BackfaceCull);
+        ImGui.Checkbox(MoloMax.L.TL("Face orientation (front / back colours)"), ref FaceOrientation);
         bool ea = Settings.ExtrudeArrow;
-        if (ImGui.Checkbox("Extrude arrow on selected polygons (yellow)", ref ea)) { Settings.ExtrudeArrow = ea; Settings.Save(); }
+        if (ImGui.Checkbox(MoloMax.L.TL("Extrude arrow on selected polygons (yellow)"), ref ea)) { Settings.ExtrudeArrow = ea; Settings.Save(); }
         Theme.Tip("Off: extrude with E or the Extrude button.");
         bool po = Settings.PanelsOutside;
-        if (ImGui.Checkbox("Panels can leave the window (other monitors)", ref po)) { Settings.PanelsOutside = po; Settings.Save(); SetStatus("Applied at the next start of Polymorph."); }
+        if (ImGui.Checkbox(MoloMax.L.TL("Panels can leave the window (other monitors)"), ref po)) { Settings.PanelsOutside = po; Settings.Save(); SetStatus("Applied at the next start of Polymorph."); }
         Theme.Tip("Drag a floating panel (Asset Browser, Material Editor...) out of Polymorph by its title: it becomes a window of its own, on another monitor too. Drag it back over Polymorph to put it inside again. Applied at the next start.");
         Ui.Heading("Normals colours");
         bool ColourPref(string label, float[] c, Action<float[]> set)
@@ -210,7 +223,7 @@ public sealed partial class EditorApp : IAddonHost
         ColourPref("Face orientation: back (flipped)", Settings.FaceBackColour, c => Settings.FaceBackColour = c);
         ColourPref("Selected polygon: seen from the front", Settings.SelFrontColour, c => Settings.SelFrontColour = c);
         ColourPref("Selected polygon: seen from behind", Settings.SelBackColour, c => Settings.SelBackColour = c);
-        if (ImGui.Button("Default normals colours"))
+        if (ImGui.Button(MoloMax.L.TL("Default normals colours")))
         {
             var d = new AppSettings();
             Settings.FaceFrontColour = d.FaceFrontColour; Settings.FaceBackColour = d.FaceBackColour; Settings.SelFrontColour = d.SelFrontColour; Settings.SelBackColour = d.SelBackColour; Settings.Save();
@@ -218,8 +231,8 @@ public sealed partial class EditorApp : IAddonHost
         Ui.TextDisabled("A selected polygon shown dark is seen from behind: its normal is flipped.");
         ImGui.Separator();
         Ui.TextDisabled("Snapping");
-        ImGui.SetNextItemWidth(160); ImGui.DragFloat("Grid step", ref GridStep, 0.005f, 0.001f, 100, "%.3f m");
-        ImGui.SetNextItemWidth(160); ImGui.DragFloat("Angle snap", ref AngleSnap, 0.5f, 0.5f, 90, "%.1f°");
+        ImGui.SetNextItemWidth(160); ImGui.DragFloat(MoloMax.L.TL("Grid step"), ref GridStep, 0.005f, 0.001f, 100, "%.3f m");
+        ImGui.SetNextItemWidth(160); ImGui.DragFloat(MoloMax.L.TL("Angle snap"), ref AngleSnap, 0.5f, 0.5f, 90, "%.1f°");
     }
 
     void PrefsFiles()
@@ -227,10 +240,10 @@ public sealed partial class EditorApp : IAddonHost
         Ui.Heading("Files & autosave");
         int m = Settings.AutosaveMinutes;
         ImGui.SetNextItemWidth(160);
-        if (ImGui.SliderInt("Autosave every", ref m, 0, 30, m == 0 ? "off" : "%d min")) { Settings.AutosaveMinutes = m; Settings.Save(); }
+        if (ImGui.SliderInt(MoloMax.L.TL("Autosave every"), ref m, 0, 30, m == 0 ? "off" : "%d min")) { Settings.AutosaveMinutes = m; Settings.Save(); }
         Ui.TextDisabled("Saved in the background to %APPDATA%\\Polymorph\\autosave. After a crash Polymorph offers to restore it.");
         Ui.TextDisabled("Every save also keeps the previous version as scene.mmx.bak.");
-        if (ImGui.Button("Open autosave folder")) try { Directory.CreateDirectory(AutosaveDir); System.Diagnostics.Process.Start("explorer.exe", AutosaveDir); } catch { }
+        if (ImGui.Button(MoloMax.L.TL("Open autosave folder"))) try { Directory.CreateDirectory(AutosaveDir); System.Diagnostics.Process.Start("explorer.exe", AutosaveDir); } catch { }
     }
 
     void PrefsGta()
@@ -238,20 +251,20 @@ public sealed partial class EditorApp : IAddonHost
         Ui.Heading("GTA V install (game files browser)");
         string g = Settings.GtaFolder ?? "";
         ImGui.SetNextItemWidth(-90);
-        if (ImGui.InputTextWithHint("##gtaf", @"C:\Program Files\Rockstar Games\Grand Theft Auto V", ref g, 400)) { Settings.GtaFolder = g; Settings.Save(); }
-        ImGui.SameLine(); if (ImGui.Button("Browse##g", new Vector2(80, 0)) && PickFolder("GTA V folder (with GTA5.exe)") is { } pg) { Settings.GtaFolder = pg; Settings.Save(); }
+        if (ImGui.InputTextWithHint(MoloMax.L.TL("##gtaf"), @"C:\Program Files\Rockstar Games\Grand Theft Auto V", ref g, 400)) { Settings.GtaFolder = g; Settings.Save(); }
+        ImGui.SameLine(); if (ImGui.Button(MoloMax.L.TL("Browse##g"), new Vector2(80, 0)) && PickFolder("GTA V folder (with GTA5.exe)") is { } pg) { Settings.GtaFolder = pg; Settings.Save(); }
         Ui.TextDisabled(File.Exists(Path.Combine(g, "GTA5.exe")) || File.Exists(Path.Combine(g, "GTA5_Enhanced.exe")) ? "GTA V found." : "Pick the folder that contains GTA5.exe.");
         ImGui.Separator();
         Ui.Heading("Local FiveM server (Send to server)");
         string r = Settings.ServerResourcesFolder ?? "";
         ImGui.SetNextItemWidth(-90);
-        if (ImGui.InputTextWithHint("##srvf", @"C:\FXServer\server-data\resources\[molo]", ref r, 400)) { Settings.ServerResourcesFolder = r; Settings.Save(); }
-        ImGui.SameLine(); if (ImGui.Button("Browse##s", new Vector2(80, 0)) && PickFolder("Server resources folder") is { } ps) { Settings.ServerResourcesFolder = ps; Settings.Save(); }
+        if (ImGui.InputTextWithHint(MoloMax.L.TL("##srvf"), @"C:\FXServer\server-data\resources\[molo]", ref r, 400)) { Settings.ServerResourcesFolder = r; Settings.Save(); }
+        ImGui.SameLine(); if (ImGui.Button(MoloMax.L.TL("Browse##s"), new Vector2(80, 0)) && PickFolder("Server resources folder") is { } ps) { Settings.ServerResourcesFolder = ps; Settings.Save(); }
         string u = Settings.ServerRestartUrl ?? "";
         ImGui.SetNextItemWidth(-90);
-        if (ImGui.InputTextWithHint("##srvu", "optional: http://127.0.0.1:30120/molomax/ensure (from the molomax_bridge resource)", ref u, 400)) { Settings.ServerRestartUrl = u; Settings.Save(); }
+        if (ImGui.InputTextWithHint(MoloMax.L.TL("##srvu"), "optional: http://127.0.0.1:30120/molomax/ensure (from the molomax_bridge resource)", ref u, 400)) { Settings.ServerRestartUrl = u; Settings.Save(); }
         Ui.TextDisabled("Send to server writes the resource there. With the bridge URL it also restarts it in the running server.");
-        if (ImGui.Button("Install the bridge resource in my server", new Vector2(-1, 0))) InstallBridge();
+        if (ImGui.Button(MoloMax.L.TL("Install the bridge resource in my server"), new Vector2(-1, 0))) InstallBridge();
         Theme.Tip("Writes molomax_bridge (a tiny server script) and gives the 3 lines to add to server.cfg.");
     }
 
@@ -266,10 +279,10 @@ public sealed partial class EditorApp : IAddonHost
     void PrefsImport()
     {
         Ui.Heading("Import (GLB, glTF, OBJ)");
-        bool yup = Settings.ImportYUp; if (ImGui.Checkbox("Y-up file to Z-up", ref yup)) { Settings.ImportYUp = yup; Settings.Save(); }
-        float sc = Settings.ImportScale; ImGui.SetNextItemWidth(160); if (ImGui.DragFloat("Scale", ref sc, 0.01f, 0.001f, 1000f, "%.3f")) { Settings.ImportScale = sc; Settings.Save(); }
-        float sa = Settings.ImportSmoothAngle; ImGui.SetNextItemWidth(160); if (ImGui.SliderFloat("Smooth angle", ref sa, 0, 180, "%.0f°")) { Settings.ImportSmoothAngle = sa; Settings.Save(); }
-        bool mg = Settings.ImportMerge; if (ImGui.Checkbox("Merge all meshes into one object", ref mg)) { Settings.ImportMerge = mg; Settings.Save(); }
+        bool yup = Settings.ImportYUp; if (ImGui.Checkbox(MoloMax.L.TL("Y-up file to Z-up"), ref yup)) { Settings.ImportYUp = yup; Settings.Save(); }
+        float sc = Settings.ImportScale; ImGui.SetNextItemWidth(160); if (ImGui.DragFloat(MoloMax.L.TL("Scale"), ref sc, 0.01f, 0.001f, 1000f, "%.3f")) { Settings.ImportScale = sc; Settings.Save(); }
+        float sa = Settings.ImportSmoothAngle; ImGui.SetNextItemWidth(160); if (ImGui.SliderFloat(MoloMax.L.TL("Smooth angle"), ref sa, 0, 180, "%.0f°")) { Settings.ImportSmoothAngle = sa; Settings.Save(); }
+        bool mg = Settings.ImportMerge; if (ImGui.Checkbox(MoloMax.L.TL("Merge all meshes into one object"), ref mg)) { Settings.ImportMerge = mg; Settings.Save(); }
         Ui.TextDisabled("Scale 0.01 for files modelled in centimetres. GTA files (ydr, yft, ybn) are always imported as they are.");
     }
 
@@ -278,9 +291,9 @@ public sealed partial class EditorApp : IAddonHost
         Ui.Heading("Molo texture library");
         string folder = Settings.LibraryFolder ?? Core.Gta.Library.MaterialLibrary.DefaultFolder;
         ImGui.SetNextItemWidth(-90);
-        if (ImGui.InputText("##plib", ref folder, 400, ImGuiInputTextFlags.EnterReturnsTrue)) { Settings.LibraryFolder = folder; Settings.Save(); library = null; }
+        if (ImGui.InputText(MoloMax.L.TL("##plib"), ref folder, 400, ImGuiInputTextFlags.EnterReturnsTrue)) { Settings.LibraryFolder = folder; Settings.Save(); library = null; }
         ImGui.SameLine();
-        if (ImGui.Button("Browse...", new Vector2(-1, 0)))
+        if (ImGui.Button(MoloMax.L.TL("Browse..."), new Vector2(-1, 0)))
         {
             using var d = new System.Windows.Forms.FolderBrowserDialog { Description = "MoloTextureLibrary folder" };
             if (d.ShowDialog(form) == System.Windows.Forms.DialogResult.OK) { Settings.LibraryFolder = d.SelectedPath; Settings.Save(); library = null; }
@@ -291,7 +304,7 @@ public sealed partial class EditorApp : IAddonHost
         else Ui.TextColored(new Vector4(1, 0.5f, 0.4f, 1), libraryError ?? "");
         ImGui.Separator();
         Ui.TextDisabled("Extra texture folders (searched for bare texture names)");
-        if (ImGui.Button("Add texture folder..."))
+        if (ImGui.Button(MoloMax.L.TL("Add texture folder...")))
         {
             using var d = new System.Windows.Forms.FolderBrowserDialog();
             if (d.ShowDialog(form) == System.Windows.Forms.DialogResult.OK) { renderer.Textures.SearchFolders.Add(d.SelectedPath); renderer.Textures.ClearResolveCache(); }
@@ -319,15 +332,15 @@ public sealed partial class EditorApp : IAddonHost
     {
         Ui.Heading("Tripo");
         Ui.TextWrapped("The API key is stored encrypted for your Windows account. Set it or change it on the Tripo tab.");
-        if (ImGui.Button("Open the Tripo tab")) { propTab = PropTab.Tripo; ShowPanel = true; prefsOpen = false; }
-        bool cn = Settings.TripoChina; if (ImGui.Checkbox("Use the China endpoint", ref cn)) { Settings.TripoChina = cn; Settings.Save(); }
+        if (ImGui.Button(MoloMax.L.TL("Open the Tripo tab"))) { propTab = PropTab.Tripo; ShowPanel = true; prefsOpen = false; }
+        bool cn = Settings.TripoChina; if (ImGui.Checkbox(MoloMax.L.TL("Use the China endpoint"), ref cn)) { Settings.TripoChina = cn; Settings.Save(); }
     }
 
     void PrefsAddons()
     {
         Ui.Heading("Add-ons");
         float w3 = (ImGui.GetContentRegionAvail().X - 8) / 3;
-        if (ImGui.Button("Install from file...", new Vector2(w3, 0)))
+        if (ImGui.Button(MoloMax.L.TL("Install from file..."), new Vector2(w3, 0)))
         {
             using var d = new System.Windows.Forms.OpenFileDialog { Filter = "Polymorph add-on (*.dll)|*.dll", Multiselect = true, Title = "Install add-on" };
             if (ShowFileDialog(d) == System.Windows.Forms.DialogResult.OK)
@@ -339,13 +352,13 @@ public sealed partial class EditorApp : IAddonHost
             Input.ReleaseAllKeys();
         }
         ImGui.SameLine(0, 4);
-        if (ImGui.Button("Open add-ons folder", new Vector2(w3, 0)))
+        if (ImGui.Button(MoloMax.L.TL("Open add-ons folder"), new Vector2(w3, 0)))
         {
             Directory.CreateDirectory(AddonFolder);
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = AddonFolder, UseShellExecute = true });
         }
         ImGui.SameLine(0, 4);
-        if (ImGui.Button("How to write one", new Vector2(w3, 0))) ImGui.OpenPopup("addonhelp");
+        if (ImGui.Button(MoloMax.L.TL("How to write one"), new Vector2(w3, 0))) ImGui.OpenPopup("addonhelp");
         if (ImGui.BeginPopup("addonhelp"))
         {
             Ui.Text("A Polymorph add-on is a C# class library (.NET 8):");
@@ -364,7 +377,7 @@ public sealed partial class EditorApp : IAddonHost
             ImGui.PushID(a.File + a.Name);
             bool on = a.Registered;
             if (a.Instance == null) ImGui.BeginDisabled();
-            if (ImGui.Checkbox("##on", ref on))
+            if (ImGui.Checkbox(MoloMax.L.TL("##on"), ref on))
             {
                 if (on) { Settings.DisabledAddons.Remove(a.Name); EnableAddon(a); }
                 else { if (!Settings.DisabledAddons.Contains(a.Name)) Settings.DisabledAddons.Add(a.Name); DisableAddon(a); }

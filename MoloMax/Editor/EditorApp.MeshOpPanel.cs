@@ -81,7 +81,7 @@ public sealed partial class EditorApp
             if (op.Kind == ModalKind.Connect)
             {
                 ImGui.AlignTextToFramePadding(); Ui.Text("Segments"); ImGui.SameLine(100); ImGui.SetNextItemWidth(-1);
-                if (ImGui.SliderInt("##cseg", ref op.Segments, 1, 16)) { connectSegments = op.Segments; ch = true; }
+                if (ImGui.SliderInt(MoloMax.L.TL("##cseg"), ref op.Segments, 1, 16)) { connectSegments = op.Segments; ch = true; }
                 Theme.Tip("Number of new edges across each face (evenly spaced).");
                 if (ch) { RunMeshOp(op.Kind, op.Obj, op.BaseMesh, op.BaseSel, 0, 1, op.Segments); op.Version = op.Obj.Version; Dirty = true; }
                 Ui.TextDisabled("F9 shows / hides this panel");
@@ -90,18 +90,18 @@ public sealed partial class EditorApp
             }
             float v = op.Flip ? -op.Value : op.Value;
             ImGui.AlignTextToFramePadding(); Ui.Text(op.Kind == ModalKind.Extrude ? "Offset" : op.Kind == ModalKind.Inset ? "Thickness" : "Width"); ImGui.SameLine(100); ImGui.SetNextItemWidth(-1);
-            if (ImGui.DragFloat("##mov", ref op.Value, 0.005f, op.Kind == ModalKind.Extrude ? -100 : 0, 100, "%.3f m")) ch = true;
+            if (ImGui.DragFloat(MoloMax.L.TL("##mov"), ref op.Value, 0.005f, op.Kind == ModalKind.Extrude ? -100 : 0, 100, "%.3f m")) ch = true;
             if (op.Kind == ModalKind.Extrude)
             {
-                if (ImGui.Checkbox("Flip (extrude inward)", ref op.Flip)) ch = true;
+                if (ImGui.Checkbox(MoloMax.L.TL("Flip (extrude inward)"), ref op.Flip)) ch = true;
                 ImGui.AlignTextToFramePadding(); Ui.Text("Steps"); ImGui.SameLine(100); ImGui.SetNextItemWidth(-1);
-                if (ImGui.SliderInt("##mrep", ref op.Repeat, 1, 10)) ch = true;
+                if (ImGui.SliderInt(MoloMax.L.TL("##mrep"), ref op.Repeat, 1, 10)) ch = true;
                 Theme.Tip("Extrude several times the same distance (segments along the extrusion).");
             }
             if (op.Kind == ModalKind.Chamfer)
             {
                 ImGui.AlignTextToFramePadding(); Ui.Text("Segments"); ImGui.SameLine(100); ImGui.SetNextItemWidth(-1);
-                if (ImGui.SliderInt("##chseg", ref op.Segments, 1, 16)) { chamferSegments = op.Segments; ch = true; }
+                if (ImGui.SliderInt(MoloMax.L.TL("##chseg"), ref op.Segments, 1, 16)) { chamferSegments = op.Segments; ch = true; }
                 Theme.Tip("Sides of the bevel: 1 = flat chamfer, more = rounded (mouse wheel while dragging).");
             }
             float b4 = (ImGui.GetContentRegionAvail().X - 12) / 4;
@@ -196,7 +196,7 @@ public sealed partial class EditorApp
         Arrow(dl, s, e, col, extrudeHandleHover ? 3f : 2f);
         dl.AddCircleFilled(e, extrudeHandleHover ? 7 : 5.5f, col, 16);
         dl.AddText(e + new Vector2(8, -18), col, "+");
-        if (extrudeHandleHover) ImGui.SetTooltip("Drag to extrude the selected polygons (E). Ctrl = snap, type a value.");
+        if (extrudeHandleHover) ImGui.SetTooltip(MoloMax.L.T("Drag to extrude the selected polygons (E). Ctrl = snap, type a value."));
     }
 
     static void Arrow(ImDrawListPtr dl, Vector2 a, Vector2 b, uint col, float th)

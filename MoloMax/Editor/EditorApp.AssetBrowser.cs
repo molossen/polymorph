@@ -77,12 +77,12 @@ public sealed partial class EditorApp
             if (ImGui.IsItemHovered()) ImGui.SetTooltip(f);
             if (ImGui.BeginPopupContextItem("##afctx" + i))
             {
-                if (ImGui.MenuItem("Show in Explorer")) { try { System.Diagnostics.Process.Start("explorer.exe", "\"" + f + "\""); } catch { } }
-                if (ImGui.MenuItem("Remove from the browser")) { Settings.AssetFolders.RemoveAt(i); Settings.Save(); assetKey = null; ImGui.EndPopup(); break; }
+                if (ImGui.MenuItem(MoloMax.L.TL("Show in Explorer"))) { try { System.Diagnostics.Process.Start("explorer.exe", "\"" + f + "\""); } catch { } }
+                if (ImGui.MenuItem(MoloMax.L.TL("Remove from the browser"))) { Settings.AssetFolders.RemoveAt(i); Settings.Save(); assetKey = null; ImGui.EndPopup(); break; }
                 ImGui.EndPopup();
             }
         }
-        if (ImGui.SmallButton("+ Add a folder"))
+        if (ImGui.SmallButton(MoloMax.L.TL("+ Add a folder")))
         {
             using var d = new System.Windows.Forms.FolderBrowserDialog { Description = "A folder of your models (.mmx, .glb, .obj, .ydr, .yft)", UseDescriptionForTitle = true };
             if (d.ShowDialog(form) == System.Windows.Forms.DialogResult.OK && !Settings.AssetFolders.Contains(d.SelectedPath)) { Settings.AssetFolders.Add(d.SelectedPath); Settings.Save(); assetSource = 0; assetFamily = Settings.AssetFolders.Count - 1; assetKey = null; }
@@ -94,7 +94,7 @@ public sealed partial class EditorApp
         if (game == null)
         {
             Ui.TextDisabled("Load the game files first.");
-            if (ImGui.SmallButton("Open the game files")) OpenGameBrowser();
+            if (ImGui.SmallButton(MoloMax.L.TL("Open the game files"))) OpenGameBrowser();
         }
         else
         {
@@ -108,9 +108,9 @@ public sealed partial class EditorApp
         // ---- grid
         ImGui.BeginChild("##agrid", new Vector2(0, h), ImGuiChildFlags.Borders);
         ImGui.SetNextItemWidth(260);
-        ImGui.InputTextWithHint("##asearch", assetSource == 1 ? "search a prop (bench, chair, prop_bin...)" : "search my assets", ref assetSearch, 80);
-        ImGui.SameLine(); ImGui.SetNextItemWidth(120); ImGui.SliderFloat("##acell", ref assetCell, 72, 200, "size %.0f");
-        ImGui.SameLine(); if (ImGui.SmallButton("Refresh")) RefreshAssetThumbs();
+        ImGui.InputTextWithHint(MoloMax.L.TL("##asearch"), assetSource == 1 ? "search a prop (bench, chair, prop_bin...)" : "search my assets", ref assetSearch, 80);
+        ImGui.SameLine(); ImGui.SetNextItemWidth(120); ImGui.SliderFloat(MoloMax.L.TL("##acell"), ref assetCell, 72, 200, "size %.0f");
+        ImGui.SameLine(); if (ImGui.SmallButton(MoloMax.L.TL("Refresh"))) RefreshAssetThumbs();
         Theme.Tip("Read the folder again and make the pictures of this list again");
         ImGui.SameLine(); if (ImGui.SmallButton(docked ? "Float" : "Dock at the bottom")) { Settings.AssetsDocked = !docked; Settings.Save(); }
         Theme.Tip(docked ? "Make the Asset Browser a free window again" : "Attach the Asset Browser along the bottom of the views (drag its top edge to resize)");

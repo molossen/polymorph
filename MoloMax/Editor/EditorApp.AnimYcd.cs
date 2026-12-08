@@ -73,7 +73,7 @@ public sealed partial class EditorApp
             ImGui.SameLine(ImGui.GetContentRegionAvail().X - 110 + ImGui.GetCursorPosX() - ImGui.GetCursorPosX());
             bool can = Current != null && Current.Id >= 0;
             if (!can) ImGui.BeginDisabled();
-            if (ImGui.SmallButton("Put on selected"))
+            if (ImGui.SmallButton(MoloMax.L.TL("Put on selected")))
             {
                 Undo.Record("Apply clip", Scene);
                 int k = AnimGta.ApplyClip(Anim, Current, c, CurrentFrame);

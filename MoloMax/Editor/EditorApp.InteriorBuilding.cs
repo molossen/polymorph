@@ -51,13 +51,13 @@ public sealed partial class EditorApp
     void DrawBuildingSection()
     {
         PumpBuilding();
-        if (!ImGui.CollapsingHeader("Building (optional): the interior inside a game building", ImGuiTreeNodeFlags.DefaultOpen)) return;
+        if (!ImGui.CollapsingHeader(MoloMax.L.TL("Building (optional): the interior inside a game building"), ImGuiTreeNodeFlags.DefaultOpen)) return;
         if (MapMode)
         {
             var cur = Current;
             bool can = cur != null && !string.IsNullOrEmpty(cur.Gta.MapArchetype);
             ImGui.BeginDisabled(!can || iaBldTask != null);
-            if (ImGui.Button("Use the selected building", new Vector2(220, 0))) PickBuildingFromMap(cur);
+            if (ImGui.Button(MoloMax.L.TL("Use the selected building"), new Vector2(220, 0))) PickBuildingFromMap(cur);
             ImGui.EndDisabled();
             Theme.Tip("Click a building of the map, then this: it is read (walls, ground floor, doors, windows) and the interior goes inside it.");
             if (!can) { ImGui.SameLine(); Ui.TextDisabled("select a building of the map first"); }
@@ -65,7 +65,7 @@ public sealed partial class EditorApp
         else
         {
             ImGui.SetNextItemWidth(260);
-            ImGui.InputTextWithHint("##bldsearch", "search a game building (ss1_05, bh1_16_bld...)", ref iaBldSearch, 120);
+            ImGui.InputTextWithHint(MoloMax.L.TL("##bldsearch"), "search a game building (ss1_05, bh1_16_bld...)", ref iaBldSearch, 120);
             if (game == null) { ImGui.SameLine(); Ui.TextDisabled("(game files not open yet)"); if (gameTask == null && GameFiles.LooksLikeGta(Settings.GtaFolder, out _)) StartGameLoad(Settings.GtaFolder); }
             if (game != null && iaBldSearch.Length >= 3 && iaBldSearch != iaBldSearchDone)
             {
@@ -92,10 +92,10 @@ public sealed partial class EditorApp
         foreach (var n in an.Notes) Ui.TextDisabled(n);
         if (!an.EntranceInRect && iaBld.Entrance >= 0) Ui.TextColored(new Vector4(1, 0.7f, 0.3f, 1), "The entrance opens on a small part of the building: the rooms take the largest part, their street door on its nearest side.");
         ImGui.SameLine();
-        if (ImGui.SmallButton("Forget it")) ClearBuilding();
+        if (ImGui.SmallButton(MoloMax.L.TL("Forget it"))) ClearBuilding();
         float gnd = an.GroundZ;
         ImGui.SetNextItemWidth(160);
-        if (ImGui.DragFloat("Ground floor height", ref gnd, 0.05f, an.GroundZ - 20, an.GroundZ + 40, "%.2f m") ) iaGroundEdit = gnd;
+        if (ImGui.DragFloat(MoloMax.L.TL("Ground floor height"), ref gnd, 0.05f, an.GroundZ - 20, an.GroundZ + 40, "%.2f m") ) iaGroundEdit = gnd;
         if (iaGroundEdit is { } ge && !ImGui.IsItemActive()) { iaGroundEdit = null; ReadBuildingAgain(ge); }
         Theme.Tip("Where the floor of the interior is (world height). Read from the facade; set it by hand when the building stands on a slope or a pedestal: its floor, doors and windows are read again at that height.");
         // the openings: entrance (one), the others ticked
@@ -109,27 +109,27 @@ public sealed partial class EditorApp
                 ImGui.PushID(i);
                 ImGui.TableNextRow();
                 ImGui.TableNextColumn();
-                if (o.Door && !o.Garage) { if (ImGui.RadioButton("##ent", iaBld.Entrance == i)) SetEntrance(i); } else ImGui.TextDisabled("-");
+                if (o.Door && !o.Garage) { if (ImGui.RadioButton(MoloMax.L.TL("##ent"), iaBld.Entrance == i)) SetEntrance(i); } else ImGui.TextDisabled(MoloMax.L.T("-"));
                 ImGui.TableNextColumn();
-                ImGui.Checkbox("##use", ref o.Use);
+                ImGui.Checkbox(MoloMax.L.TL("##use"), ref o.Use);
                 ImGui.TableNextColumn();
                 Ui.Text($"{(o.Garage ? "Garage door" : o.Door ? "Door" : "Window")} {o.Width:0.0} m" + (o.Door ? "" : $", sill {o.Sill:0.0} m") + $"  ({o.Source})");
                 if (ImGui.IsItemHovered()) iaHover = i;
                 ImGui.TableNextColumn();
-                if (ImGui.SmallButton("x")) { an.Openings.RemoveAt(i); if (iaBld.Entrance == i) iaBld.Entrance = -1; else if (iaBld.Entrance > i) iaBld.Entrance--; ImGui.PopID(); break; }
+                if (ImGui.SmallButton(MoloMax.L.TL("x"))) { an.Openings.RemoveAt(i); if (iaBld.Entrance == i) iaBld.Entrance = -1; else if (iaBld.Entrance > i) iaBld.Entrance--; ImGui.PopID(); break; }
                 ImGui.PopID();
             }
             ImGui.EndTable();
         }
         DrawFaceMarking();
-        ImGui.Checkbox("Open the doors and windows in the building", ref iaOpenEntrance);
+        ImGui.Checkbox(MoloMax.L.TL("Open the doors and windows in the building"), ref iaOpenEntrance);
         Theme.Tip("The building's door and window faces are taken out of a copy of its model, and the game's collision across its doorways is cut round them: you walk in from the street and see in through the windows. The copies replace the game's files (same names).");
         if (iaBld.An.Levels.Count > 1)
         {
             ImGui.Checkbox($"Use the floors above ({iaBld.An.Levels.Count - 1}): a stair, the bedrooms up there", ref iaUseFloors);
             Theme.Tip("The floors are read from the facade's windows. On: the bedrooms, bathrooms and closets go up a stair at the end of the corridor, behind the upper windows.");
         }
-        ImGui.Checkbox("Take the game's occluders out over the interior", ref iaCutOccluders);
+        ImGui.Checkbox(MoloMax.L.TL("Take the game's occluders out over the interior"), ref iaCutOccluders);
         Theme.Tip("Occluders are boxes and shapes that tell the game what it need not draw behind a building. Over an interior they would hide the inside: the export writes a copy of their maps without them (same name, it replaces the game's).");
     }
     /// <summary>
@@ -153,7 +153,7 @@ public sealed partial class EditorApp
         if (!editing && !bo.Frozen) bo.Frozen = true;
         if (!editing)
         {
-            if (ImGui.Button("Mark doors and windows on the building", new Vector2(300, 0)))
+            if (ImGui.Button(MoloMax.L.TL("Mark doors and windows on the building"), new Vector2(300, 0)))
                 NextFrame(() =>
                 {
                     bo.Frozen = false; bo.Hidden = false;
@@ -171,9 +171,9 @@ public sealed partial class EditorApp
         {
             Ui.Text($"{faces.Count} face(s) selected:");
             int kind = -1;
-            ImGui.SameLine(); if (ImGui.SmallButton("Window")) kind = 0;
-            ImGui.SameLine(); if (ImGui.SmallButton("Door")) kind = 1;
-            ImGui.SameLine(); if (ImGui.SmallButton("Garage door")) kind = 2;
+            ImGui.SameLine(); if (ImGui.SmallButton(MoloMax.L.TL("Window"))) kind = 0;
+            ImGui.SameLine(); if (ImGui.SmallButton(MoloMax.L.TL("Door"))) kind = 1;
+            ImGui.SameLine(); if (ImGui.SmallButton(MoloMax.L.TL("Garage door"))) kind = 2;
             if (kind >= 0)
             {
                 var w = bo.World;
@@ -195,7 +195,7 @@ public sealed partial class EditorApp
                 }
             }
         }
-        if (ImGui.SmallButton("Done marking")) NextFrame(() => { Level = SubObject.Object; bo.Frozen = true; });
+        if (ImGui.SmallButton(MoloMax.L.TL("Done marking"))) NextFrame(() => { Level = SubObject.Object; bo.Frozen = true; });
     }
 
     int iaHover = -1;

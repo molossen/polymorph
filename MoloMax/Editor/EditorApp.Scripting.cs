@@ -43,7 +43,7 @@ public sealed partial class EditorApp
     {
         Ui.Heading("Python API");
         bool on = Settings.ApiEnabled;
-        if (ImGui.Checkbox("Scripting server on (127.0.0.1 only)", ref on))
+        if (ImGui.Checkbox(MoloMax.L.TL("Scripting server on (127.0.0.1 only)"), ref on))
         {
             Settings.ApiEnabled = on; Settings.Save();
             if (on) { if (!Api.Start(Settings.ApiPort, ApiInfoFile)) Api.Start(0, ApiInfoFile); } else Api.Stop();
@@ -53,15 +53,15 @@ public sealed partial class EditorApp
         ImGui.Spacing();
         Ui.Label("In Python:", Theme.TextDim);
         Ui.TextWrapped("import sys; sys.path.append(r\"" + PythonFolder + "\")\nimport polymorph as pm\npm.connect()\nbox = pm.create(\"box\", name=\"crate\", Width=1)\npm.unwrap(box); pm.export(\"C:/FiveM/resources\")");
-        if (ImGui.Button("Run a Python script...", new Vector2(200, 0))) RunScriptDialog();
+        if (ImGui.Button(MoloMax.L.TL("Run a Python script..."), new Vector2(200, 0))) RunScriptDialog();
         ImGui.SameLine();
-        if (ImGui.Button("Open the python folder", new Vector2(200, 0))) { try { Process.Start(new ProcessStartInfo("explorer.exe", PythonFolder) { UseShellExecute = true }); } catch { } }
+        if (ImGui.Button(MoloMax.L.TL("Open the python folder"), new Vector2(200, 0))) { try { Process.Start(new ProcessStartInfo("explorer.exe", PythonFolder) { UseShellExecute = true }); } catch { } }
         ImGui.Separator();
         Ui.Heading("MCP server (Claude)");
         Ui.TextWrapped("Lets Claude drive Polymorph: every API call becomes a tool (create objects, modifiers, UVs, GTA check, export, screenshots). Add this to claude_desktop_config.json (Claude Desktop > Settings > Developer > Edit Config), then restart Claude:");
         var cfg = McpConfig();
-        ImGui.InputTextMultiline("##mcpcfg", ref cfg, 2000, new Vector2(-1, 110), ImGuiInputTextFlags.ReadOnly);
-        if (ImGui.Button("Copy config", new Vector2(140, 0))) { ImGui.SetClipboardText(cfg); SetStatus("MCP config copied."); }
+        ImGui.InputTextMultiline(MoloMax.L.TL("##mcpcfg"), ref cfg, 2000, new Vector2(-1, 110), ImGuiInputTextFlags.ReadOnly);
+        if (ImGui.Button(MoloMax.L.TL("Copy config"), new Vector2(140, 0))) { ImGui.SetClipboardText(cfg); SetStatus("MCP config copied."); }
         if (FindPythonCached() == null) Ui.TextColored(new Vector4(1f, 0.6f, 0.25f, 1), "No Python 3 found on this PC: install it from python.org (tick \"Add to PATH\").");
     }
     string pyCache; bool pyChecked;

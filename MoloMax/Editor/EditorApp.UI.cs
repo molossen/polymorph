@@ -40,147 +40,147 @@ public sealed partial class EditorApp
             if (ImGui.IsItemHovered()) ImGui.SetTooltip($"Polymorph {AppInfo.Version} - {AppInfo.Tagline}");
             if (ImGui.IsItemClicked()) aboutOpen = true;
         }
-        if (ImGui.BeginMenu("File"))
+        if (ImGui.BeginMenu(MoloMax.L.TL("File")))
         {
-            if (ImGui.MenuItem("New", "Ctrl+N")) NewScene();
-            if (ImGui.MenuItem("Open...", "Ctrl+O")) OpenDialog();
+            if (ImGui.MenuItem(MoloMax.L.TL("New"), "Ctrl+N")) NewScene();
+            if (ImGui.MenuItem(MoloMax.L.TL("Open..."), "Ctrl+O")) OpenDialog();
             RecentMenu();
-            if (ImGui.MenuItem("Save", "Ctrl+S")) Save(false);
-            if (ImGui.MenuItem("Save As...", "Ctrl+Shift+S")) Save(true);
+            if (ImGui.MenuItem(MoloMax.L.TL("Save"), "Ctrl+S")) Save(false);
+            if (ImGui.MenuItem(MoloMax.L.TL("Save As..."), "Ctrl+Shift+S")) Save(true);
             ImGui.Separator();
-            if (ImGui.MenuItem("Import model (GLB, glTF, OBJ)...", "Ctrl+Shift+O")) ImportDialog();
-            if (ImGui.MenuItem("Import map folder (FiveM resource / stream)...")) OpenStreamFolderDialog();
-            if (ImGui.IsItemHovered()) ImGui.SetTooltip("A map resource or its stream folder (.ymap, .ytyp, .ydr, .ytd...): opens it in MAP mode, at its place on the GTA map, to edit and save in place.");
-            if (ImGui.MenuItem("Export models (.ydr / .yft)...")) OpenModelExport();
-            if (ImGui.MenuItem("Export OBJ (all)...")) ExportObj(false);
-            if (ImGui.MenuItem("Export OBJ (selected)...", null, false, Selected.Count > 0)) ExportObj(true);
+            if (ImGui.MenuItem(MoloMax.L.TL("Import model (GLB, glTF, OBJ)..."), "Ctrl+Shift+O")) ImportDialog();
+            if (ImGui.MenuItem(MoloMax.L.TL("Import map folder (FiveM resource / stream)..."))) OpenStreamFolderDialog();
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip(MoloMax.L.T("A map resource or its stream folder (.ymap, .ytyp, .ydr, .ytd...): opens it in MAP mode, at its place on the GTA map, to edit and save in place."));
+            if (ImGui.MenuItem(MoloMax.L.TL("Export models (.ydr / .yft)..."))) OpenModelExport();
+            if (ImGui.MenuItem(MoloMax.L.TL("Export OBJ (all)..."))) ExportObj(false);
+            if (ImGui.MenuItem(MoloMax.L.TL("Export OBJ (selected)..."), null, false, Selected.Count > 0)) ExportObj(true);
             ImGui.Separator();
-            if (ImGui.MenuItem("Exit")) form.BeginInvoke(new Action(form.Close));
+            if (ImGui.MenuItem(MoloMax.L.TL("Exit"))) form.BeginInvoke(new Action(form.Close));
             ImGui.EndMenu();
         }
-        if (ImGui.BeginMenu("Edit"))
+        if (ImGui.BeginMenu(MoloMax.L.TL("Edit")))
         {
-            if (ImGui.BeginMenu("Look (theme)"))
+            if (ImGui.BeginMenu(MoloMax.L.TL("Look (theme)")))
             {
-                if (ImGui.MenuItem("Standard", null, Settings.Mode == UiMode.Blender)) SetMode(UiMode.Blender);
-                if (ImGui.MenuItem("Classic (4 views)", null, Settings.Mode == UiMode.Max)) SetMode(UiMode.Max);
+                if (ImGui.MenuItem(MoloMax.L.TL("Standard"), null, Settings.Mode == UiMode.Blender)) SetMode(UiMode.Blender);
+                if (ImGui.MenuItem(MoloMax.L.TL("Classic (4 views)"), null, Settings.Mode == UiMode.Max)) SetMode(UiMode.Max);
                 ImGui.Separator();
-                if (ImGui.MenuItem("Molo look (black, orange, green, animated)", null, Settings.MoloLook)) SetMoloLook(!Settings.MoloLook);
+                if (ImGui.MenuItem(MoloMax.L.TL("Molo look (black, orange, green, animated)"), null, Settings.MoloLook)) SetMoloLook(!Settings.MoloLook);
                 ImGui.EndMenu();
             }
             ImGui.Separator();
             if (ImGui.MenuItem(Undo.CanUndo ? $"Undo {Undo.UndoName}" : "Undo", "Ctrl+Z", false, Undo.CanUndo)) DoUndo();
             if (ImGui.MenuItem(Undo.CanRedo ? $"Redo {Undo.RedoName}" : "Redo", K("Ctrl+Shift+Z", "Ctrl+Shift+Z", "Ctrl+Y"), false, Undo.CanRedo)) DoRedo();
             ImGui.Separator();
-            if (ImGui.MenuItem("Copy objects", "Ctrl+C", false, Selected.Count > 0)) CopySelection();
-            if (ImGui.MenuItem("Cut objects", "Ctrl+X", false, Selected.Count > 0)) CutSelection();
+            if (ImGui.MenuItem(MoloMax.L.TL("Copy objects"), "Ctrl+C", false, Selected.Count > 0)) CopySelection();
+            if (ImGui.MenuItem(MoloMax.L.TL("Cut objects"), "Ctrl+X", false, Selected.Count > 0)) CutSelection();
             if (ImGui.MenuItem(ClipboardCount > 0 ? $"Paste {ClipboardCount} object(s)" : "Paste objects", "Ctrl+V", false, ClipboardCount > 0)) PasteClipboard();
-            if (ImGui.MenuItem("Paste at the 3D cursor", "Ctrl+Shift+V", false, ClipboardCount > 0)) PasteClipboard(atCursor: true);
+            if (ImGui.MenuItem(MoloMax.L.TL("Paste at the 3D cursor"), "Ctrl+Shift+V", false, ClipboardCount > 0)) PasteClipboard(atCursor: true);
             ImGui.Separator();
-            if (ImGui.MenuItem("Delete", K("X", "Del"))) DeleteSelection();
+            if (ImGui.MenuItem(MoloMax.L.TL("Delete"), K("X", "Del"))) DeleteSelection();
             if (ImGui.MenuItem(K("Duplicate", "Duplicate", "Clone"), K("Shift+D", "Ctrl+D", "Ctrl+V"))) { if (Settings.Keymap == Keymap.Blender) DuplicateAndGrab(); else CloneSelection(false); }
-            if (ImGui.MenuItem("Instance", K("Alt+D", "", "Ctrl+V"), false, Selected.Count > 0)) CloneSelection(true);
-            if (ImGui.MenuItem("Make Unique", null, false, SelObjects().Any(o => o.InstanceKey != null))) MakeUniqueSelection();
-            if (ImGui.MenuItem("Join", "Ctrl+J")) JoinSelected();
+            if (ImGui.MenuItem(MoloMax.L.TL("Instance"), K("Alt+D", "", "Ctrl+V"), false, Selected.Count > 0)) CloneSelection(true);
+            if (ImGui.MenuItem(MoloMax.L.TL("Make Unique"), null, false, SelObjects().Any(o => o.InstanceKey != null))) MakeUniqueSelection();
+            if (ImGui.MenuItem(MoloMax.L.TL("Join"), "Ctrl+J")) JoinSelected();
             ImGui.Separator();
-            if (ImGui.MenuItem("Select All", K("A", "Ctrl+A"))) SelectAll();
-            if (ImGui.MenuItem("Select None", K("Alt+A", "Ctrl+Shift+A", "Ctrl+D"))) SelectNone();
-            if (ImGui.MenuItem("Select Invert", K("Ctrl+I", "Ctrl+I", "Ctrl+I"))) SelectInvert();
-            if (Settings.Keymap == Keymap.Max && ImGui.MenuItem("Select by Name...", "H")) { OpenPopup("selectbyname"); selectByNameFilter = ""; }
+            if (ImGui.MenuItem(MoloMax.L.TL("Select All"), K("A", "Ctrl+A"))) SelectAll();
+            if (ImGui.MenuItem(MoloMax.L.TL("Select None"), K("Alt+A", "Ctrl+Shift+A", "Ctrl+D"))) SelectNone();
+            if (ImGui.MenuItem(MoloMax.L.TL("Select Invert"), K("Ctrl+I", "Ctrl+I", "Ctrl+I"))) SelectInvert();
+            if (Settings.Keymap == Keymap.Max && ImGui.MenuItem(MoloMax.L.TL("Select by Name..."), "H")) { OpenPopup("selectbyname"); selectByNameFilter = ""; }
             ImGui.Separator();
-            if (ImGui.MenuItem("Hide Selection", K("H", "Ctrl+H", ""))) HideSelection();
-            if (ImGui.MenuItem("Hide Unselected", K("Shift+H", "Shift+H", ""))) HideUnselected();
-            if (ImGui.MenuItem("Unhide All", K("Alt+H", "Alt+H", ""))) UnhideAll();
-            if (ImGui.MenuItem("Isolate Selection", K("Numpad /", "Shift+I", "Alt+Q"))) IsolateSelection();
+            if (ImGui.MenuItem(MoloMax.L.TL("Hide Selection"), K("H", "Ctrl+H", ""))) HideSelection();
+            if (ImGui.MenuItem(MoloMax.L.TL("Hide Unselected"), K("Shift+H", "Shift+H", ""))) HideUnselected();
+            if (ImGui.MenuItem(MoloMax.L.TL("Unhide All"), K("Alt+H", "Alt+H", ""))) UnhideAll();
+            if (ImGui.MenuItem(MoloMax.L.TL("Isolate Selection"), K("Numpad /", "Shift+I", "Alt+Q"))) IsolateSelection();
             ImGui.Separator();
-            if (ImGui.MenuItem("Search Commands...", SearchKey)) OpenSearch();
-            if (ImGui.MenuItem("Preferences...", "Ctrl+,")) prefsOpen = true;
+            if (ImGui.MenuItem(MoloMax.L.TL("Search Commands..."), SearchKey)) OpenSearch();
+            if (ImGui.MenuItem(MoloMax.L.TL("Preferences..."), "Ctrl+,")) prefsOpen = true;
             ImGui.EndMenu();
         }
-        if (addons.Count > 0 && ImGui.BeginMenu("Add-ons"))
+        if (addons.Count > 0 && ImGui.BeginMenu(MoloMax.L.TL("Add-ons")))
         {
             foreach (var a in addons.Where(a => a.Registered))
                 foreach (var name in a.Commands)
                     if (ImGui.MenuItem(name)) Commands().FirstOrDefault(c => c.Name == name)?.Run();
             ImGui.Separator();
-            if (ImGui.MenuItem("Manage add-ons...")) { prefsOpen = true; prefsSection = 5; }
+            if (ImGui.MenuItem(MoloMax.L.TL("Manage add-ons..."))) { prefsOpen = true; prefsSection = 5; }
             ImGui.EndMenu();
         }
-        if (ImGui.BeginMenu("Tools"))
+        if (ImGui.BeginMenu(MoloMax.L.TL("Tools")))
         {
-            if (ImGui.MenuItem("Material Editor", "M", materialEditorOpen)) materialEditorOpen = !materialEditorOpen;
-            if (ImGui.MenuItem("Sculpt Mode", null, SculptMode, Current != null)) ToggleSculptMode();
-            if (ImGui.MenuItem("Run Python Script...")) RunScriptDialog();
-            if (ImGui.MenuItem("Python & MCP (Claude)...")) { prefsOpen = true; prefsSection = 8; }
+            if (ImGui.MenuItem(MoloMax.L.TL("Material Editor"), "M", materialEditorOpen)) materialEditorOpen = !materialEditorOpen;
+            if (ImGui.MenuItem(MoloMax.L.TL("Sculpt Mode"), null, SculptMode, Current != null)) ToggleSculptMode();
+            if (ImGui.MenuItem(MoloMax.L.TL("Run Python Script..."))) RunScriptDialog();
+            if (ImGui.MenuItem(MoloMax.L.TL("Python & MCP (Claude)..."))) { prefsOpen = true; prefsSection = 8; }
             ImGui.Separator();
-            if (ImGui.MenuItem("Apply Rotation & Scale", K("Ctrl+A", ""))) ResetXForm();
-            if (ImGui.MenuItem("Origin to Geometry")) CenterPivot();
-            if (ImGui.MenuItem("Origin to Bottom")) PivotToBase();
-            if (ImGui.MenuItem("Origin to 3D Cursor")) OriginToCursor();
-            if (ImGui.BeginMenu("Mirror"))
+            if (ImGui.MenuItem(MoloMax.L.TL("Apply Rotation & Scale"), K("Ctrl+A", ""))) ResetXForm();
+            if (ImGui.MenuItem(MoloMax.L.TL("Origin to Geometry"))) CenterPivot();
+            if (ImGui.MenuItem(MoloMax.L.TL("Origin to Bottom"))) PivotToBase();
+            if (ImGui.MenuItem(MoloMax.L.TL("Origin to 3D Cursor"))) OriginToCursor();
+            if (ImGui.BeginMenu(MoloMax.L.TL("Mirror")))
             {
-                if (ImGui.MenuItem("X")) MirrorObjects(0);
-                if (ImGui.MenuItem("Y")) MirrorObjects(1);
-                if (ImGui.MenuItem("Z")) MirrorObjects(2);
+                if (ImGui.MenuItem(MoloMax.L.TL("X"))) MirrorObjects(0);
+                if (ImGui.MenuItem(MoloMax.L.TL("Y"))) MirrorObjects(1);
+                if (ImGui.MenuItem(MoloMax.L.TL("Z"))) MirrorObjects(2);
                 ImGui.EndMenu();
             }
             ImGui.Separator();
-            if (ImGui.MenuItem("Check Scene for GTA")) { RunGtaChecks(); }
+            if (ImGui.MenuItem(MoloMax.L.TL("Check Scene for GTA"))) { RunGtaChecks(); }
             ImGui.EndMenu();
         }
-        if (ImGui.BeginMenu("Create"))
+        if (ImGui.BeginMenu(MoloMax.L.TL("Create")))
         {
             Ui.TextDisabled("Added at the 3D cursor (Shift+A)");
             foreach (CreateKind k in Enum.GetValues<CreateKind>())
                 if (k != CreateKind.None && ImGui.MenuItem(KindLabel(k))) { AddPrimitive(k); lastCreateKind = k; }
             ImGui.Separator();
-            if (ImGui.MenuItem("Line (shape)")) BeginLine();
-            if (ImGui.MenuItem("Rectangle (shape)")) CreateShapeKind(1);
-            if (ImGui.MenuItem("Circle (shape)")) CreateShapeKind(2);
-            if (ImGui.MenuItem("Arc (shape)")) CreateShapeKind(3);
+            if (ImGui.MenuItem(MoloMax.L.TL("Line (shape)"))) BeginLine();
+            if (ImGui.MenuItem(MoloMax.L.TL("Rectangle (shape)"))) CreateShapeKind(1);
+            if (ImGui.MenuItem(MoloMax.L.TL("Circle (shape)"))) CreateShapeKind(2);
+            if (ImGui.MenuItem(MoloMax.L.TL("Arc (shape)"))) CreateShapeKind(3);
             ImGui.Separator();
-            if (ImGui.MenuItem("Bone")) AddBone();
+            if (ImGui.MenuItem(MoloMax.L.TL("Bone"))) AddBone();
             ImGui.Separator();
-            if (ImGui.MenuItem("Light (point)")) AddLight(GtaLightKind.Point);
-            if (ImGui.MenuItem("Light (spot)")) AddLight(GtaLightKind.Spot);
+            if (ImGui.MenuItem(MoloMax.L.TL("Light (point)"))) AddLight(GtaLightKind.Point);
+            if (ImGui.MenuItem(MoloMax.L.TL("Light (spot)"))) AddLight(GtaLightKind.Spot);
             ImGui.Separator();
-            if (ImGui.MenuItem("Drawable from selection", null, false, Selected.Count > 0)) CreateDrawable();
-            if (ImGui.MenuItem("Collision from selection", null, false, Selected.Count > 0)) CollisionFromSelection();
+            if (ImGui.MenuItem(MoloMax.L.TL("Drawable from selection"), null, false, Selected.Count > 0)) CreateDrawable();
+            if (ImGui.MenuItem(MoloMax.L.TL("Collision from selection"), null, false, Selected.Count > 0)) CollisionFromSelection();
             ImGui.Separator();
-            if (ImGui.MenuItem("Import model...", "Ctrl+Shift+O")) ImportDialog();
+            if (ImGui.MenuItem(MoloMax.L.TL("Import model..."), "Ctrl+Shift+O")) ImportDialog();
             ImGui.EndMenu();
         }
-        if (ImGui.BeginMenu("GTA"))
+        if (ImGui.BeginMenu(MoloMax.L.TL("GTA")))
         {
-            if (ImGui.MenuItem("GTA panel", "F10", HubOpen)) HubOpen = !HubOpen;
-            if (ImGui.MenuItem("Game files browser (GTA V)...")) OpenGameBrowser();
-            if (ImGui.MenuItem("Characters (peds, animals, animations)...")) OpenCharacters();
-            if (ImGui.MenuItem("Asset Browser")) OpenAssetBrowser();
-            if (ImGui.MenuItem("Import MLO (.ytyp)...")) ImportMloDialog();
-            if (ImGui.MenuItem("MLO Room Builder (floor plan)...")) OpenRoomBuilder();
-            if (ImGui.MenuItem("Interior AI (prompt to furnished MLO)...")) OpenInteriorAi();
-            if (ImGui.MenuItem("Modular interiors (vanilla props, entity sets)...")) OpenModular();
+            if (ImGui.MenuItem(MoloMax.L.TL("GTA panel"), "F10", HubOpen)) HubOpen = !HubOpen;
+            if (ImGui.MenuItem(MoloMax.L.TL("Game files browser (GTA V)..."))) OpenGameBrowser();
+            if (ImGui.MenuItem(MoloMax.L.TL("Characters (peds, animals, animations)..."))) OpenCharacters();
+            if (ImGui.MenuItem(MoloMax.L.TL("Asset Browser"))) OpenAssetBrowser();
+            if (ImGui.MenuItem(MoloMax.L.TL("Import MLO (.ytyp)..."))) ImportMloDialog();
+            if (ImGui.MenuItem(MoloMax.L.TL("MLO Room Builder (floor plan)..."))) OpenRoomBuilder();
+            if (ImGui.MenuItem(MoloMax.L.TL("Interior AI (prompt to furnished MLO)..."))) OpenInteriorAi();
+            if (ImGui.MenuItem(MoloMax.L.TL("Modular interiors (vanilla props, entity sets)..."))) OpenModular();
             ImGui.Separator();
-            if (ImGui.MenuItem("Export models (.ydr / .yft)...")) OpenModelExport();
-            if (ImGui.MenuItem("Export FiveM resource...")) OpenHub(1);
-            if (ImGui.MenuItem("MLO builder")) OpenHub(2);
-            if (ImGui.MenuItem("Object properties")) OpenHub(3);
-            if (ImGui.MenuItem("Collision")) OpenHub(4);
-            if (ImGui.MenuItem("Checks")) { OpenHub(5); RunGtaChecks(); }
+            if (ImGui.MenuItem(MoloMax.L.TL("Export models (.ydr / .yft)..."))) OpenModelExport();
+            if (ImGui.MenuItem(MoloMax.L.TL("Export FiveM resource..."))) OpenHub(1);
+            if (ImGui.MenuItem(MoloMax.L.TL("MLO builder"))) OpenHub(2);
+            if (ImGui.MenuItem(MoloMax.L.TL("Object properties"))) OpenHub(3);
+            if (ImGui.MenuItem(MoloMax.L.TL("Collision"))) OpenHub(4);
+            if (ImGui.MenuItem(MoloMax.L.TL("Checks"))) { OpenHub(5); RunGtaChecks(); }
             ImGui.Separator();
-            if (ImGui.MenuItem("Tripo (AI 3D models)")) OpenHub(7);
-            if (ImGui.MenuItem("Molo Materials (GTA texture library)")) OpenLibrary(LibraryAction.Browse);
-            if (ImGui.MenuItem("Molo Paint")) { propTab = PropTab.Paint; ShowPanel = true; }
-            if (ImGui.MenuItem("Molo Tools")) OpenHub(8);
+            if (ImGui.MenuItem(MoloMax.L.TL("Tripo (AI 3D models)"))) OpenHub(7);
+            if (ImGui.MenuItem(MoloMax.L.TL("Molo Materials (GTA texture library)"))) OpenLibrary(LibraryAction.Browse);
+            if (ImGui.MenuItem(MoloMax.L.TL("Molo Paint"))) { propTab = PropTab.Paint; ShowPanel = true; }
+            if (ImGui.MenuItem(MoloMax.L.TL("Molo Tools"))) OpenHub(8);
             ImGui.EndMenu();
         }
-        if (ImGui.BeginMenu("Views"))
+        if (ImGui.BeginMenu(MoloMax.L.TL("Views")))
         {
-            if (ImGui.MenuItem("Maximize Viewport Toggle", K("Ctrl+Alt+Q", "", "Alt+W"), Maximized)) Maximized = !Maximized;
-            if (ImGui.BeginMenu("Look (theme)"))
+            if (ImGui.MenuItem(MoloMax.L.TL("Maximize Viewport Toggle"), K("Ctrl+Alt+Q", "", "Alt+W"), Maximized)) Maximized = !Maximized;
+            if (ImGui.BeginMenu(MoloMax.L.TL("Look (theme)")))
             {
-                if (ImGui.MenuItem("Standard", null, Settings.Mode == UiMode.Blender)) SetMode(UiMode.Blender);
-                if (ImGui.MenuItem("Classic (4 views)", null, Settings.Mode == UiMode.Max)) SetMode(UiMode.Max);
+                if (ImGui.MenuItem(MoloMax.L.TL("Standard"), null, Settings.Mode == UiMode.Blender)) SetMode(UiMode.Blender);
+                if (ImGui.MenuItem(MoloMax.L.TL("Classic (4 views)"), null, Settings.Mode == UiMode.Max)) SetMode(UiMode.Max);
                 ImGui.EndMenu();
             }
             var vp = Viewports[ActiveViewport];
@@ -192,40 +192,40 @@ public sealed partial class EditorApp
             ImGui.Separator();
             if (ImGui.MenuItem(K("Frame Selected", "Frame Selected", "Zoom Extents Selected"), K("Numpad .", "F", "Z"))) FrameSelection();
             if (ImGui.MenuItem(K("Frame All", "Frame All", "Zoom Extents All"), K("Home", "A", "Ctrl+Shift+Z"))) FrameAll();
-            if (ImGui.MenuItem("Show Grid", K("", "", "G"), ShowGrid)) ShowGrid = !ShowGrid;
-            if (ImGui.MenuItem("Statistics", null, ShowStats)) ShowStats = !ShowStats;
-            if (ImGui.MenuItem("Backface Cull", null, BackfaceCull)) BackfaceCull = !BackfaceCull;
-            if (ImGui.MenuItem("Face Orientation", null, FaceOrientation)) FaceOrientation = !FaceOrientation;
+            if (ImGui.MenuItem(MoloMax.L.TL("Show Grid"), K("", "", "G"), ShowGrid)) ShowGrid = !ShowGrid;
+            if (ImGui.MenuItem(MoloMax.L.TL("Statistics"), null, ShowStats)) ShowStats = !ShowStats;
+            if (ImGui.MenuItem(MoloMax.L.TL("Backface Cull"), null, BackfaceCull)) BackfaceCull = !BackfaceCull;
+            if (ImGui.MenuItem(MoloMax.L.TL("Face Orientation"), null, FaceOrientation)) FaceOrientation = !FaceOrientation;
             ImGui.Separator();
             ViewRadiusMenu();
             ImGui.Separator();
-            if (ImGui.MenuItem("Scene Explorer", K("T", "Ctrl+["), ShowExplorer)) ShowExplorer = !ShowExplorer;
+            if (ImGui.MenuItem(MoloMax.L.TL("Scene Explorer"), K("T", "Ctrl+["), ShowExplorer)) ShowExplorer = !ShowExplorer;
             if (ImGui.MenuItem(Theme.IsBlender ? "Properties" : "Command Panel", K("N", "Ctrl+]"), ShowPanel)) ShowPanel = !ShowPanel;
             ImGui.EndMenu();
         }
-        if (ImGui.BeginMenu("Rendering"))
+        if (ImGui.BeginMenu(MoloMax.L.TL("Rendering")))
         {
-            ImGui.SetNextItemWidth(180); ImGui.SliderFloat("Time of day", ref Hour, 0, 24, "%.1f h");
-            ImGui.Checkbox("Interior lighting (no sun)", ref InteriorLight);
-            ImGui.SetNextItemWidth(180); ImGui.SliderFloat("Interior ambient", ref InteriorLevel, 0, 1.5f);
-            ImGui.SetNextItemWidth(180); ImGui.SliderFloat("Exposure", ref Exposure, 0.3f, 3f);
-            ImGui.SetNextItemWidth(180); ImGui.SliderFloat("Modelling light", ref AmbientBoost, 0, 0.6f);
+            ImGui.SetNextItemWidth(180); ImGui.SliderFloat(MoloMax.L.TL("Time of day"), ref Hour, 0, 24, "%.1f h");
+            ImGui.Checkbox(MoloMax.L.TL("Interior lighting (no sun)"), ref InteriorLight);
+            ImGui.SetNextItemWidth(180); ImGui.SliderFloat(MoloMax.L.TL("Interior ambient"), ref InteriorLevel, 0, 1.5f);
+            ImGui.SetNextItemWidth(180); ImGui.SliderFloat(MoloMax.L.TL("Exposure"), ref Exposure, 0.3f, 3f);
+            ImGui.SetNextItemWidth(180); ImGui.SliderFloat(MoloMax.L.TL("Modelling light"), ref AmbientBoost, 0, 0.6f);
             ImGui.Separator();
             PhotoRenderMenuItems();
             ImGui.EndMenu();
         }
         AddonsMenu();
-        if (ImGui.BeginMenu("Help"))
+        if (ImGui.BeginMenu(MoloMax.L.TL("Help")))
         {
-            if (ImGui.MenuItem("Keyboard Shortcuts")) shortcutsOpen = true;
-            if (ImGui.MenuItem("About Polymorph")) aboutOpen = true;
-            if (ImGui.MenuItem("Check for updates...")) CheckUpdates(byHand: true);
+            if (ImGui.MenuItem(MoloMax.L.TL("Keyboard Shortcuts"))) shortcutsOpen = true;
+            if (ImGui.MenuItem(MoloMax.L.TL("About Polymorph"))) aboutOpen = true;
+            if (ImGui.MenuItem(MoloMax.L.TL("Check for updates..."))) CheckUpdates(byHand: true);
             ImGui.Separator();
-            if (ImGui.MenuItem("Video tutorials (website)")) OpenUrl("https://molossen.github.io/polymorph/#tutorials");
-            if (ImGui.MenuItem("Report a bug (GitHub)")) OpenUrl("https://github.com/molossen/polymorph/issues");
-            if (ImGui.MenuItem("Molo Modding Discord")) OpenUrl("https://discord.com/invite/molomodding");
-            if (ImGui.MenuItem("Get Tripo (AI 3D models)")) OpenUrl(TripoLink);
-            if (ImGui.MenuItem("Licence")) { var lic = Path.Combine(AppContext.BaseDirectory, "LICENSE"); if (File.Exists(lic)) { try { System.Diagnostics.Process.Start("notepad.exe", "\"" + lic + "\""); } catch { } } else OpenUrl("https://github.com/molossen/polymorph/blob/main/LICENSE"); }
+            if (ImGui.MenuItem(MoloMax.L.TL("Video tutorials (website)"))) OpenUrl("https://molossen.github.io/polymorph/#tutorials");
+            if (ImGui.MenuItem(MoloMax.L.TL("Report a bug (GitHub)"))) OpenUrl("https://github.com/molossen/polymorph/issues");
+            if (ImGui.MenuItem(MoloMax.L.TL("Molo Modding Discord"))) OpenUrl("https://discord.com/invite/molomodding");
+            if (ImGui.MenuItem(MoloMax.L.TL("Get Tripo (AI 3D models)"))) OpenUrl(TripoLink);
+            if (ImGui.MenuItem(MoloMax.L.TL("Licence"))) { var lic = Path.Combine(AppContext.BaseDirectory, "LICENSE"); if (File.Exists(lic)) { try { System.Diagnostics.Process.Start("notepad.exe", "\"" + lic + "\""); } catch { } } else OpenUrl("https://github.com/molossen/polymorph/blob/main/LICENSE"); }
             ImGui.EndMenu();
         }
         ModeTabs();
@@ -240,10 +240,10 @@ public sealed partial class EditorApp
             var label = m switch { ShadingMode.Realistic => "Realistic (GTA shader)", ShadingMode.Shaded => "Shaded", ShadingMode.VertexColour => "Vertex Color Illum 1 (game: light, reflect)", ShadingMode.VertexColour2 => "Vertex Color Illum 2 (paint)", ShadingMode.Normals => "Normals", ShadingMode.UVChecker => "UV Checker", _ => "Flat Color" };
             if (ImGui.MenuItem(label, null, vp.Shading == m && !vp.WireframeOnly)) { vp.Shading = m; vp.WireframeOnly = false; }
         }
-        if (ImGui.MenuItem("Wireframe", K("Shift+Z", "Alt+W", "F3"), vp.WireframeOnly)) vp.WireframeOnly = !vp.WireframeOnly;
-        if (ImGui.MenuItem("Edged Faces", "F4", vp.EdgedFaces)) vp.EdgedFaces = !vp.EdgedFaces;
+        if (ImGui.MenuItem(MoloMax.L.TL("Wireframe"), K("Shift+Z", "Alt+W", "F3"), vp.WireframeOnly)) vp.WireframeOnly = !vp.WireframeOnly;
+        if (ImGui.MenuItem(MoloMax.L.TL("Edged Faces"), "F4", vp.EdgedFaces)) vp.EdgedFaces = !vp.EdgedFaces;
         ImGui.Separator();
-        if (ImGui.MenuItem("Photo render (path traced)...", "F12")) { if (vp.Shading != ShadingMode.Realistic) vp.Shading = ShadingMode.Realistic; photoOpen = true; }
+        if (ImGui.MenuItem(MoloMax.L.TL("Photo render (path traced)..."), "F12")) { if (vp.Shading != ShadingMode.Realistic) vp.Shading = ShadingMode.Realistic; photoOpen = true; }
         Theme.Tip("A real photo of this view: light bouncing, soft shadows, glass. Rendered in the background.");
     }
 
@@ -263,8 +263,8 @@ public sealed partial class EditorApp
         ImGui.SetNextWindowSize(new Vector2(gpu.Width, toolbarH));
         ImGui.Begin("##toolbar", Fixed | ImGuiWindowFlags.NoScrollbar);
         var sz = new Vector2(0, 26);
-        if (ImGui.Button("Undo", sz)) DoUndo(); Theme.Tip("Ctrl+Z");
-        ImGui.SameLine(); if (ImGui.Button("Redo", sz)) DoRedo(); Theme.Tip("Ctrl+Y");
+        if (ImGui.Button(MoloMax.L.TL("Undo"), sz)) DoUndo(); Theme.Tip("Ctrl+Z");
+        ImGui.SameLine(); if (ImGui.Button(MoloMax.L.TL("Redo"), sz)) DoRedo(); Theme.Tip("Ctrl+Y");
         ImGui.SameLine(); ToolbarSep();
         // sub-object levels, always visible (3ds Max ribbon style)
         foreach (var (lvl, name, keyB, keyI) in new[] { (SubObject.Object, "Object", "Tab", "Q"), (SubObject.Vertex, "Vertex", "1", "1"), (SubObject.Edge, "Edge", "2", "2"),
@@ -285,7 +285,7 @@ public sealed partial class EditorApp
         Theme.Tip("Scale box: with the Scale tool, a box with handles around the selection. Drag a side, an edge or a corner: it stretches from the opposite side, only that way. Shift keeps the proportions, snapping rounds the size to the grid.");
         ImGui.SameLine(); ImGui.SetNextItemWidth(72);
         int coord = LocalCoords ? 1 : 0;
-        if (ImGui.Combo("##coord", ref coord, new[] { "World", "Local" }, 2)) LocalCoords = coord == 1;
+        if (ImGui.Combo(MoloMax.L.TL("##coord"), ref coord, new[] { "World", "Local" }, 2)) LocalCoords = coord == 1;
         Theme.Tip("Reference Coordinate System");
         ImGui.SameLine(); ToolbarSep();
         SnapButton(sz.Y);
@@ -298,7 +298,7 @@ public sealed partial class EditorApp
         ImGui.SameLine(); if (Theme.Toggle("Face Orientation", FaceOrientation, sz)) FaceOrientation = !FaceOrientation;
         Theme.Tip("Front of the polygons in blue, back (flipped normals) in red. Colours in Preferences > Interface.");
         ImGui.SameLine(); if (Theme.Toggle("Visible only", SelectVisibleOnly, sz)) SelectVisibleOnly = !SelectVisibleOnly;
-        ImGui.SameLine(); if (ImGui.Button("Ped")) AddPedReference();
+        ImGui.SameLine(); if (ImGui.Button(MoloMax.L.TL("Ped"))) AddPedReference();
         Theme.Tip("Add a GTA ped (1.818 m) to check the scale. Never exported. Auto scale in the Tool tab.");
         Theme.Tip("Alt+Z. Off (default): edit-mode clicks and boxes select through the mesh. On: only the vertices, edges and polygons you can see.");
         ImGui.SameLine(); if (Theme.Toggle("Opening", modal.Kind == ModalKind.Opening)) { if (modal.Kind == ModalKind.Opening) CancelModal(); else StartOpeningTool(); } TutRect("tb_opening");
@@ -311,14 +311,14 @@ public sealed partial class EditorApp
         Theme.Tip("Animation: timeline, keyframes (I), auto key, camera keys, GTA .ycd import / export");
         ImGui.SameLine(); if (Theme.Toggle("Assets", assetsOpen)) { if (assetsOpen) assetsOpen = false; else OpenAssetBrowser(); }
         Theme.Tip("Asset Browser: your models and the game props as thumbnails; double-click or drag into the view");
-        ImGui.SameLine(); if (ImGui.Button("Scan")) ScanButton();
-        if (MapMode) { ImGui.SameLine(); if (ImGui.Button(PlayOn ? "Stop play" : "Play")) { if (PlayOn) StopPlay(); else StartPlay(); } if (ImGui.IsItemHovered()) ImGui.SetTooltip("Walk on the map as a player: ZQSD / WASD, Shift run, Space jump, right button look, Esc leaves"); }
+        ImGui.SameLine(); if (ImGui.Button(MoloMax.L.TL("Scan"))) ScanButton();
+        if (MapMode) { ImGui.SameLine(); if (ImGui.Button(PlayOn ? "Stop play" : "Play")) { if (PlayOn) StopPlay(); else StartPlay(); } if (ImGui.IsItemHovered()) ImGui.SetTooltip(MoloMax.L.T("Walk on the map as a player: ZQSD / WASD, Shift run, Space jump, right button look, Esc leaves")); }
         Theme.Tip("Scan to block-out: import a Gaussian splat scan (.ply / .spz / .splat), then copy the prompt for your AI connected through MCP: it models the room over the scan.");
         ImGui.SameLine(); ToolbarSep();
         ImGui.AlignTextToFramePadding(); Ui.Text(InteriorLight ? "Interior" : "Sun");
         ImGui.SameLine(); ImGui.SetNextItemWidth(gpu.Width < 2100 ? 100 : 140);
-        if (!InteriorLight) ImGui.SliderFloat("##tod", ref Hour, 0, 24, "%.1f h"); else ImGui.SliderFloat("##int", ref InteriorLevel, 0, 1.5f, "amb %.2f");
-        ImGui.SameLine(); ImGui.Checkbox("Interior", ref InteriorLight);
+        if (!InteriorLight) ImGui.SliderFloat(MoloMax.L.TL("##tod"), ref Hour, 0, 24, "%.1f h"); else ImGui.SliderFloat(MoloMax.L.TL("##int"), ref InteriorLevel, 0, 1.5f, "amb %.2f");
+        ImGui.SameLine(); ImGui.Checkbox(MoloMax.L.TL("Interior"), ref InteriorLight);
         ImGui.SameLine(); ToolbarSep();
         if (Theme.Toggle("GTA", HubOpen, sz)) HubOpen = !HubOpen;
         Theme.Tip("GTA panel (F10): export the FiveM resource, MLO builder, collision, checks.");
@@ -414,7 +414,7 @@ public sealed partial class EditorApp
         {
             ImGui.SameLine(); Ui.Text(ax[i] + ":"); ImGui.SameLine(); ImGui.SetNextItemWidth(92);
             float c = i == 0 ? v.X : i == 1 ? v.Y : v.Z;
-            if (ImGui.DragFloat("##ti" + i, ref c, speed, 0, 0, fmt))
+            if (ImGui.DragFloat(MoloMax.L.TL("##ti") + i, ref c, speed, 0, 0, fmt))
             {
                 if (i == 0) v.X = c; else if (i == 1) v.Y = c; else v.Z = c;
                 changed = true;
@@ -496,7 +496,7 @@ public sealed partial class EditorApp
             ImGui.SameLine(); Ui.Text(ax[i] + ":"); ImGui.SameLine(); ImGui.SetNextItemWidth(92);
             float c = i == 0 ? subTypeIn.X : i == 1 ? subTypeIn.Y : subTypeIn.Z;
             // (EnterReturnsTrue is not allowed on number fields: the value is applied when the field is left after an edit)
-            if (ImGui.InputFloat("##sti" + i, ref c, 0, 0, fmt)) { if (i == 0) subTypeIn.X = c; else if (i == 1) subTypeIn.Y = c; else subTypeIn.Z = c; }
+            if (ImGui.InputFloat(MoloMax.L.TL("##sti") + i, ref c, 0, 0, fmt)) { if (i == 0) subTypeIn.X = c; else if (i == 1) subTypeIn.Y = c; else subTypeIn.Z = c; }
             if (ImGui.IsItemDeactivatedAfterEdit())
             {
                 var rest = Tool == Tool.Scale ? new Vector3(100) : Vector3.Zero;
@@ -572,7 +572,7 @@ public sealed partial class EditorApp
             ImGui.PushStyleColor(ImGuiCol.ButtonHovered, new Vector4(1, 1, 1, 0.12f));
             ImGui.PushStyleVar(ImGuiStyleVar.FrameBorderSize, 0);
             ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, new Vector2(2, 0));
-            if (ImGui.SmallButton("[+]")) ImGui.OpenPopup("plus");
+            if (ImGui.SmallButton(MoloMax.L.TL("[+]"))) ImGui.OpenPopup("plus");
             ImGui.SameLine(0, 2);
             if (ImGui.SmallButton($"[{vp.Camera.Label}]")) ImGui.OpenPopup("view");
             ImGui.SameLine(0, 2);
@@ -580,24 +580,24 @@ public sealed partial class EditorApp
             ImGui.PopStyleVar(2); ImGui.PopStyleColor(2);
             if (ImGui.BeginPopup("plus"))
             {
-                if (ImGui.MenuItem("Maximize Viewport", "Alt+W", Maximized)) { Maximized = !Maximized; ActiveViewport = i; }
-                if (ImGui.MenuItem("Show Grid", "G", ShowGrid)) ShowGrid = !ShowGrid;
-                if (ImGui.MenuItem("Statistics", "7", ShowStats)) ShowStats = !ShowStats;
+                if (ImGui.MenuItem(MoloMax.L.TL("Maximize Viewport"), "Alt+W", Maximized)) { Maximized = !Maximized; ActiveViewport = i; }
+                if (ImGui.MenuItem(MoloMax.L.TL("Show Grid"), "G", ShowGrid)) ShowGrid = !ShowGrid;
+                if (ImGui.MenuItem(MoloMax.L.TL("Statistics"), "7", ShowStats)) ShowStats = !ShowStats;
                 ImGui.Separator();
                 Ui.TextDisabled("View (all perspective viewports)");
                 float aspect = MathF.Max(vp.W, 1) / MathF.Max(vp.H, 1);
                 float focal = Settings.ViewFocalMm > 0 ? Settings.ViewFocalMm : FocalFromFov(vp.Camera.Fov, aspect);
                 ImGui.SetNextItemWidth(170);
-                if (ImGui.DragFloat("Focal Length", ref focal, 0.25f, 4f, 300f, "%.0f mm")) { Settings.ViewFocalMm = Math.Clamp(focal, 4f, 300f); ApplyViewLens(); }
+                if (ImGui.DragFloat(MoloMax.L.TL("Focal Length"), ref focal, 0.25f, 4f, 300f, "%.0f mm")) { Settings.ViewFocalMm = Math.Clamp(focal, 4f, 300f); ApplyViewLens(); }
                 if (ImGui.IsItemDeactivatedAfterEdit()) Settings.Save();
                 float cs = Settings.ViewClipStart, ce = Settings.ViewClipEnd;
                 ImGui.SetNextItemWidth(170);
-                if (ImGui.DragFloat("Clip Start", ref cs, 0.001f, 0.001f, 100f, "%.3f m", ImGuiSliderFlags.Logarithmic)) { Settings.ViewClipStart = Math.Clamp(cs, 0.001f, MathF.Max(0.002f, ce * 0.5f)); ApplyViewLens(); }
+                if (ImGui.DragFloat(MoloMax.L.TL("Clip Start"), ref cs, 0.001f, 0.001f, 100f, "%.3f m", ImGuiSliderFlags.Logarithmic)) { Settings.ViewClipStart = Math.Clamp(cs, 0.001f, MathF.Max(0.002f, ce * 0.5f)); ApplyViewLens(); }
                 if (ImGui.IsItemDeactivatedAfterEdit()) Settings.Save();
                 ImGui.SetNextItemWidth(170);
-                if (ImGui.DragFloat("End", ref ce, 10f, 1f, 100000f, "%.0f m", ImGuiSliderFlags.Logarithmic)) { Settings.ViewClipEnd = Math.Clamp(ce, Settings.ViewClipStart * 2, 100000f); ApplyViewLens(); }
+                if (ImGui.DragFloat(MoloMax.L.TL("End"), ref ce, 10f, 1f, 100000f, "%.0f m", ImGuiSliderFlags.Logarithmic)) { Settings.ViewClipEnd = Math.Clamp(ce, Settings.ViewClipStart * 2, 100000f); ApplyViewLens(); }
                 if (ImGui.IsItemDeactivatedAfterEdit()) Settings.Save();
-                if (ImGui.SmallButton("Reset lens")) { Settings.ViewFocalMm = 0; Settings.ViewClipStart = 0.05f; Settings.ViewClipEnd = 20000f; foreach (var v in Viewports) v.Camera.Fov = 45f * MathF.PI / 180f; ApplyViewLens(); Settings.Save(); }
+                if (ImGui.SmallButton(MoloMax.L.TL("Reset lens"))) { Settings.ViewFocalMm = 0; Settings.ViewClipStart = 0.05f; Settings.ViewClipEnd = 20000f; foreach (var v in Viewports) v.Camera.Fov = 45f * MathF.PI / 180f; ApplyViewLens(); Settings.Save(); }
                 ImGui.EndPopup();
             }
             if (ImGui.BeginPopup("view"))
@@ -634,7 +634,7 @@ public sealed partial class EditorApp
                 foreach (var (k, d) in keys) { ImGui.TableNextRow(); ImGui.TableNextColumn(); Ui.Text(k); ImGui.TableNextColumn(); Ui.TextDisabled(d); }
                 ImGui.EndTable();
             }
-            if (ImGui.Button("Close", new Vector2(120, 0))) ImGui.CloseCurrentPopup();
+            if (ImGui.Button(MoloMax.L.TL("Close"), new Vector2(120, 0))) ImGui.CloseCurrentPopup();
             ImGui.EndPopup();
         }
 
@@ -648,7 +648,7 @@ public sealed partial class EditorApp
             var lp = ImGui.GetCursorScreenPos();
             Ui.DrawLogo(ImGui.GetWindowDrawList(), lp, 96);
             ImGui.SetCursorScreenPos(lp + new Vector2(100, 22));
-            ImGui.PushFont(Ui.BrandFont); ImGui.TextUnformatted("Polymorph"); ImGui.PopFont();
+            ImGui.PushFont(Ui.BrandFont); ImGui.TextUnformatted(MoloMax.L.T("Polymorph")); ImGui.PopFont();
             ImGui.SetCursorScreenPos(lp + new Vector2(102, 56));
             Ui.Label("3D modelling for GTA V & FiveM", Theme.TextDim);
             ImGui.SetCursorScreenPos(lp + new Vector2(0, 104));
@@ -657,7 +657,7 @@ public sealed partial class EditorApp
             Ui.TextDisabled("Editable Poly, GTA basic shader (port of CodeWalker's BasicPS), MLO building blocks.");
             Ui.TextDisabled("CodeWalker by dexyfex (MIT), RAGE Tools fork, Sollumz shader data (MIT), Dear ImGui / ImGui.NET (MIT), SharpDX (MIT).");
             Ui.TextDisabled("Full notices: THIRD-PARTY-NOTICES.txt next to Polymorph.exe.");
-            if (ImGui.Button("Close##2", new Vector2(120, 0))) ImGui.CloseCurrentPopup();
+            if (ImGui.Button(MoloMax.L.TL("Close##2"), new Vector2(120, 0))) ImGui.CloseCurrentPopup();
             ImGui.EndPopup();
         }
     }

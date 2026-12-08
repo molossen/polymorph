@@ -179,14 +179,14 @@ public sealed partial class EditorApp
 
     void AddonsMenu()
     {
-        if (!ImGui.BeginMenu("Add-ons")) return;
-        if (!pyReady && pyError == null && ImGui.MenuItem("Load add-ons")) LoadPyAddons();
+        if (!ImGui.BeginMenu(MoloMax.L.TL("Add-ons"))) return;
+        if (!pyReady && pyError == null && ImGui.MenuItem(MoloMax.L.TL("Load add-ons"))) LoadPyAddons();
         RefreshPyMenu();
         for (int i = 0; i < pyMenu.Count; i++) if (ImGui.MenuItem(pyMenu[i] + "##pym" + i)) RunAddonMenu(i);
         if (pyMenu.Count > 0) ImGui.Separator();
-        if (ImGui.MenuItem("Python Script Editor...")) pyEditorOpen = true;
-        if (ImGui.MenuItem("Reload add-ons")) { LoadPyAddons(); pyEditorOut = addonReport; }
-        if (ImGui.MenuItem("Open add-ons folder")) { Directory.CreateDirectory(AddonsFolder); OpenUrl(AddonsFolder); }
+        if (ImGui.MenuItem(MoloMax.L.TL("Python Script Editor..."))) pyEditorOpen = true;
+        if (ImGui.MenuItem(MoloMax.L.TL("Reload add-ons"))) { LoadPyAddons(); pyEditorOut = addonReport; }
+        if (ImGui.MenuItem(MoloMax.L.TL("Open add-ons folder"))) { Directory.CreateDirectory(AddonsFolder); OpenUrl(AddonsFolder); }
         if (pyError != null) Ui.TextDisabled("Python: " + pyError);
         ImGui.EndMenu();
     }
@@ -196,18 +196,18 @@ public sealed partial class EditorApp
         if (!pyEditorOpen) return;
         ImGui.SetNextWindowSize(new Vector2(640, 520), ImGuiCond.FirstUseEver);
         if (!ImGui.Begin("Python Script Editor", ref pyEditorOpen)) { ImGui.End(); return; }
-        bool run = ImGui.Button("Run  (Ctrl+Enter)"); TutRect("py_run");
-        ImGui.SameLine(); if (ImGui.Button("Clear output")) pyEditorOut = "";
+        bool run = ImGui.Button(MoloMax.L.TL("Run  (Ctrl+Enter)")); TutRect("py_run");
+        ImGui.SameLine(); if (ImGui.Button(MoloMax.L.TL("Clear output"))) pyEditorOut = "";
         ImGui.SameLine(); Ui.TextDisabled("import poly  -  like bpy. One run = one Ctrl+Z.");
         var avail = ImGui.GetContentRegionAvail();
-        ImGui.InputTextMultiline("##pycode", ref pyEditorCode, 200000, new Vector2(-1, avail.Y * 0.62f), ImGuiInputTextFlags.AllowTabInput);
+        ImGui.InputTextMultiline(MoloMax.L.TL("##pycode"), ref pyEditorCode, 200000, new Vector2(-1, avail.Y * 0.62f), ImGuiInputTextFlags.AllowTabInput);
         if (ImGui.IsItemFocused() && ImGui.GetIO().KeyCtrl && ImGui.IsKeyPressed(ImGuiKey.Enter)) run = true;
         if (run)
         {
             var r = RunPython(pyEditorCode);
             pyEditorOut = (r.Output ?? "") + (r.Result != null ? "-> " + r.Result + "\n" : "") + (r.Error ?? "") + $"({r.Ms} ms)\n";
         }
-        ImGui.InputTextMultiline("##pyout", ref pyEditorOut, 200000, new Vector2(-1, -1), ImGuiInputTextFlags.ReadOnly);
+        ImGui.InputTextMultiline(MoloMax.L.TL("##pyout"), ref pyEditorOut, 200000, new Vector2(-1, -1), ImGuiInputTextFlags.ReadOnly);
         ImGui.End();
     }
 }

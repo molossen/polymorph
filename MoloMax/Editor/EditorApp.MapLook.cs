@@ -214,61 +214,61 @@ public sealed partial class EditorApp
     void MapLookControls()
     {
         bool s = Settings.MapSky, f = Settings.MapFog, t = renderer.TintPalettes;
-        if (ImGui.Checkbox("Sky##maplook", ref s)) { Settings.MapSky = s; Settings.Save(); }
+        if (ImGui.Checkbox(MoloMax.L.TL("Sky##maplook"), ref s)) { Settings.MapSky = s; Settings.Save(); }
         Theme.Tip("The sky of the hour behind the map (Sun slider in the toolbar), with the sun.");
         ImGui.SameLine();
-        if (ImGui.Checkbox("Haze##maplook", ref f)) { Settings.MapFog = f; Settings.Save(); }
+        if (ImGui.Checkbox(MoloMax.L.TL("Haze##maplook"), ref f)) { Settings.MapFog = f; Settings.Save(); }
         Theme.Tip("Far away the map fades into the sky's colour, like in the game.");
         ImGui.SameLine();
-        if (ImGui.Checkbox("Tints##maplook", ref t)) renderer.TintPalettes = t;
+        if (ImGui.Checkbox(MoloMax.L.TL("Tints##maplook"), ref t)) renderer.TintPalettes = t;
         Theme.Tip("Buildings with a tint shader take their real colours from the game's palette.");
         ImGui.SameLine();
         bool nr = Settings.MapNrLook;
-        if (ImGui.Checkbox("New light##maplook", ref nr)) { Settings.MapNrLook = nr; Settings.Save(); }
+        if (ImGui.Checkbox(MoloMax.L.TL("New light##maplook"), ref nr)) { Settings.MapNrLook = nr; Settings.Save(); }
         Theme.Tip("New lighting: sun or moon of the hour, light from the sky and the ground, sky on shiny surfaces.");
         ImGui.SameLine();
         bool w = Settings.MapWater;
-        if (ImGui.Checkbox("Water##maplook", ref w)) { Settings.MapWater = w; Settings.Save(); }
+        if (ImGui.Checkbox(MoloMax.L.TL("Water##maplook"), ref w)) { Settings.MapWater = w; Settings.Save(); }
         Theme.Tip("The game's sea, lakes and rivers (water.xml): swell, waves rolling in along the shore, foam, the colour of each place.");
         if (Settings.MapWater)
         {
             ImGui.SameLine(); bool ww = Settings.MapWaterWaves;
-            if (ImGui.Checkbox("Waves##maplook", ref ww)) { Settings.MapWaterWaves = ww; Settings.Save(); }
+            if (ImGui.Checkbox(MoloMax.L.TL("Waves##maplook"), ref ww)) { Settings.MapWaterWaves = ww; Settings.Save(); }
             Theme.Tip("The open sea moves up and down with the game's swell (3D waves).");
         }
         ImGui.SameLine();
         bool nl = Settings.MapNightLights;
-        if (ImGui.Checkbox("Night lights##maplook", ref nl)) { Settings.MapNightLights = nl; Settings.Save(); }
+        if (ImGui.Checkbox(MoloMax.L.TL("Night lights##maplook"), ref nl)) { Settings.MapNightLights = nl; Settings.Save(); }
         Theme.Tip("At night, the lights of the city and the roads seen from far away (the game's distant lights).");
         if (Settings.MapHdr)
         {
             bool cl = Settings.MapClouds;
-            if (ImGui.Checkbox("Clouds##maplook", ref cl)) { Settings.MapClouds = cl; Settings.Save(); }
+            if (ImGui.Checkbox(MoloMax.L.TL("Clouds##maplook"), ref cl)) { Settings.MapClouds = cl; Settings.Save(); }
             Theme.Tip("Clouds in volume drifting with the wind, from the weather below.");
             ImGui.SameLine();
             var names = Enum.GetNames<MoloMax.Core.Gta.Look.Weather>();
             int wi = Math.Max(0, Array.IndexOf(names, Settings.MapWeather));
             ImGui.SetNextItemWidth(130);
-            if (ImGui.Combo("Weather##maplook", ref wi, names, names.Length)) { Settings.MapWeather = names[wi]; Settings.Save(); }
+            if (ImGui.Combo(MoloMax.L.TL("Weather##maplook"), ref wi, names, names.Length)) { Settings.MapWeather = names[wi]; Settings.Save(); }
             bool hdr = Settings.MapHdr;
-            if (ImGui.Checkbox("HDR##maplook", ref hdr)) { Settings.MapHdr = hdr; Settings.Save(); }
+            if (ImGui.Checkbox(MoloMax.L.TL("HDR##maplook"), ref hdr)) { Settings.MapHdr = hdr; Settings.Save(); }
             Theme.Tip("Light beyond white (sun, sky, lamps) brought to the screen by a filmic curve; glow and shade in the nooks.");
             ImGui.SameLine();
             float ex = Settings.MapExposure; ImGui.SetNextItemWidth(120);
-            if (ImGui.SliderFloat("Exposure##maplook", ref ex, 0.3f, 3f, "%.2f")) Settings.MapExposure = ex;
+            if (ImGui.SliderFloat(MoloMax.L.TL("Exposure##maplook"), ref ex, 0.3f, 3f, "%.2f")) Settings.MapExposure = ex;
             if (ImGui.IsItemDeactivatedAfterEdit()) Settings.Save();
             bool sr = Settings.MapSunRays;
-            if (ImGui.Checkbox("Sun rays##maplook", ref sr)) { Settings.MapSunRays = sr; Settings.Save(); }
+            if (ImGui.Checkbox(MoloMax.L.TL("Sun rays##maplook"), ref sr)) { Settings.MapSunRays = sr; Settings.Save(); }
             Theme.Tip("The sun's light spilling through the air, between buildings, trees and hills, when you look towards it.");
             ImGui.SameLine();
             float sh = Settings.MapSharpen; ImGui.SetNextItemWidth(120);
-            if (ImGui.SliderFloat("Sharpness##maplook", ref sh, 0f, 1f, "%.2f")) Settings.MapSharpen = sh;
+            if (ImGui.SliderFloat(MoloMax.L.TL("Sharpness##maplook"), ref sh, 0f, 1f, "%.2f")) Settings.MapSharpen = sh;
             if (ImGui.IsItemDeactivatedAfterEdit()) Settings.Save();
             Theme.Tip("Brings out the fine detail of the textures (0: the image as drawn).");
             if (Settings.MapNightLights)
             {
                 float ll = Settings.MapLampLight; ImGui.SetNextItemWidth(160);
-                if (ImGui.SliderFloat("Lamp light##maplook", ref ll, 0f, 3f, "%.2f")) Settings.MapLampLight = ll;
+                if (ImGui.SliderFloat(MoloMax.L.TL("Lamp light##maplook"), ref ll, 0f, 3f, "%.2f")) Settings.MapLampLight = ll;
                 if (ImGui.IsItemDeactivatedAfterEdit()) Settings.Save();
                 Theme.Tip("At night, how much the street lamps, windows and signs light the ground and the walls around them.");
                 if (lampsR != null) { ImGui.SameLine(); Ui.TextDisabled($"{lampsR.Count:N0} lamps"); }
@@ -277,30 +277,30 @@ public sealed partial class EditorApp
         else
         {
             bool hdr = Settings.MapHdr;
-            if (ImGui.Checkbox("HDR##maplook", ref hdr)) { Settings.MapHdr = hdr; Settings.Save(); }
+            if (ImGui.Checkbox(MoloMax.L.TL("HDR##maplook"), ref hdr)) { Settings.MapHdr = hdr; Settings.Save(); }
         }
         bool px = renderer.Parallax;
-        if (ImGui.Checkbox("Relief##maplook", ref px)) renderer.Parallax = px;
+        if (ImGui.Checkbox(MoloMax.L.TL("Relief##maplook"), ref px)) renderer.Parallax = px;
         Theme.Tip("Parallax (PXM): ground, stones and walls that have a height map look raised up close, like in the game.");
         if (MapEngineAvailable)
         {
             ImGui.SameLine(); bool me = Settings.MapEngine;
-            if (ImGui.Checkbox("Map engine##maplook", ref me)) { Settings.MapEngine = me; Settings.Save(); }
+            if (ImGui.Checkbox(MoloMax.L.TL("Map engine##maplook"), ref me)) { Settings.MapEngine = me; Settings.Save(); }
             Theme.Tip("Draws the game's map with the fast map engine: the city is sharp at once and stays smooth while you fly. Needs HDR and New light. Off: Polymorph's own map drawing (always used in Play).");
         }
         if (Settings.MapFog)
         {
             float d = Settings.MapFogDistance;
             ImGui.SetNextItemWidth(-1);
-            if (ImGui.SliderFloat("##fogdist", ref d, 500, 20000, "haze hides all at %.0f m")) { Settings.MapFogDistance = d; }
+            if (ImGui.SliderFloat(MoloMax.L.TL("##fogdist"), ref d, 500, 20000, "haze hides all at %.0f m")) { Settings.MapFogDistance = d; }
             if (ImGui.IsItemDeactivatedAfterEdit()) Settings.Save();
         }
         float vd = Settings.MapViewDistance; ImGui.SetNextItemWidth(160);
-        if (ImGui.SliderFloat("View distance##maplook", ref vd, 0.25f, 4f, "x %.2f")) Settings.MapViewDistance = vd;
+        if (ImGui.SliderFloat(MoloMax.L.TL("View distance##maplook"), ref vd, 0.25f, 4f, "x %.2f")) Settings.MapViewDistance = vd;
         if (ImGui.IsItemDeactivatedAfterEdit()) Settings.Save();
         Theme.Tip("How far the detailed models reach (x the game's distances). Higher: more detail far away, more to load.");
         float sd = Settings.MapShadowDistance; ImGui.SetNextItemWidth(160);
-        if (ImGui.SliderFloat("Shadow distance##maplook", ref sd, 100, 2000, "%.0f m")) Settings.MapShadowDistance = sd;
+        if (ImGui.SliderFloat(MoloMax.L.TL("Shadow distance##maplook"), ref sd, 100, 2000, "%.0f m")) Settings.MapShadowDistance = sd;
         if (ImGui.IsItemDeactivatedAfterEdit()) Settings.Save();
     }
 }

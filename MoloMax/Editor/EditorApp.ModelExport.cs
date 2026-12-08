@@ -67,9 +67,9 @@ public sealed partial class EditorApp
         {
             Ui.Heading("Selection");
             Ui.TextDisabled("Tick the models to export (one file each, named after the model).");
-            ImGui.SetNextItemWidth(-130); ImGui.InputTextWithHint("##mxfind", "Find...", ref mxFilter, 64);
-            ImGui.SameLine(); if (ImGui.SmallButton("All##mx")) foreach (var r in roots) mxChecked.Add(r.Id);
-            ImGui.SameLine(); if (ImGui.SmallButton("None##mx")) mxChecked.Clear();
+            ImGui.SetNextItemWidth(-130); ImGui.InputTextWithHint(MoloMax.L.TL("##mxfind"), "Find...", ref mxFilter, 64);
+            ImGui.SameLine(); if (ImGui.SmallButton(MoloMax.L.TL("All##mx"))) foreach (var r in roots) mxChecked.Add(r.Id);
+            ImGui.SameLine(); if (ImGui.SmallButton(MoloMax.L.TL("None##mx"))) mxChecked.Clear();
             ImGui.BeginChild("##mxlist", new Vector2(-1, -footer), ImGuiChildFlags.Borders);
             foreach (var r in roots)
             {
@@ -77,11 +77,11 @@ public sealed partial class EditorApp
                 ImGui.PushID(r.Id);
                 var kids = Scene.Descendants(r).Where(d => d.Mesh?.Faces.Count > 0 || d.GtaType == GtaObjectType.Collision).ToList();
                 bool open = mxExpanded.Contains(r.Id);
-                if (kids.Count > 0) { if (ImGui.ArrowButton("##ex", open ? ImGuiDir.Down : ImGuiDir.Right)) { if (open) mxExpanded.Remove(r.Id); else mxExpanded.Add(r.Id); } }
+                if (kids.Count > 0) { if (ImGui.ArrowButton(MoloMax.L.TL("##ex"), open ? ImGuiDir.Down : ImGuiDir.Right)) { if (open) mxExpanded.Remove(r.Id); else mxExpanded.Add(r.Id); } }
                 else ImGui.Dummy(new Vector2(ImGui.GetFrameHeight()));
                 ImGui.SameLine();
                 bool on = mxChecked.Contains(r.Id);
-                if (ImGui.Checkbox("##on", ref on)) { if (on) mxChecked.Add(r.Id); else mxChecked.Remove(r.Id); }
+                if (ImGui.Checkbox(MoloMax.L.TL("##on"), ref on)) { if (on) mxChecked.Add(r.Id); else mxChecked.Remove(r.Id); }
                 ImGui.SameLine();
                 int verts = (r.Mesh?.Verts.Count ?? 0) + kids.Sum(k => k.Mesh?.Verts.Count ?? 0);
                 Ui.Text($"[Model] {ModelFileName(r)}");
@@ -96,22 +96,22 @@ public sealed partial class EditorApp
             Ui.TextDisabled($"{n} of {roots.Count} model(s) ticked");
             ImGui.SameLine(ImGui.GetContentRegionAvail().X - 110);
             ImGui.BeginDisabled(n == 0);
-            if (ImGui.Button("Continue", new Vector2(110, 0))) mxPage = 1;
+            if (ImGui.Button(MoloMax.L.TL("Continue"), new Vector2(110, 0))) mxPage = 1;
             ImGui.EndDisabled();
         }
         else if (mxPage == 1)
         {
-            if (ImGui.ArrowButton("##back", ImGuiDir.Left)) mxPage = 0;
+            if (ImGui.ArrowButton(MoloMax.L.TL("##back"), ImGuiDir.Left)) mxPage = 0;
             ImGui.SameLine(); Ui.Heading("Options");
             ImGui.Spacing();
             ImGui.AlignTextToFramePadding(); Ui.Text("Format"); ImGui.SameLine(110); ImGui.SetNextItemWidth(-1);
-            ImGui.Combo("##mxfmt", ref mxFormat, ".ydr (drawable)\0.yft (physical / fragment)\0");
-            ImGui.Checkbox("Collisions", ref mxCollisions);
+            ImGui.Combo(MoloMax.L.TL("##mxfmt"), ref mxFormat, ".ydr (drawable)\0.yft (physical / fragment)\0");
+            ImGui.Checkbox(MoloMax.L.TL("Collisions"), ref mxCollisions);
             Theme.Tip("On: each model takes its collision (its Collision children, or the collision set on the model). Off: no collision at all.");
             ImGui.AlignTextToFramePadding(); Ui.Text("Folder"); ImGui.SameLine(110); ImGui.SetNextItemWidth(-70);
-            ImGui.InputText("##mxdir", ref mxFolder, 260);
+            ImGui.InputText(MoloMax.L.TL("##mxdir"), ref mxFolder, 260);
             ImGui.SameLine();
-            if (ImGui.Button("Browse##mx", new Vector2(-1, 0)))
+            if (ImGui.Button(MoloMax.L.TL("Browse##mx"), new Vector2(-1, 0)))
             {
                 using var d = new System.Windows.Forms.FolderBrowserDialog { SelectedPath = mxFolder, Description = "Folder for the exported models" };
                 if (d.ShowDialog(form) == System.Windows.Forms.DialogResult.OK) mxFolder = d.SelectedPath;
@@ -126,7 +126,7 @@ public sealed partial class EditorApp
             ImGui.EndChild();
             ImGui.SetCursorPosX(ImGui.GetContentRegionAvail().X - 110 + ImGui.GetStyle().WindowPadding.X);
             ImGui.BeginDisabled(ticked.Count == 0 || string.IsNullOrWhiteSpace(mxFolder));
-            if (ImGui.Button("Export", new Vector2(110, 0))) { StartModelExport(ticked); mxPage = 2; }
+            if (ImGui.Button(MoloMax.L.TL("Export"), new Vector2(110, 0))) { StartModelExport(ticked); mxPage = 2; }
             ImGui.EndDisabled();
         }
         else
@@ -146,11 +146,11 @@ public sealed partial class EditorApp
                     Ui.TextColored(line.StartsWith("ERROR") ? new Vector4(1f, 0.45f, 0.4f, 1) : new Vector4(0.55f, 0.9f, 0.6f, 1), line);
             ImGui.EndChild();
             ImGui.BeginDisabled(busy);
-            if (ImGui.Button("Open the folder", new Vector2(140, 0))) OpenUrl(mxFolder);
+            if (ImGui.Button(MoloMax.L.TL("Open the folder"), new Vector2(140, 0))) OpenUrl(mxFolder);
             ImGui.SameLine();
-            if (ImGui.Button("Back", new Vector2(80, 0))) mxPage = 0;
+            if (ImGui.Button(MoloMax.L.TL("Back"), new Vector2(80, 0))) mxPage = 0;
             ImGui.SameLine();
-            if (ImGui.Button("Close", new Vector2(80, 0))) mxOpen = false;
+            if (ImGui.Button(MoloMax.L.TL("Close"), new Vector2(80, 0))) mxOpen = false;
             ImGui.EndDisabled();
         }
         ImGui.End();

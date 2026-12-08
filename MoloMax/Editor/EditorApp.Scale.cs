@@ -67,15 +67,15 @@ public sealed partial class EditorApp
     {
         if (!Ui.Header("GTA scale", Open)) return;
         float w2 = (ImGui.GetContentRegionAvail().X - 4) / 2;
-        if (ImGui.Button("Ped (scale)", new Vector2(w2, 0))) AddPedReference();
+        if (ImGui.Button(MoloMax.L.TL("Ped (scale)"), new Vector2(w2, 0))) AddPedReference();
         Theme.Tip($"A GTA ped ({GtaScale.PedHeight:0.000} m) beside the selection, to model at the right size. Never exported.");
         ImGui.SameLine(0, 4);
         var kinds = new[] { "Kind from the name" }.Concat(GtaScale.Kinds.Select(k => $"{k.Label}  {k.Height:0.###} m")).ToArray();
         int pick = scaleKindPick + 1;
-        if (ImGui.Button("Auto scale", new Vector2(w2, 0))) AutoScale(scaleKindPick >= 0 ? GtaScale.Kinds[scaleKindPick] : null);
+        if (ImGui.Button(MoloMax.L.TL("Auto scale"), new Vector2(w2, 0))) AutoScale(scaleKindPick >= 0 ? GtaScale.Kinds[scaleKindPick] : null);
         Theme.Tip("Brings the selected props to real GTA size: the kind comes from the name (chair, stool, door, counter, desk...) or from the list below.");
         ImGui.SetNextItemWidth(-1);
-        if (ImGui.Combo("##scalekind", ref pick, kinds, kinds.Length)) scaleKindPick = pick - 1;
+        if (ImGui.Combo(MoloMax.L.TL("##scalekind"), ref pick, kinds, kinds.Length)) scaleKindPick = pick - 1;
         var cur = Current;
         if (cur != null && scaleKindPick < 0)
         {

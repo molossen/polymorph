@@ -288,7 +288,7 @@ public sealed partial class EditorApp
 
     void PhotoRenderMenuItems()
     {
-        if (ImGui.MenuItem("Photo render...", "F12")) { photoOpen = true; }
+        if (ImGui.MenuItem(MoloMax.L.TL("Photo render..."), "F12")) { photoOpen = true; }
     }
 
     void DrawPhotoRender()
@@ -326,40 +326,40 @@ public sealed partial class EditorApp
         ImGui.Spacing();
         Ui.Label("Picture size", Theme.TextDim);
         int size = Settings.PhotoSize; ImGui.SetNextItemWidth(-1);
-        if (ImGui.Combo("##psize", ref size, PhotoSizeNames, PhotoSizeNames.Length)) { Settings.PhotoSize = size; Settings.Save(); }
+        if (ImGui.Combo(MoloMax.L.TL("##psize"), ref size, PhotoSizeNames, PhotoSizeNames.Length)) { Settings.PhotoSize = size; Settings.Save(); }
         ImGui.Spacing();
         Ui.Label("Light", Theme.TextDim);
         int mood = Settings.PhotoLight; ImGui.SetNextItemWidth(-1);
-        if (ImGui.Combo("##plight", ref mood, PhotoLightNames, PhotoLightNames.Length)) { Settings.PhotoLight = mood; Settings.Save(); }
+        if (ImGui.Combo(MoloMax.L.TL("##plight"), ref mood, PhotoLightNames, PhotoLightNames.Length)) { Settings.PhotoLight = mood; Settings.Save(); }
         Ui.TextWrapped(PhotoLightHints[Math.Clamp(Settings.PhotoLight, 0, PhotoLightNames.Length - 1)]);
         ImGui.Spacing();
         float ev = Settings.PhotoExposure, sky = Settings.PhotoSky * 100, lamps = Settings.PhotoLamps * 100;
-        ImGui.SetNextItemWidth(-110); if (ImGui.SliderFloat("Brightness", ref ev, -3, 3, ev >= 0 ? "+%.1f" : "%.1f")) Settings.PhotoExposure = ev;
+        ImGui.SetNextItemWidth(-110); if (ImGui.SliderFloat(MoloMax.L.TL("Brightness"), ref ev, -3, 3, ev >= 0 ? "+%.1f" : "%.1f")) Settings.PhotoExposure = ev;
         Theme.Tip("Like a camera exposure: + brighter, - darker. 0 = normal.");
-        ImGui.SetNextItemWidth(-110); if (ImGui.SliderFloat("Sky light", ref sky, 0, 300, "%.0f %%")) Settings.PhotoSky = sky / 100;
+        ImGui.SetNextItemWidth(-110); if (ImGui.SliderFloat(MoloMax.L.TL("Sky light"), ref sky, 0, 300, "%.0f %%")) Settings.PhotoSky = sky / 100;
         Theme.Tip("Light coming from the sky through windows and openings.");
-        ImGui.SetNextItemWidth(-110); if (ImGui.SliderFloat("Lamp power", ref lamps, 0, 400, "%.0f %%")) Settings.PhotoLamps = lamps / 100;
+        ImGui.SetNextItemWidth(-110); if (ImGui.SliderFloat(MoloMax.L.TL("Lamp power"), ref lamps, 0, 400, "%.0f %%")) Settings.PhotoLamps = lamps / 100;
         Theme.Tip("All the scene's lights together.");
         if (ImGui.IsItemDeactivatedAfterEdit()) Settings.Save();
         ImGui.Spacing();
         bool dn = Settings.PhotoDenoise, so = Settings.PhotoSoft, tr = Settings.PhotoTransparent, dof = Settings.PhotoDof;
-        if (ImGui.Checkbox("Remove grain", ref dn)) { Settings.PhotoDenoise = dn; Settings.Save(); }
+        if (ImGui.Checkbox(MoloMax.L.TL("Remove grain"), ref dn)) { Settings.PhotoDenoise = dn; Settings.Save(); }
         Theme.Tip("Cleans the noise at the end (recommended).");
-        if (ImGui.Checkbox("Soft shadows", ref so)) { Settings.PhotoSoft = so; Settings.Save(); }
-        if (ImGui.Checkbox("Transparent background", ref tr)) { Settings.PhotoTransparent = tr; Settings.Save(); }
+        if (ImGui.Checkbox(MoloMax.L.TL("Soft shadows"), ref so)) { Settings.PhotoSoft = so; Settings.Save(); }
+        if (ImGui.Checkbox(MoloMax.L.TL("Transparent background"), ref tr)) { Settings.PhotoTransparent = tr; Settings.Save(); }
         Theme.Tip("For props: the picture keeps only the model (PNG with alpha).");
-        if (ImGui.Checkbox("Blur far and near (focus on the view centre)", ref dof)) { Settings.PhotoDof = dof; Settings.Save(); }
+        if (ImGui.Checkbox(MoloMax.L.TL("Blur far and near (focus on the view centre)"), ref dof)) { Settings.PhotoDof = dof; Settings.Save(); }
         ImGui.Separator();
         var engine = FindRenderEngine();
         if (engine == null)
         {
             Ui.TextWrapped("The photo render uses a free path-tracing engine. Install it once (free, open source), then click Find again.");
-            if (ImGui.Button("Download the free engine", new Vector2(-1, 0))) OpenUrl("https://www.blender.org/download/");
-            if (ImGui.Button("Find again", new Vector2((leftW - 12) / 2, 0))) Settings.RenderEngine = "";
+            if (ImGui.Button(MoloMax.L.TL("Download the free engine"), new Vector2(-1, 0))) OpenUrl("https://www.blender.org/download/");
+            if (ImGui.Button(MoloMax.L.TL("Find again"), new Vector2((leftW - 12) / 2, 0))) Settings.RenderEngine = "";
             ImGui.SameLine();
         }
         else Ui.TextDisabled("Engine ready.");
-        if (ImGui.Button("Choose the engine...", new Vector2(engine == null ? (leftW - 12) / 2 : -1, 0)))
+        if (ImGui.Button(MoloMax.L.TL("Choose the engine..."), new Vector2(engine == null ? (leftW - 12) / 2 : -1, 0)))
         {
             using var d = new System.Windows.Forms.OpenFileDialog { Filter = "Engine (*.exe)|*.exe", Title = "Choose the render engine (.exe)" };
             if (ShowFileDialog(d) == System.Windows.Forms.DialogResult.OK) { Settings.RenderEngine = d.FileName; Settings.Save(); }
@@ -376,8 +376,8 @@ public sealed partial class EditorApp
             var sz = photoImgSize * MathF.Max(k, 0.05f);
             ImGui.SetCursorPosX(ImGui.GetCursorPosX() + (avail.X - sz.X) / 2);
             ImGui.Image(imgui.IdOf(photoSrv), sz);
-            if (ImGui.Button("Open the picture", new Vector2(160, 0))) OpenUrl(photoSrvPath);
-            ImGui.SameLine(); if (ImGui.Button("Open the folder", new Vector2(160, 0))) OpenUrl(PicturesFolder);
+            if (ImGui.Button(MoloMax.L.TL("Open the picture"), new Vector2(160, 0))) OpenUrl(photoSrvPath);
+            ImGui.SameLine(); if (ImGui.Button(MoloMax.L.TL("Open the folder"), new Vector2(160, 0))) OpenUrl(PicturesFolder);
             ImGui.SameLine(); Ui.TextDisabled(Path.GetFileName(photoSrvPath));
         }
         else

@@ -68,31 +68,31 @@ public sealed partial class EditorApp
         var (bmn, bmx) = CornerBounds(m, TargetCorners());
         var pivot = (bmn + bmx) * 0.5f;
         void XfOp(string name, Matrix3x2 x) => Op(name, () => CornerTransform(m, TargetCorners(), UvTools.Around(pivot, x)));
-        if (ImGui.Button("Rot 90")) XfOp("UV rotate", Matrix3x2.CreateRotation(MathF.PI / 2)); ImGui.SameLine();
-        if (ImGui.Button("Flip U")) XfOp("UV flip", Matrix3x2.CreateScale(-1, 1)); ImGui.SameLine();
-        if (ImGui.Button("Flip V")) XfOp("UV flip", Matrix3x2.CreateScale(1, -1)); ImGui.SameLine();
-        if (ImGui.Button("x2")) XfOp("UV scale", Matrix3x2.CreateScale(2)); ImGui.SameLine();
-        if (ImGui.Button("/2")) XfOp("UV scale", Matrix3x2.CreateScale(0.5f)); ImGui.SameLine();
-        if (ImGui.Button("Fit 0-1")) Op("UV fit", () => UvTools.Fit01(m, Target())); ImGui.SameLine();
-        if (ImGui.Button("Pack")) Op("UV pack", () => UvTools.Pack(m, Target())); Theme.Tip("Packs the islands into 0..1 (selection, or everything)."); ImGui.SameLine();
-        if (ImGui.Button("Unwrap")) SmartUv(); Theme.Tip("Smart UV Project on the selection (or the whole object).");
+        if (ImGui.Button(MoloMax.L.TL("Rot 90"))) XfOp("UV rotate", Matrix3x2.CreateRotation(MathF.PI / 2)); ImGui.SameLine();
+        if (ImGui.Button(MoloMax.L.TL("Flip U"))) XfOp("UV flip", Matrix3x2.CreateScale(-1, 1)); ImGui.SameLine();
+        if (ImGui.Button(MoloMax.L.TL("Flip V"))) XfOp("UV flip", Matrix3x2.CreateScale(1, -1)); ImGui.SameLine();
+        if (ImGui.Button(MoloMax.L.TL("x2"))) XfOp("UV scale", Matrix3x2.CreateScale(2)); ImGui.SameLine();
+        if (ImGui.Button(MoloMax.L.TL("/2"))) XfOp("UV scale", Matrix3x2.CreateScale(0.5f)); ImGui.SameLine();
+        if (ImGui.Button(MoloMax.L.TL("Fit 0-1"))) Op("UV fit", () => UvTools.Fit01(m, Target())); ImGui.SameLine();
+        if (ImGui.Button(MoloMax.L.TL("Pack"))) Op("UV pack", () => UvTools.Pack(m, Target())); Theme.Tip("Packs the islands into 0..1 (selection, or everything)."); ImGui.SameLine();
+        if (ImGui.Button(MoloMax.L.TL("Unwrap"))) SmartUv(); Theme.Tip("Smart UV Project on the selection (or the whole object).");
         if (Theme.Toggle("Move", uvTool == 0, new Vector2(52, 0))) uvTool = 0; Theme.Tip("Move tool (W): drag the arrows. G: move with the mouse"); ImGui.SameLine(0, 2);
         if (Theme.Toggle("Rotate", uvTool == 1, new Vector2(58, 0))) uvTool = 1; Theme.Tip("Rotate tool (E): drag the circle. R: rotate with the mouse (Ctrl: 15° steps)"); ImGui.SameLine(0, 2);
         if (Theme.Toggle("Scale", uvTool == 2, new Vector2(52, 0))) uvTool = 2; Theme.Tip("Scale tool: drag an arrow (one axis) or the centre (both). S: scale with the mouse"); ImGui.SameLine();
-        ImGui.SetNextItemWidth(70); ImGui.DragFloat("##uvang", ref uvAngle, 0.5f, -360, 360, "%.1f°"); ImGui.SameLine(0, 2);
-        if (ImGui.Button("Rotate by")) XfOp("UV rotate", Matrix3x2.CreateRotation(uvAngle * MathF.PI / 180f));
+        ImGui.SetNextItemWidth(70); ImGui.DragFloat(MoloMax.L.TL("##uvang"), ref uvAngle, 0.5f, -360, 360, "%.1f°"); ImGui.SameLine(0, 2);
+        if (ImGui.Button(MoloMax.L.TL("Rotate by"))) XfOp("UV rotate", Matrix3x2.CreateRotation(uvAngle * MathF.PI / 180f));
         Theme.Tip("Turns the selection by this angle around its centre");
 
         float dens = UvTools.TexelDensity(m, Target(), uvTexSize, o.World);
         ImGui.AlignTextToFramePadding(); Ui.Text($"Texel density: {dens:0} px/m");
         ImGui.SameLine(); ImGui.SetNextItemWidth(70);
         int ts = Array.IndexOf(new[] { 256, 512, 1024, 2048 }, uvTexSize); if (ts < 0) ts = 2;
-        if (ImGui.Combo("##uvts", ref ts, new[] { "256", "512", "1024", "2048" }, 4)) uvTexSize = new[] { 256, 512, 1024, 2048 }[ts];
+        if (ImGui.Combo(MoloMax.L.TL("##uvts"), ref ts, new[] { "256", "512", "1024", "2048" }, 4)) uvTexSize = new[] { 256, 512, 1024, 2048 }[ts];
         Theme.Tip("Texture size used for the density (GTA: 1024).");
-        ImGui.SameLine(); ImGui.SetNextItemWidth(80); ImGui.DragFloat("##uvtd", ref uvTargetDensity, 1, 16, 4096, "%.0f px/m");
-        ImGui.SameLine(); if (ImGui.Button("Set density")) Op("UV texel density", () => UvTools.SetDensity(m, Target(), uvTargetDensity, uvTexSize, o.World));
+        ImGui.SameLine(); ImGui.SetNextItemWidth(80); ImGui.DragFloat(MoloMax.L.TL("##uvtd"), ref uvTargetDensity, 1, 16, 4096, "%.0f px/m");
+        ImGui.SameLine(); if (ImGui.Button(MoloMax.L.TL("Set density"))) Op("UV texel density", () => UvTools.SetDensity(m, Target(), uvTargetDensity, uvTexSize, o.World));
         Theme.Tip("Scales each island so every part of the model gets the same sharpness. 256 px/m is a good GTA interior value.");
-        ImGui.SameLine(); ImGui.Checkbox("Checker", ref uvChecker);
+        ImGui.SameLine(); ImGui.Checkbox(MoloMax.L.TL("Checker"), ref uvChecker);
 
         // ---- canvas
         var c0 = ImGui.GetCursorScreenPos(); var size = ImGui.GetContentRegionAvail();

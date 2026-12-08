@@ -114,44 +114,44 @@ public sealed partial class EditorApp
         ImGui.SetNextWindowPos(new Vector2(explorerW + 80, menuH + toolbarH + 40), ImGuiCond.FirstUseEver);
         if (!ImGui.Begin("Interior AI (prompt → furnished MLO)###interiorai", ref interiorAiOpen, ImGuiWindowFlags.NoSavedSettings)) { ImGui.End(); return; }
         Ui.TextWrapped("Describe the place: kind, rooms, walls, floors, light. English or French.");
-        ImGui.InputTextMultiline("##prompt", ref iaPrompt, 2000, new Vector2(-1, 80));
-        if (ImGui.BeginCombo("Examples", "pick one")) {
+        ImGui.InputTextMultiline(MoloMax.L.TL("##prompt"), ref iaPrompt, 2000, new Vector2(-1, 80));
+        if (ImGui.BeginCombo(MoloMax.L.TL("Examples"), "pick one")) {
             foreach (var p in ExamplePrompts) if (ImGui.Selectable(p)) iaPrompt = p;
             ImGui.EndCombo();
         }
-        ImGui.SetNextItemWidth(120); ImGui.InputInt("Variation", ref iaSeed); ImGui.SameLine();
-        if (ImGui.SmallButton("New")) iaSeed = Environment.TickCount & 0xFFFF;
+        ImGui.SetNextItemWidth(120); ImGui.InputInt(MoloMax.L.TL("Variation"), ref iaSeed); ImGui.SameLine();
+        if (ImGui.SmallButton(MoloMax.L.TL("New"))) iaSeed = Environment.TickCount & 0xFFFF;
         Theme.Tip("Another number gives another layout, other props and other materials for the same prompt.");
-        ImGui.SetNextItemWidth(200); ImGui.Combo("Condition", ref iaCondition, InteriorCondition.Names, InteriorCondition.Names.Length);
+        ImGui.SetNextItemWidth(200); ImGui.Combo(MoloMax.L.TL("Condition"), ref iaCondition, InteriorCondition.Names, InteriorCondition.Names.Length);
         Theme.Tip("How kept the place is: very classy, clean, slightly dirty or dirty. It sets the dirt along the floor and under the ceiling, the worn corners, the soft dark corners (ambient occlusion), the shadows under the furniture, worn or clean materials, junk and the light. 'From the prompt' reads it from the words (\"dirty\", \"lived-in\", \"spotless\"...).");
-        ImGui.SetNextItemWidth(200); ImGui.Combo("Doorways", ref iaHead, InteriorTrim.HeadNames, InteriorTrim.HeadNames.Length);
+        ImGui.SetNextItemWidth(200); ImGui.Combo(MoloMax.L.TL("Doorways"), ref iaHead, InteriorTrim.HeadNames, InteriorTrim.HeadNames.Length);
         Theme.Tip("Shape of the doorways between the shared rooms: straight with doors, round, flat or pointed arches. Auto picks from the place (many arches in a mansion, a few flat ones in an office) or from the prompt (\"arched doorways\", \"arcs surbaissés\", \"no arches\"...). Bedrooms and bathrooms keep their door unless 'Every doorway' is chosen.");
-        if (iaHead != 1) { ImGui.SetNextItemWidth(200); ImGui.Combo("Arches", ref iaArchAmount, InteriorTrim.AmountNames, InteriorTrim.AmountNames.Length); Theme.Tip("How many doorways become arches."); }
-        ImGui.SetNextItemWidth(200); ImGui.Combo("Skirting", ref iaSkirting, InteriorTrim.SkirtingNames, InteriorTrim.SkirtingNames.Length);
+        if (iaHead != 1) { ImGui.SetNextItemWidth(200); ImGui.Combo(MoloMax.L.TL("Arches"), ref iaArchAmount, InteriorTrim.AmountNames, InteriorTrim.AmountNames.Length); Theme.Tip("How many doorways become arches."); }
+        ImGui.SetNextItemWidth(200); ImGui.Combo(MoloMax.L.TL("Skirting"), ref iaSkirting, InteriorTrim.SkirtingNames, InteriorTrim.SkirtingNames.Length);
         Theme.Tip("Skirting boards: one profile for the whole place, a different one in each room, or none. Auto picks from the place or the prompt (\"tall skirting\", \"plinthes fines\"...).");
         TrimColour("Skirting colour", ref iaSkirtingCustom, ref iaSkirtingColour);
-        ImGui.SetNextItemWidth(200); ImGui.Combo("Door frames", ref iaFrame, InteriorTrim.FrameNames, InteriorTrim.FrameNames.Length);
+        ImGui.SetNextItemWidth(200); ImGui.Combo(MoloMax.L.TL("Door frames"), ref iaFrame, InteriorTrim.FrameNames, InteriorTrim.FrameNames.Length);
         Theme.Tip("Casing round the doors, arches and windows: one profile, a different one at each opening, or none. Auto picks from the place or the prompt (\"moulded door frames\", \"encadrements fins\"...).");
         TrimColour("Frame colour", ref iaFrameCustom, ref iaFrameColour);
-        ImGui.SetNextItemWidth(200); ImGui.Combo("Trim texture", ref iaTrimTexture, InteriorTrim.TextureNames, InteriorTrim.TextureNames.Length);
+        ImGui.SetNextItemWidth(200); ImGui.Combo(MoloMax.L.TL("Trim texture"), ref iaTrimTexture, InteriorTrim.TextureNames, InteriorTrim.TextureNames.Length);
         Theme.Tip("Texture of the skirting and frames: the game's own skirting textures. Auto follows the condition: fresh paint in a very classy place, old paint (scuffs, grime at the floor) most of the time, peeling or derelict in a dirty one, wood when a wood colour is asked. Prompt: \"old skirting\", \"peeling paint\", \"plinthes en bois\"...");
-        ImGui.Checkbox("Game props", ref iaProps); ImGui.SameLine(); ImGui.Checkbox("Doors", ref iaDoors); ImGui.SameLine(); ImGui.Checkbox("Lights", ref iaLights);
+        ImGui.Checkbox(MoloMax.L.TL("Game props"), ref iaProps); ImGui.SameLine(); ImGui.Checkbox(MoloMax.L.TL("Doors"), ref iaDoors); ImGui.SameLine(); ImGui.Checkbox(MoloMax.L.TL("Lights"), ref iaLights);
         DrawBuildingSection();
         if (iaBld?.An == null) Ui.TextDisabled(MapMode ? "Without a building the interior is built at the 3D cursor." : "Built at the scene origin (the export puts it at the GTA origin of the scene).");
-        if (ImGui.Button("Show 4 layouts")) { iaVariants = Enumerable.Range(0, 4).Select(i => (iaSeed + i, InteriorLayout.Build(PromptParser.Parse(iaPrompt), null, iaSeed + i))).ToList(); }
+        if (ImGui.Button(MoloMax.L.TL("Show 4 layouts"))) { iaVariants = Enumerable.Range(0, 4).Select(i => (iaSeed + i, InteriorLayout.Build(PromptParser.Parse(iaPrompt), null, iaSeed + i))).ToList(); }
         Theme.Tip("Four floor plans for this prompt side by side: click the one you want, it is built with its furniture.");
         if (iaVariants != null) DrawInteriorVariants();
         ImGui.Separator();
         bool busy = InteriorAiBusy;
         if (busy) ImGui.BeginDisabled();
-        if (ImGui.Button("Generate", new Vector2(160, 32))) InteriorAiGenerate(iaPrompt, iaSeed);
+        if (ImGui.Button(MoloMax.L.TL("Generate"), new Vector2(160, 32))) InteriorAiGenerate(iaPrompt, iaSeed);
         if (busy) ImGui.EndDisabled();
         ImGui.SameLine();
-        if (ImGui.Button("Clear", new Vector2(80, 32))) Do("Clear interior", () => Scene.RemoveObjects(o => o.Folder == InteriorFolder || o.Folder == PlanFolder));
+        if (ImGui.Button(MoloMax.L.TL("Clear"), new Vector2(80, 32))) Do("Clear interior", () => Scene.RemoveObjects(o => o.Folder == InteriorFolder || o.Folder == PlanFolder));
         ImGui.SameLine();
-        if (ImGui.Button("Relearn props", new Vector2(120, 32)) && !busy) { iaCatalogue = null; try { File.Delete(CataloguePath); } catch { } EnsureCatalogue(); }
+        if (ImGui.Button(MoloMax.L.TL("Relearn props"), new Vector2(120, 32)) && !busy) { iaCatalogue = null; try { File.Delete(CataloguePath); } catch { } EnsureCatalogue(); }
         Theme.Tip("Reads every interior of your GTA V again (rooms and what stands in them).");
-        ImGui.Checkbox("Show fronts and boxes", ref iaShowFronts);
+        ImGui.Checkbox(MoloMax.L.TL("Show fronts and boxes"), ref iaShowFronts);
         Theme.Tip("Each game prop's box and an arrow on its front: green = checked by you, yellow = estimated (game placements or shape), red = not known.");
         if (Current is { } cur && cur.Gta.GameArchetype != null)
         {
@@ -159,7 +159,7 @@ public sealed partial class EditorApp
             Ui.TextDisabled("Its real front faces (in the view's top directions):");
             foreach (var (label, d) in new[] { ("+X", Vector2.UnitX), ("-X", -Vector2.UnitX), ("+Y", Vector2.UnitY), ("-Y", -Vector2.UnitY) })
             {
-                if (ImGui.SmallButton("Front " + label)) SetStatus(InteriorAiSetFront(cur, d));
+                if (ImGui.SmallButton(MoloMax.L.TL("Front ") + label)) SetStatus(InteriorAiSetFront(cur, d));
                 ImGui.SameLine();
             }
             ImGui.NewLine();
@@ -167,7 +167,7 @@ public sealed partial class EditorApp
         }
         if (iaCatalogue != null) Ui.TextDisabled($"Props learnt from {iaCatalogue.Interiors} game interiors, {iaCatalogue.RoomsRead} rooms ({iaCatalogue.ByType.Sum(k => k.Value.Count)} props, {iaCatalogue.Doors.Count} doors).");
         if (!string.IsNullOrEmpty(iaStatus)) Ui.TextWrapped(iaStatus);
-        if (iaBrief != null && ImGui.CollapsingHeader("Brief"))
+        if (iaBrief != null && ImGui.CollapsingHeader(MoloMax.L.TL("Brief")))
         {
             Ui.TextWrapped($"{iaBrief.Kind}: " + string.Join(", ", iaBrief.Rooms.Select(r => $"{r.Name} {r.EffectiveArea:0} m²")));
             Ui.TextWrapped($"Walls '{iaBrief.Style.Walls}', floor '{iaBrief.Style.Floor}', light {iaBrief.Style.LightKelvin:0} K {iaBrief.Style.LightColour}, ceiling {iaBrief.Style.CeilingHeight:0.0} m");
@@ -250,7 +250,7 @@ public sealed partial class EditorApp
     static void TrimColour(string label, ref bool custom, ref Vector3 colour)
     {
         ImGui.PushID(label);
-        ImGui.Checkbox("##own", ref custom); Theme.Tip("Off: the colour said in the prompt (\"black skirting\", \"plinthes en chêne\", \"walnut door frames\"...), else off-white.");
+        ImGui.Checkbox(MoloMax.L.TL("##own"), ref custom); Theme.Tip("Off: the colour said in the prompt (\"black skirting\", \"plinthes en chêne\", \"walnut door frames\"...), else off-white.");
         ImGui.SameLine();
         if (custom) ImGui.ColorEdit3(label, ref colour, ImGuiColorEditFlags.NoInputs);
         else { ImGui.AlignTextToFramePadding(); Ui.TextDisabled(label + ": from the prompt"); }

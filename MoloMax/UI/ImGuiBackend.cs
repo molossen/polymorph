@@ -61,20 +61,40 @@ float4 PSMain(PS_INPUT i) : SV_Target { return i.col * texture0.Sample(sampler0,
         glyphRanges = System.Runtime.InteropServices.Marshal.AllocHGlobal(wanted.Length * 2); // must live as long as the font atlas
         for (int i = 0; i < wanted.Length; i++) System.Runtime.InteropServices.Marshal.WriteInt16(glyphRanges, i * 2, (short)wanted[i]);
         var ranges = glyphRanges;
-        if (File.Exists(segoe)) io.Fonts.AddFontFromFileTTF(segoe, 15f, null, ranges);
+        // Chinese / Japanese interface: the Windows CJK font is merged into each text font (only those glyphs from it)
+        string cjk = null; IntPtr cjkRanges = IntPtr.Zero;
+        if (L.Cjk)
+        {
+            var names = L.Code == "ja" ? new[] { "YuGothM.ttc", "meiryo.ttc", "msgothic.ttc" } : new[] { "msyh.ttc", "msyh.ttf", "simsun.ttc" };
+            cjk = names.Select(n => Path.Combine(fonts, n)).FirstOrDefault(File.Exists);
+            cjkRanges = L.Code == "ja" ? io.Fonts.GetGlyphRangesJapanese() : io.Fonts.GetGlyphRangesChineseSimplifiedCommon();
+        }
+        ImFontPtr Add(string path, float size)
+        {
+            var f = io.Fonts.AddFontFromFileTTF(path, size, null, ranges);
+            if (cjk != null)
+            {
+                var cfg = ImGuiNative.ImFontConfig_ImFontConfig();
+                cfg->MergeMode = 1; cfg->PixelSnapH = 1; cfg->OversampleH = 1; cfg->OversampleV = 1;
+                io.Fonts.AddFontFromFileTTF(cjk, size, cfg, cjkRanges);
+                ImGuiNative.ImFontConfig_destroy(cfg);
+            }
+            return f;
+        }
+        if (File.Exists(segoe)) Add(segoe, 15f);
         else io.Fonts.AddFontDefault();
-        FontBold = File.Exists(segoeBold) ? io.Fonts.AddFontFromFileTTF(segoeBold, 15f, null, ranges) : io.Fonts.Fonts[0];
+        FontBold = File.Exists(segoeBold) ? Add(segoeBold, 15f) : io.Fonts.Fonts[0];
         // brand fonts: IBM Plex Mono for labels (headers, panel titles), Unbounded for the name
         string plex = Path.Combine(AppContext.BaseDirectory, "Assets", "IBMPlexMono-Medium.ttf"), unb = Path.Combine(AppContext.BaseDirectory, "Assets", "Unbounded-Bold.ttf");
-        FontLabel = File.Exists(plex) ? io.Fonts.AddFontFromFileTTF(plex, 14f, null, ranges) : io.Fonts.Fonts[0];
+        FontLabel = File.Exists(plex) ? Add(plex, 14f) : io.Fonts.Fonts[0];
         FontBrand = File.Exists(unb) ? io.Fonts.AddFontFromFileTTF(unb, 22f, null, ranges) : FontBold;
         Ui.LabelFont = FontLabel; Ui.HasLabelFont = File.Exists(plex);
         Ui.BrandFont = FontBrand;
         // panel headers in the GIMS Evo style: Segoe UI Light (big page title, section titles), Semilight for tiles
         string light = Path.Combine(fonts, "segoeuil.ttf"), semi = Path.Combine(fonts, "segoeuisl.ttf");
-        Ui.HeaderFont = File.Exists(light) ? io.Fonts.AddFontFromFileTTF(light, 34f, null, ranges) : FontBold;
-        Ui.SubHeaderFont = File.Exists(light) ? io.Fonts.AddFontFromFileTTF(light, 22f, null, ranges) : FontBold;
-        Ui.TileFont = File.Exists(semi) ? io.Fonts.AddFontFromFileTTF(semi, 16f, null, ranges) : io.Fonts.Fonts[0];
+        Ui.HeaderFont = File.Exists(light) ? Add(light, 34f) : FontBold;
+        Ui.SubHeaderFont = File.Exists(light) ? Add(light, 22f) : FontBold;
+        Ui.TileFont = File.Exists(semi) ? Add(semi, 16f) : io.Fonts.Fonts[0];
         // tutorial films: big, sharp captions (only loaded while recording / testing)
         if (MoloMax.Editor.EditorApp.SelfTestDir != null)
         {

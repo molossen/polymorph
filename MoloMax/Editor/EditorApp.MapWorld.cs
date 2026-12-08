@@ -257,7 +257,7 @@ public sealed partial class EditorApp
         MapLookControls();
         if (Settings.MapLodTree && worldEnts == null && worldEntsTask != null) Ui.TextDisabled(worldEntsStatus.Length > 0 ? worldEntsStatus : "Reading the map objects...");
         else if (LodTreeOn) Ui.TextDisabled($"{worldEnts.E.Length:N0} map objects, {worldSel.Count:N0} drawn from here (game LOD tree)");
-        if (ImGui.Checkbox("Show the whole map (far models)", ref ShowFarWorld)) { }
+        if (ImGui.Checkbox(MoloMax.L.TL("Show the whole map (far models)"), ref ShowFarWorld)) { }
         Theme.Tip("The full GTA map with its light far models. Click on it to load that area for editing.");
         if (ShowFarWorld)
             Ui.TextDisabled($"{backdrop.Count:N0} far models" + (backdropMaps < backdropTotal ? $"  ·  reading {backdropMaps}/{backdropTotal} maps" : ""));
@@ -269,7 +269,7 @@ public sealed partial class EditorApp
             foreach (var fi in farInfo.Values) farLevelCount[fi.Level]++;
             foreach (var de in entOf.Values) if (de.Ent.LodLevel is 0 or 5) farLevelCount[de.Ent.LodLevel]++;
         }
-        if (ImGui.TreeNodeEx("Levels of detail", ImGuiTreeNodeFlags.DefaultOpen | ImGuiTreeNodeFlags.SpanAvailWidth))
+        if (ImGui.TreeNodeEx(MoloMax.L.TL("Levels of detail"), ImGuiTreeNodeFlags.DefaultOpen | ImGuiTreeNodeFlags.SpanAvailWidth))
         {
             string[] tips =
             {
@@ -289,42 +289,42 @@ public sealed partial class EditorApp
                 ImGui.SameLine(130);
                 Ui.TextDisabled(l is 0 or 5 ? (farLevelCount[l] == 0 && MapStream && !HdStreamingNow ? "zoom in to load" : $"{farLevelCount[l]:N0} entities") : farLevelCount[l] > 0 ? $"{farLevelCount[l]:N0} models" : (l < backdropLevel ? "not read" : ""));
             }
-            if (ImGui.SmallButton("Far only")) { SetMapLevel(0, false); SetMapLevel(5, false); for (int l = 1; l <= 4; l++) SetMapLevel(l, true); }
+            if (ImGui.SmallButton(MoloMax.L.TL("Far only"))) { SetMapLevel(0, false); SetMapLevel(5, false); for (int l = 1; l <= 4; l++) SetMapLevel(l, true); }
             Theme.Tip("Hide the editable entities, show every far level");
             ImGui.SameLine();
-            if (ImGui.SmallButton("Light")) { SetMapLevel(0, true); SetMapLevel(5, true); SetMapLevel(1, false); SetMapLevel(2, false); SetMapLevel(3, true); SetMapLevel(4, true); }
+            if (ImGui.SmallButton(MoloMax.L.TL("Light"))) { SetMapLevel(0, true); SetMapLevel(5, true); SetMapLevel(1, false); SetMapLevel(2, false); SetMapLevel(3, true); SetMapLevel(4, true); }
             Theme.Tip("SLOD2 + SLOD3 only: the lightest far world");
             ImGui.SameLine();
-            if (ImGui.SmallButton("All")) for (int l = 0; l <= 5; l++) SetMapLevel(l, true);
+            if (ImGui.SmallButton(MoloMax.L.TL("All"))) for (int l = 0; l <= 5; l++) SetMapLevel(l, true);
             ImGui.SameLine();
-            if (ImGui.SmallButton("None")) for (int l = 0; l <= 5; l++) SetMapLevel(l, false);
+            if (ImGui.SmallButton(MoloMax.L.TL("None"))) for (int l = 0; l <= 5; l++) SetMapLevel(l, false);
             Theme.Tip("Hide the whole game map: only your own objects (custom map, what you model) stay");
             ImGui.TreePop();
         }
         Ui.TextDisabled("Click the map to load that area (its .ymap) for editing.");
-        ImGui.Checkbox("Load HD around the camera", ref MapStream);
+        ImGui.Checkbox(MoloMax.L.TL("Load HD around the camera"), ref MapStream);
         Theme.Tip("Like the game: when the camera is close, the real models (HD) around it load by themselves and go when you zoom out. Changed maps always stay.");
         if (MapStream)
         {
-            ImGui.SetNextItemWidth(-90); ImGui.SliderFloat("Radius", ref MapStreamRadius, 40, 600, "%.0f m");
-            ImGui.SetNextItemWidth(-90); ImGui.SliderFloat("Under zoom", ref MapHdZoom, 100, 2000, "%.0f m");
+            ImGui.SetNextItemWidth(-90); ImGui.SliderFloat(MoloMax.L.TL("Radius"), ref MapStreamRadius, 40, 600, "%.0f m");
+            ImGui.SetNextItemWidth(-90); ImGui.SliderFloat(MoloMax.L.TL("Under zoom"), ref MapHdZoom, 100, 2000, "%.0f m");
             Theme.Tip("The HD loads when the camera is closer than this to its target");
             if (mapStreamQueue.Count > 0) Ui.TextDisabled($"loading HD: {mapStreamQueue.Count} map(s) to go");
         }
-        ImGui.Checkbox("Show the interiors (MLO)", ref MapShowInteriors);
+        ImGui.Checkbox(MoloMax.L.TL("Show the interiors (MLO)"), ref MapShowInteriors);
         Theme.Tip("The inside of the game interiors near the camera shows by itself (view only). Pick something inside to edit that interior.");
-        if (MapShowInteriors) { ImGui.SetNextItemWidth(-90); ImGui.SliderFloat("Interiors within", ref MapInteriorRadius, 20, 300, "%.0f m"); }
+        if (MapShowInteriors) { ImGui.SetNextItemWidth(-90); ImGui.SliderFloat(MoloMax.L.TL("Interiors within"), ref MapInteriorRadius, 20, 300, "%.0f m"); }
         bool vro = Settings.MapViewRadiusOn;
-        if (ImGui.Checkbox("Only show what is near the camera", ref vro)) { Settings.MapViewRadiusOn = vro; Settings.Save(); mapLiveCount = -1; }
+        if (ImGui.Checkbox(MoloMax.L.TL("Only show what is near the camera"), ref vro)) { Settings.MapViewRadiusOn = vro; Settings.Save(); mapLiveCount = -1; }
         Theme.Tip("For big custom maps: only the objects within this distance of the camera are drawn and can be picked, so the view stays smooth whatever the angle. The selected object always shows.");
         if (Settings.MapViewRadiusOn)
         {
             float vr = Settings.MapViewRadius; ImGui.SetNextItemWidth(-90);
-            if (ImGui.SliderFloat("View radius", ref vr, 50, 3000, "%.0f m", ImGuiSliderFlags.Logarithmic)) { Settings.MapViewRadius = vr; mapLiveCount = -1; }
+            if (ImGui.SliderFloat(MoloMax.L.TL("View radius"), ref vr, 50, 3000, "%.0f m", ImGuiSliderFlags.Logarithmic)) { Settings.MapViewRadius = vr; mapLiveCount = -1; }
             if (ImGui.IsItemDeactivatedAfterEdit()) Settings.Save();
             Ui.TextDisabled($"drawn: {mapLive.Count} of {Scene.Objects.Count} objects");
         }
-        if (mapDocs.Count > 0 && ImGui.Button("Unload the unchanged maps", new Vector2(-1, 0)))
+        if (mapDocs.Count > 0 && ImGui.Button(MoloMax.L.TL("Unload the unchanged maps"), new Vector2(-1, 0)))
             { var ch = ChangedMapDocs(); UnloadMapDocs(mapDocs.Values.Where(d => d.FromGame && !d.Modified && !ch.Contains(d.Name) && d.Name != mapActive).ToList()); }
     }
 }

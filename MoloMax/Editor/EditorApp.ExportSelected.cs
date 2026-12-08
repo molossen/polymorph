@@ -40,9 +40,9 @@ public sealed partial class EditorApp
         if (string.IsNullOrEmpty(st.OutputFolder)) st.OutputFolder = DefaultExportFolder();
         string folder = st.OutputFolder;
         ImGui.SetNextItemWidth(-70);
-        if (ImGui.InputText("##selout", ref folder, 260)) st.OutputFolder = folder;
+        if (ImGui.InputText(MoloMax.L.TL("##selout"), ref folder, 260)) st.OutputFolder = folder;
         ImGui.SameLine();
-        if (ImGui.Button("Browse##sel", new Vector2(-1, 0)))
+        if (ImGui.Button(MoloMax.L.TL("Browse##sel"), new Vector2(-1, 0)))
         {
             using var d = new System.Windows.Forms.FolderBrowserDialog { SelectedPath = st.OutputFolder, Description = "Folder for the exported models" };
             if (d.ShowDialog(form) == System.Windows.Forms.DialogResult.OK) st.OutputFolder = d.SelectedPath;
@@ -50,7 +50,7 @@ public sealed partial class EditorApp
         }
         ImGui.AlignTextToFramePadding(); Ui.Text("Format"); ImGui.SameLine(120);
         ImGui.SetNextItemWidth(-1);
-        ImGui.Combo("##selfmt", ref exportSelFormat, ".ydr (drawable)\0.yft (physical / fragment)\0");
+        ImGui.Combo(MoloMax.L.TL("##selfmt"), ref exportSelFormat, ".ydr (drawable)\0.yft (physical / fragment)\0");
         ImGui.EndDisabled();
 
         var roots = ExportRoots();
@@ -72,7 +72,7 @@ public sealed partial class EditorApp
             ImGui.PushStyleColor(ImGuiCol.Button, HubAccent * new Vector4(0.8f, 0.8f, 0.8f, 1));
             ImGui.PushStyleColor(ImGuiCol.ButtonHovered, HubAccent);
             ImGui.PushStyleColor(ImGuiCol.Text, new Vector4(0.08f, 0.07f, 0.05f, 1));
-            if (ImGui.Button("EXPORT", new Vector2(-1, 38))) StartExportSelected(roots, st.OutputFolder);
+            if (ImGui.Button(MoloMax.L.TL("EXPORT"), new Vector2(-1, 38))) StartExportSelected(roots, st.OutputFolder);
             ImGui.PopStyleColor(3);
             ImGui.EndDisabled();
         }

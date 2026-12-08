@@ -49,12 +49,12 @@ public sealed partial class EditorApp
             bool ok = GameFiles.LooksLikeGta(folder, out bool gen9);
             Ui.Heading("GTA V install");
             ImGui.SetNextItemWidth(-90);
-            if (ImGui.InputTextWithHint("##gfold", @"C:\Program Files\Rockstar Games\Grand Theft Auto V", ref folder, 400)) { Settings.GtaFolder = folder; Settings.Save(); }
-            ImGui.SameLine(); if (ImGui.Button("Browse", new Vector2(80, 0)) && PickFolder("GTA V folder (with GTA5.exe)") is { } pf) { Settings.GtaFolder = pf; Settings.Save(); }
+            if (ImGui.InputTextWithHint(MoloMax.L.TL("##gfold"), @"C:\Program Files\Rockstar Games\Grand Theft Auto V", ref folder, 400)) { Settings.GtaFolder = folder; Settings.Save(); }
+            ImGui.SameLine(); if (ImGui.Button(MoloMax.L.TL("Browse"), new Vector2(80, 0)) && PickFolder("GTA V folder (with GTA5.exe)") is { } pf) { Settings.GtaFolder = pf; Settings.Save(); }
             Ui.TextDisabled(ok ? (gen9 ? "GTA V Enhanced found." : "GTA V found.") : "Pick the folder that contains GTA5.exe.");
             bool busy = gameTask is { IsCompleted: false };
             if (!ok || busy) ImGui.BeginDisabled();
-            if (ImGui.Button("Load the game files", new Vector2(220, 32)))
+            if (ImGui.Button(MoloMax.L.TL("Load the game files"), new Vector2(220, 32)))
             {
                 StartGameLoad(folder);
             }
@@ -71,8 +71,8 @@ public sealed partial class EditorApp
 
         // search bar
         ImGui.SetNextItemWidth(280);
-        ImGui.InputTextWithHint("##gsearch", "search a model (e.g. chair, ss1_05, prop_bench)", ref gameSearch, 80);
-        ImGui.SameLine(); ImGui.Checkbox("ydr", ref gYdr); ImGui.SameLine(); ImGui.Checkbox("yft", ref gYft); ImGui.SameLine(); ImGui.Checkbox("ydd", ref gYdd); ImGui.SameLine(); ImGui.Checkbox("ybn", ref gYbn);
+        ImGui.InputTextWithHint(MoloMax.L.TL("##gsearch"), "search a model (e.g. chair, ss1_05, prop_bench)", ref gameSearch, 80);
+        ImGui.SameLine(); ImGui.Checkbox(MoloMax.L.TL("ydr"), ref gYdr); ImGui.SameLine(); ImGui.Checkbox(MoloMax.L.TL("yft"), ref gYft); ImGui.SameLine(); ImGui.Checkbox(MoloMax.L.TL("ydd"), ref gYdd); ImGui.SameLine(); ImGui.Checkbox(MoloMax.L.TL("ybn"), ref gYbn);
         ImGui.SameLine(); Ui.TextDisabled(gameStatus);
         bool classified = gameClassified;
         var key = $"{gameSearch}|{gYdr}{gYft}{gYdd}{gYbn}|{gameCat}|{classified}|{familyRev}";
@@ -92,7 +92,7 @@ public sealed partial class EditorApp
         // ---- families
         ImGui.BeginChild("##gcats", new Vector2(170, h), ImGuiChildFlags.Borders | ImGuiChildFlags.ResizeX);
         Ui.Label("FAMILIES", Theme.TextDim);
-        if (ImGui.Selectable("All models", gameCat < 0)) gameCat = -1;
+        if (ImGui.Selectable(MoloMax.L.TL("All models"), gameCat < 0)) gameCat = -1;
         if (!classified) Ui.TextDisabled("sorting the models...");
         for (int i = 0; i < GameCategories.All.Length; i++)
             if (ImGui.Selectable(GameCategories.All[i].Name, gameCat == i)) { gameCat = i; gameSel = null; }
@@ -146,14 +146,14 @@ public sealed partial class EditorApp
             Ui.TextDisabled($"{a.Size / 1024:N0} KB   textures: " + (chain.Count > 0 ? string.Join(" > ", chain.Select(c => c.Name + ".ytd")) : "embedded only"));
             if (previewInfo != null) Ui.TextDisabled(previewInfo);
             ImGui.Spacing();
-            if (ImGui.Button("Import at the 3D cursor", new Vector2(-1, 30))) GameImport(a, null);
+            if (ImGui.Button(MoloMax.L.TL("Import at the 3D cursor"), new Vector2(-1, 30))) GameImport(a, null);
             ImGui.Separator();
             Ui.Text("Where the game places it");
             bool busy = gameTask is { IsCompleted: false };
             if (!game.MapIndexed)
             {
                 if (busy) { ImGui.ProgressBar(gameProgress, new Vector2(-1, 0), gameStatus); }
-                else if (ImGui.Button("Find it in the map (reads every .ymap once)", new Vector2(-1, 0)))
+                else if (ImGui.Button(MoloMax.L.TL("Find it in the map (reads every .ymap once)"), new Vector2(-1, 0)))
                     gameTask = System.Threading.Tasks.Task.Run(() => { try { game.BuildMapIndex((s, p) => { gameStatus = s; gameProgress = p; }); gameStatus = "Map index ready"; } catch (Exception e) { gameError = e.Message; } });
             }
             else
@@ -162,13 +162,13 @@ public sealed partial class EditorApp
                 if (pl.Count == 0) Ui.TextDisabled("Not placed in the map (a prop spawned by scripts, an interior part, or a LOD).");
                 else
                 {
-                    ImGui.Checkbox("Set the scene origin there (build around it)", ref gameSetOrigin);
+                    ImGui.Checkbox(MoloMax.L.TL("Set the scene origin there (build around it)"), ref gameSetOrigin);
                     Theme.Tip("The scene's GTA origin becomes that point: the building lands at 0,0,0 and your export goes back exactly there.");
                     int n = 0;
                     foreach (var p in pl.Take(40))
                     {
                         ImGui.PushID(n++);
-                        if (ImGui.Button("Import here")) GameImport(a, p);
+                        if (ImGui.Button(MoloMax.L.TL("Import here"))) GameImport(a, p);
                         ImGui.SameLine();
                         ImGui.TextUnformatted($"{p.Position.X:0.0}, {p.Position.Y:0.0}, {p.Position.Z:0.0}");
                         ImGui.SameLine(); Ui.TextDisabled(p.Ymap);
@@ -233,7 +233,7 @@ public sealed partial class EditorApp
         ImGui.PopItemFlag();
         ImGui.Separator();
         bool custom = Settings.FamilyOverrides.ContainsKey(FamilyKey(a));
-        if (ImGui.MenuItem("Back to automatic", null, false, custom))
+        if (ImGui.MenuItem(MoloMax.L.TL("Back to automatic"), null, false, custom))
         {
             Settings.FamilyOverrides.Remove(FamilyKey(a)); Settings.Save();
             a.Categories = GameCategories.Classify(a.Name); familyRev++; assetKey = null;
@@ -335,7 +335,7 @@ public sealed partial class EditorApp
         if (previewScene == null) dl.AddText(p0 + new Vector2(10, 10), ImGui.GetColorU32(ImGuiCol.TextDisabled), previewInfo ?? "");
         dl.AddText(p0 + new Vector2(8, size.Y - 20), ImGui.GetColorU32(ImGuiCol.TextDisabled), "drag: turn · wheel: zoom · double-click: spin");
         ImGui.SetCursorScreenPos(p0 + new Vector2(size.X - 92, 6));
-        ImGui.Checkbox("collision", ref previewCol);
+        ImGui.Checkbox(MoloMax.L.TL("collision"), ref previewCol);
         ImGui.SetCursorScreenPos(p0 + new Vector2(0, size.Y + 4));
         previewWanted = true;
     }

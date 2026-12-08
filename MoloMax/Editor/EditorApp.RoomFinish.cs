@@ -121,11 +121,11 @@ public sealed partial class EditorApp
             int idx = RoomMat[i] < 0 ? 0 : Scene.Materials.FindIndex(m => m.Id == RoomMat[i]) + 1;
             ImGui.AlignTextToFramePadding(); Ui.Text(RoomSlotNames[i]); ImGui.SameLine(64);
             ImGui.SetNextItemWidth(-30);
-            if (ImGui.Combo("##m", ref idx, names.ToArray(), names.Count)) RoomMat[i] = idx <= 0 ? -1 : Scene.Materials[idx - 1].Id;
+            if (ImGui.Combo(MoloMax.L.TL("##m"), ref idx, names.ToArray(), names.Count)) RoomMat[i] = idx <= 0 ? -1 : Scene.Materials[idx - 1].Id;
             ImGui.SameLine(0, 4);
-            if (ImGui.Button("L", new Vector2(22, 0))) { libRoomSlot = i; OpenLibrary(LibraryAction.RoomSlot); }
+            if (ImGui.Button(MoloMax.L.TL("L"), new Vector2(22, 0))) { libRoomSlot = i; OpenLibrary(LibraryAction.RoomSlot); }
             Theme.Tip("Pick a GTA material in Molo Materials (texture library)");
-            if (RoomMat[i] >= 0 && i < 3) { ImGui.SetNextItemWidth(-1); ImGui.DragFloat("##t", ref RoomMatTile[i], 0.05f, 0.1f, 20, "tile %.2f m"); }
+            if (RoomMat[i] >= 0 && i < 3) { ImGui.SetNextItemWidth(-1); ImGui.DragFloat(MoloMax.L.TL("##t"), ref RoomMatTile[i], 0.05f, 0.1f, 20, "tile %.2f m"); }
             ImGui.PopID();
         }
     }
@@ -151,31 +151,31 @@ public sealed partial class EditorApp
     void RoomFinishOptions()
     {
         Ui.Text("Finishing (automatic)");
-        ImGui.Checkbox("Smart skirting boards", ref FinishSkirting);
+        ImGui.Checkbox(MoloMax.L.TL("Smart skirting boards"), ref FinishSkirting);
         Theme.Tip("Along every floor / wall joint, mitred in the corners, stopping at the doors.");
         if (FinishSkirting)
         {
-            ImGui.SetNextItemWidth(-90); ImGui.DragFloat("Skirting h.", ref FinishSkirtingHeight, 0.005f, 0.04f, 0.4f, "%.3f m");
-            ImGui.SetNextItemWidth(-90); ImGui.Combo("Skirting style", ref FinishSkirtingStyle, SkirtingStyleNames, SkirtingStyleNames.Length);
+            ImGui.SetNextItemWidth(-90); ImGui.DragFloat(MoloMax.L.TL("Skirting h."), ref FinishSkirtingHeight, 0.005f, 0.04f, 0.4f, "%.3f m");
+            ImGui.SetNextItemWidth(-90); ImGui.Combo(MoloMax.L.TL("Skirting style"), ref FinishSkirtingStyle, SkirtingStyleNames, SkirtingStyleNames.Length);
             Theme.Tip("Varied: each room its own profile (rounded, square, modern, chamfered, classic, stepped, cove).");
-            ImGui.SetNextItemWidth(-90); ImGui.Combo("Trim texture", ref FinishTrimTexture, MoloMax.Core.Tools.Interior.InteriorTrim.TextureNames, MoloMax.Core.Tools.Interior.InteriorTrim.TextureNames.Length);
+            ImGui.SetNextItemWidth(-90); ImGui.Combo(MoloMax.L.TL("Trim texture"), ref FinishTrimTexture, MoloMax.Core.Tools.Interior.InteriorTrim.TextureNames, MoloMax.Core.Tools.Interior.InteriorTrim.TextureNames.Length);
             Theme.Tip("The game's own skirting textures on the skirting and the door frames: fresh paint, old paint (scuffs, grime at the floor), peeling paint, derelict, or wood. The colour tints the paint. Plain colour: no texture.");
-            if (RoomMat[3] < 0) { var sc = FinishSkirtingColour; ImGui.SetNextItemWidth(-90); if (ImGui.ColorEdit3("Skirting colour", ref sc, ImGuiColorEditFlags.NoInputs)) FinishSkirtingColour = sc; }
+            if (RoomMat[3] < 0) { var sc = FinishSkirtingColour; ImGui.SetNextItemWidth(-90); if (ImGui.ColorEdit3(MoloMax.L.TL("Skirting colour"), ref sc, ImGuiColorEditFlags.NoInputs)) FinishSkirtingColour = sc; }
             else Ui.TextDisabled("Skirting colour: from its material (Materials > Skirting).");
         }
-        ImGui.Checkbox("Dirt along the floor", ref FinishFloorDirt);
+        ImGui.Checkbox(MoloMax.L.TL("Dirt along the floor"), ref FinishFloorDirt);
         Theme.Tip("decal.sps strip at the bottom of the walls and on the floor next to them.");
-        ImGui.Checkbox("Dirt under the ceiling", ref FinishCeilingDirt);
-        ImGui.Checkbox("Edge wear on corners", ref FinishCornerWear);
+        ImGui.Checkbox(MoloMax.L.TL("Dirt under the ceiling"), ref FinishCeilingDirt);
+        ImGui.Checkbox(MoloMax.L.TL("Edge wear on corners"), ref FinishCornerWear);
         Theme.Tip("decal_normal_only.sps on the wall corners: chipped, worn edges without changing the colour.");
-        ImGui.Checkbox("Cornice", ref FinishCornice);
-        ImGui.Checkbox("Door & window frames", ref FinishFrames);
+        ImGui.Checkbox(MoloMax.L.TL("Cornice"), ref FinishCornice);
+        ImGui.Checkbox(MoloMax.L.TL("Door & window frames"), ref FinishFrames);
         Theme.Tip("A casing around every door and window, on each room side (no casing across the floor of a doorway).");
-        if (FinishFrames) { var fc = FinishFrameColour; ImGui.SetNextItemWidth(-90); if (ImGui.ColorEdit3("Frame colour", ref fc, ImGuiColorEditFlags.NoInputs)) FinishFrameColour = fc;
-            ImGui.SetNextItemWidth(-90); ImGui.Combo("Frame style", ref FinishFrameStyle, FrameStyleNames, FrameStyleNames.Length); Theme.Tip("Varied: each opening gets its own profile (flat, moulded, modern, classic, rounded).");
-            ImGui.Checkbox("Connect the rooms (joined door frames)", ref FinishJoinDoors);
+        if (FinishFrames) { var fc = FinishFrameColour; ImGui.SetNextItemWidth(-90); if (ImGui.ColorEdit3(MoloMax.L.TL("Frame colour"), ref fc, ImGuiColorEditFlags.NoInputs)) FinishFrameColour = fc;
+            ImGui.SetNextItemWidth(-90); ImGui.Combo(MoloMax.L.TL("Frame style"), ref FinishFrameStyle, FrameStyleNames, FrameStyleNames.Length); Theme.Tip("Varied: each opening gets its own profile (flat, moulded, modern, classic, rounded).");
+            ImGui.Checkbox(MoloMax.L.TL("Connect the rooms (joined door frames)"), ref FinishJoinDoors);
             Theme.Tip("At a door between two rooms, a lining runs through the gap and meets the casing of each side: one real door frame, same profile on both sides."); }
-        if (FinishFloorDirt || FinishCeilingDirt || FinishCornerWear) { ImGui.SetNextItemWidth(-90); ImGui.DragFloat("Dirt width", ref FinishDirtWidth, 0.005f, 0.03f, 1f, "%.2f m"); }
+        if (FinishFloorDirt || FinishCeilingDirt || FinishCornerWear) { ImGui.SetNextItemWidth(-90); ImGui.DragFloat(MoloMax.L.TL("Dirt width"), ref FinishDirtWidth, 0.005f, 0.03f, 1f, "%.2f m"); }
     }
 
     /// <summary>Adds the finishing pieces to the rooms (call inside an undo step). Returns how many objects were made.</summary>

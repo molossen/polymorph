@@ -88,11 +88,11 @@ public sealed partial class EditorApp
             if (Theme.Toggle("PAINTING TERRAIN  -  Esc to stop", true, new Vector2(-1, 32))) { paintMode = false; terrainPaintLayer = -1; }
             TerrainLayerOptions(o, ttm);
             float r = brush.Radius; ImGui.SetNextItemWidth(-90);
-            if (ImGui.SliderFloat("Size (m)", ref r, 0.05f, 20f, "%.2f", ImGuiSliderFlags.Logarithmic)) brush.Radius = r;
+            if (ImGui.SliderFloat(MoloMax.L.TL("Size (m)"), ref r, 0.05f, 20f, "%.2f", ImGuiSliderFlags.Logarithmic)) brush.Radius = r;
             float st = brush.Strength; ImGui.SetNextItemWidth(-90);
-            if (ImGui.SliderFloat("Strength", ref st, 0.05f, 1f, "%.2f")) brush.Strength = st;
+            if (ImGui.SliderFloat(MoloMax.L.TL("Strength"), ref st, 0.05f, 1f, "%.2f")) brush.Strength = st;
             float hd = brush.Hardness; ImGui.SetNextItemWidth(-90);
-            if (ImGui.SliderFloat("Hardness", ref hd, 0f, 0.99f, "%.2f")) brush.Hardness = hd;
+            if (ImGui.SliderFloat(MoloMax.L.TL("Hardness"), ref hd, 0f, 0.99f, "%.2f")) brush.Hardness = hd;
             Ui.TextDisabled("[ and ] change the size. Ctrl+Z undoes a stroke.");
             return;
         }
@@ -109,7 +109,7 @@ public sealed partial class EditorApp
             ImGui.Spacing();
             ImGui.SetNextItemWidth(-90);
             int ri = Math.Max(0, Array.IndexOf(PaintSizes, paintRes));
-            if (ImGui.Combo("Resolution", ref ri, PaintSizes.Select(s => s + " px").ToArray(), PaintSizes.Length)) paintRes = PaintSizes[ri];
+            if (ImGui.Combo(MoloMax.L.TL("Resolution"), ref ri, PaintSizes.Select(s => s + " px").ToArray(), PaintSizes.Length)) paintRes = PaintSizes[ri];
             Theme.Tip("Working resolution. The GTA export is reduced to 1024 by default (Export tab).");
             if (Theme.Toggle("PAINT THIS OBJECT", true, new Vector2(-1, 40)))
             {
@@ -124,7 +124,7 @@ public sealed partial class EditorApp
         {
             Ui.TextColored(new Vector4(1, 0.65f, 0.3f, 1), "The model changed.");
             ImGui.SameLine();
-            if (ImGui.SmallButton("Update")) { foreach (var s in doc.Sets) { s.Rebuild(o.Mesh, aoRays); UploadPaint(o, s, true); } paintMeshVersion[o.Id] = o.Version; }
+            if (ImGui.SmallButton(MoloMax.L.TL("Update"))) { foreach (var s in doc.Sets) { s.Rebuild(o.Mesh, aoRays); UploadPaint(o, s, true); } paintMeshVersion[o.Id] = o.Version; }
         }
 
         // header: on / off, texture set
@@ -134,7 +134,7 @@ public sealed partial class EditorApp
         {
             ImGui.SetNextItemWidth(-90);
             int a = doc.Active;
-            if (ImGui.Combo("Texture set", ref a, doc.Sets.Select(s => s.Name).ToArray(), doc.Sets.Count)) { doc.Active = a; paintUndo.Clear(); }
+            if (ImGui.Combo(MoloMax.L.TL("Texture set"), ref a, doc.Sets.Select(s => s.Name).ToArray(), doc.Sets.Count)) { doc.Active = a; paintUndo.Clear(); }
             Theme.Tip("One texture set per material of the model, each with its own layers and textures.");
         }
 
@@ -178,12 +178,12 @@ public sealed partial class EditorApp
         {
             case PaintTool.Decal:
                 Ui.TextDisabled(brush.Stamp != null ? "Decal: " + brush.StampName : "Pick a decal in the shelf (right).");
-                ImGui.SetNextItemWidth(-90); ImGui.SliderFloat("Angle", ref brush.StampAngle, -180, 180, "%.0f°");
-                ImGui.Checkbox("One print per click", ref brush.StampOnce);
+                ImGui.SetNextItemWidth(-90); ImGui.SliderFloat(MoloMax.L.TL("Angle"), ref brush.StampAngle, -180, 180, "%.0f°");
+                ImGui.Checkbox(MoloMax.L.TL("One print per click"), ref brush.StampOnce);
                 break;
             case PaintTool.Fill:
                 ImGui.SetNextItemWidth(-90); int sc = (int)fillScope;
-                if (ImGui.Combo("Fill", ref sc, ScopeNames, ScopeNames.Length)) fillScope = (FillScope)sc;
+                if (ImGui.Combo(MoloMax.L.TL("Fill"), ref sc, ScopeNames, ScopeNames.Length)) fillScope = (FillScope)sc;
                 Ui.TextDisabled("Click the model: the brush colour / channels fill that part.");
                 break;
             case PaintTool.Clone:
@@ -206,7 +206,7 @@ public sealed partial class EditorApp
         }
         ImGui.Spacing();
         bool mm = brush.MaskMode;
-        if (ImGui.Checkbox("Paint the mask of the selected layer", ref mm)) brush.MaskMode = mm;
+        if (ImGui.Checkbox(MoloMax.L.TL("Paint the mask of the selected layer"), ref mm)) brush.MaskMode = mm;
         Theme.Tip("White shows the layer, the eraser hides it. Works on fills, paint layers and folders.");
         if (paintTool == PaintTool.Eraser && !brush.MaskMode) Ui.TextDisabled("Erases the selected paint layer.");
     }
@@ -226,21 +226,21 @@ public sealed partial class EditorApp
             Theme.Tip(Swatches[i].Label);
             ImGui.PopID();
         }
-        ImGui.Checkbox("##pc", ref brush.Color); ImGui.SameLine();
-        ImGui.ColorEdit3("Colour", ref brush.ColorValue, ImGuiColorEditFlags.NoInputs);
+        ImGui.Checkbox(MoloMax.L.TL("##pc"), ref brush.Color); ImGui.SameLine();
+        ImGui.ColorEdit3(MoloMax.L.TL("Colour"), ref brush.ColorValue, ImGuiColorEditFlags.NoInputs);
         ImGui.SameLine();
         if (Theme.Toggle("Pick##eyed", paintPick, new Vector2(46, 0))) paintPick = !paintPick;
         Theme.Tip("Eyedropper (I): click the model, the brush takes its colour, roughness, metal and relief.");
         ImGui.SameLine(); ImGui.SetNextItemWidth(-1);
         int finish = brush.Metal && brush.MetalValue > 0.5f ? 2 : brush.RoughValue < 0.35f ? 1 : 0;
-        if (ImGui.Combo("##finish", ref finish, new[] { "Matte", "Glossy", "Metal" }, 3))
+        if (ImGui.Combo(MoloMax.L.TL("##finish"), ref finish, new[] { "Matte", "Glossy", "Metal" }, 3))
         {
             brush.Roughness = true; brush.Metal = true;
             (brush.RoughValue, brush.MetalValue) = finish switch { 1 => (0.2f, 0f), 2 => (0.3f, 1f), _ => (0.8f, 0f) };
         }
         void Ch(string label, ref bool on, ref float v, string tip)
         {
-            ImGui.Checkbox("##" + label, ref on); ImGui.SameLine();
+            ImGui.Checkbox(MoloMax.L.TL("##") + label, ref on); ImGui.SameLine();
             if (!on) ImGui.BeginDisabled();
             ImGui.SetNextItemWidth(-90); ImGui.SliderFloat(label, ref v, 0, 1);
             if (!on) ImGui.EndDisabled();
@@ -255,15 +255,15 @@ public sealed partial class EditorApp
 
     void BrushShape(bool withTip)
     {
-        ImGui.SetNextItemWidth(-90); ImGui.DragFloat("Size", ref brush.Radius, 0.002f, 0.002f, 20f, "%.2f m");
+        ImGui.SetNextItemWidth(-90); ImGui.DragFloat(MoloMax.L.TL("Size"), ref brush.Radius, 0.002f, 0.002f, 20f, "%.2f m");
         Theme.Tip("Also [ and ] while painting.");
-        ImGui.SetNextItemWidth(-90); ImGui.SliderFloat("Strength##2", ref brush.Strength, 0.02f, 1f);
-        ImGui.SetNextItemWidth(-90); ImGui.SliderFloat("Hardness##2", ref brush.Hardness, 0f, 1f);
+        ImGui.SetNextItemWidth(-90); ImGui.SliderFloat(MoloMax.L.TL("Strength##2"), ref brush.Strength, 0.02f, 1f);
+        ImGui.SetNextItemWidth(-90); ImGui.SliderFloat(MoloMax.L.TL("Hardness##2"), ref brush.Hardness, 0f, 1f);
         if (!withTip) return;
         if (paintTool != PaintTool.Decal)
         {
             ImGui.SetNextItemWidth(-90);
-            if (ImGui.BeginCombo("Tip", BrushTips.LabelOf(brush.TipName)))
+            if (ImGui.BeginCombo(MoloMax.L.TL("Tip"), BrushTips.LabelOf(brush.TipName)))
             {
                 foreach (var n in BrushTips.Names) if (ImGui.Selectable(n, (brush.TipName ?? "Round") == n)) PickTip(n);
                 Ui.TextDisabled("+ 80 alphas in the shelf (Alphas tab)");
@@ -273,28 +273,28 @@ public sealed partial class EditorApp
         }
         if (brush.Tip != null || brush.Stamp != null)
         {
-            ImGui.SetNextItemWidth(-90); ImGui.SliderFloat("Size jitter", ref brush.SizeJitter, 0, 1);
-            ImGui.SetNextItemWidth(-90); ImGui.SliderFloat("Angle jitter", ref brush.AngleJitter, 0, 180, "%.0f°");
-            if (paintTool != PaintTool.Decal) { ImGui.SetNextItemWidth(-90); ImGui.SliderFloat("Angle##2", ref brush.StampAngle, -180, 180, "%.0f°"); }
+            ImGui.SetNextItemWidth(-90); ImGui.SliderFloat(MoloMax.L.TL("Size jitter"), ref brush.SizeJitter, 0, 1);
+            ImGui.SetNextItemWidth(-90); ImGui.SliderFloat(MoloMax.L.TL("Angle jitter"), ref brush.AngleJitter, 0, 180, "%.0f°");
+            if (paintTool != PaintTool.Decal) { ImGui.SetNextItemWidth(-90); ImGui.SliderFloat(MoloMax.L.TL("Angle##2"), ref brush.StampAngle, -180, 180, "%.0f°"); }
         }
     }
 
     void StrokeOptions()
     {
-        ImGui.SetNextItemWidth(-90); ImGui.SliderFloat("Spacing", ref brush.Spacing, 0.02f, 1f);
-        ImGui.SetNextItemWidth(-90); ImGui.DragFloat("Lazy mouse", ref brush.Lazy, 0.002f, 0, 2, brush.Lazy <= 0 ? "off" : "%.2f m");
+        ImGui.SetNextItemWidth(-90); ImGui.SliderFloat(MoloMax.L.TL("Spacing"), ref brush.Spacing, 0.02f, 1f);
+        ImGui.SetNextItemWidth(-90); ImGui.DragFloat(MoloMax.L.TL("Lazy mouse"), ref brush.Lazy, 0.002f, 0, 2, brush.Lazy <= 0 ? "off" : "%.2f m");
         Theme.Tip("The brush trails behind the cursor: clean lines and curves.");
-        ImGui.SetNextItemWidth(-90); ImGui.SliderFloat("Scatter", ref brush.Scatter, 0, 1, brush.Scatter <= 0 ? "off" : "%.2f");
+        ImGui.SetNextItemWidth(-90); ImGui.SliderFloat(MoloMax.L.TL("Scatter"), ref brush.Scatter, 0, 1, brush.Scatter <= 0 ? "off" : "%.2f");
         Theme.Tip("Each print lands at a random spot inside the brush (dirt, leaves, bullet holes...).");
-        ImGui.SetNextItemWidth(-90); ImGui.SliderFloat("Drips", ref brush.Drips, 0, 1, brush.Drips <= 0 ? "off" : "%.2f");
+        ImGui.SetNextItemWidth(-90); ImGui.SliderFloat(MoloMax.L.TL("Drips"), ref brush.Drips, 0, 1, brush.Drips <= 0 ? "off" : "%.2f");
         Theme.Tip("Particle brush: drops run down the surface from the strokes (paint, rust, water). Their length below.");
-        if (brush.Drips > 0) { ImGui.SetNextItemWidth(-90); ImGui.SliderFloat("Drip length", ref brush.DripLength, 0.02f, 2, "%.2f m"); }
+        if (brush.Drips > 0) { ImGui.SetNextItemWidth(-90); ImGui.SliderFloat(MoloMax.L.TL("Drip length"), ref brush.DripLength, 0.02f, 2, "%.2f m"); }
         Ui.TextDisabled("Symmetry"); ImGui.SameLine();
-        ImGui.Checkbox("X##sx", ref brush.SymX); ImGui.SameLine(); ImGui.Checkbox("Y##sy", ref brush.SymY); ImGui.SameLine(); ImGui.Checkbox("Z##sz", ref brush.SymZ);
+        ImGui.Checkbox(MoloMax.L.TL("X##sx"), ref brush.SymX); ImGui.SameLine(); ImGui.Checkbox(MoloMax.L.TL("Y##sy"), ref brush.SymY); ImGui.SameLine(); ImGui.Checkbox(MoloMax.L.TL("Z##sz"), ref brush.SymZ);
         Theme.Tip("Mirrors the strokes across the object's axes (through its pivot).");
-        ImGui.SetNextItemWidth(-90); ImGui.SliderInt("Radial", ref brush.Radial, 1, 16, brush.Radial <= 1 ? "off" : "%d copies");
+        ImGui.SetNextItemWidth(-90); ImGui.SliderInt(MoloMax.L.TL("Radial"), ref brush.Radial, 1, 16, brush.Radial <= 1 ? "off" : "%d copies");
         Theme.Tip("Radial symmetry: the stroke is repeated around the object's vertical axis (wheels, lamps, columns).");
-        ImGui.Checkbox("Only surfaces facing the brush", ref brush.BackfaceCull);
+        ImGui.Checkbox(MoloMax.L.TL("Only surfaces facing the brush"), ref brush.BackfaceCull);
         Ui.TextDisabled("Shift+click: straight line from the last print.");
     }
 
@@ -337,7 +337,7 @@ public sealed partial class EditorApp
         if (tm == null)
         {
             Ui.TextWrapped("Its material is not a 4-layer terrain yet: the view will not show the blend.");
-            if (ImGui.Button("Make its material a terrain (4 textures)", new Vector2(-1, 26))) MakeTerrainMaterial(o);
+            if (ImGui.Button(MoloMax.L.TL("Make its material a terrain (4 textures)"), new Vector2(-1, 26))) MakeTerrainMaterial(o);
             Theme.Tip("Shader terrain_cb_w_4lyr. Its texture becomes texture 1; pick textures 2-4 in the Material panel.");
         }
         if (terrainPaintLayer >= 0 && ImGui.Button($"Fill the whole object with texture {terrainPaintLayer + 1}", new Vector2(-1, 0)))
@@ -417,8 +417,8 @@ public sealed partial class EditorApp
             ImGui.PopStyleColor(2);
             Theme.Tip(tip);
         }
-        if (ImGui.ColorEdit4("Custom", ref vertexColour, ImGuiColorEditFlags.NoInputs)) terrainPaintLayer = -1;
-        if (terrainPaintLayer < 0 && ImGui.Button("Fill the whole object", new Vector2(-1, 0)))
+        if (ImGui.ColorEdit4(MoloMax.L.TL("Custom"), ref vertexColour, ImGuiColorEditFlags.NoInputs)) terrainPaintLayer = -1;
+        if (terrainPaintLayer < 0 && ImGui.Button(MoloMax.L.TL("Fill the whole object"), new Vector2(-1, 0)))
         {
             Do("Vertex colour fill", () => { VertexPaint.Fill(o.Mesh, Enumerable.Range(0, o.Mesh.Faces.Count), vertexColour, vertexChannel); o.Touch(); });
         }
@@ -432,21 +432,21 @@ public sealed partial class EditorApp
         float w5 = (ImGui.GetContentRegionAvail().X - 8) / 5;
         var cur = ts.Current;
         int folderHere = cur == null ? -1 : cur.IsFolder ? cur.Id : cur.Folder;
-        if (ImGui.Button("+ Paint", new Vector2(w5, 0))) AddLayer(ts, new PaintLayer { Name = "Paint " + ts.Layers.Count, Kind = LayerKind.Paint, Folder = folderHere });
+        if (ImGui.Button(MoloMax.L.TL("+ Paint"), new Vector2(w5, 0))) AddLayer(ts, new PaintLayer { Name = "Paint " + ts.Layers.Count, Kind = LayerKind.Paint, Folder = folderHere });
         Theme.Tip("New layer to paint on");
         ImGui.SameLine(0, 2);
-        if (ImGui.Button("+ Fill", new Vector2(w5, 0))) AddLayer(ts, new PaintLayer { Name = "Fill " + ts.Layers.Count, Kind = LayerKind.Fill, Color = brush.ColorValue, Folder = folderHere, Mask = MaskGen.Painted });
+        if (ImGui.Button(MoloMax.L.TL("+ Fill"), new Vector2(w5, 0))) AddLayer(ts, new PaintLayer { Name = "Fill " + ts.Layers.Count, Kind = LayerKind.Fill, Color = brush.ColorValue, Folder = folderHere, Mask = MaskGen.Painted });
         Theme.Tip("Material layer (colour, roughness...) shown where you paint its mask, or by a smart mask");
         ImGui.SameLine(0, 2);
-        if (ImGui.Button("+ Folder", new Vector2(w5, 0))) AddLayer(ts, new PaintLayer { Name = "Folder " + ts.Layers.Count(l => l.IsFolder), Kind = LayerKind.Folder });
+        if (ImGui.Button(MoloMax.L.TL("+ Folder"), new Vector2(w5, 0))) AddLayer(ts, new PaintLayer { Name = "Folder " + ts.Layers.Count(l => l.IsFolder), Kind = LayerKind.Folder });
         Theme.Tip("Group layers: one switch, one opacity and one mask for all of them");
         ImGui.SameLine(0, 2);
-        if (ImGui.Button("Copy", new Vector2(w5, 0)) && cur != null) DuplicateLayer(ts, ts.SelectedLayer);
+        if (ImGui.Button(MoloMax.L.TL("Copy"), new Vector2(w5, 0)) && cur != null) DuplicateLayer(ts, ts.SelectedLayer);
         Theme.Tip("Duplicate the selected layer");
         ImGui.SameLine(0, 2);
         bool canDel = ts.Layers.Count(l => !l.IsFolder) > 1 || cur?.IsFolder == true;
         if (!canDel) ImGui.BeginDisabled();
-        if (ImGui.Button("Delete", new Vector2(w5, 0))) DeleteLayer(ts, ts.SelectedLayer);
+        if (ImGui.Button(MoloMax.L.TL("Delete"), new Vector2(w5, 0))) DeleteLayer(ts, ts.SelectedLayer);
         if (!canDel) ImGui.EndDisabled();
 
         LayerList(ts);
@@ -458,9 +458,9 @@ public sealed partial class EditorApp
         if (Ui.Header("My smart materials"))
         {
             Ui.TextDisabled("Save the fill layers of this set to reuse them on other props (shelf, Smart tab).");
-            ImGui.SetNextItemWidth(-80); ImGui.InputTextWithHint("##smname", "name", ref smartSaveName, 60);
+            ImGui.SetNextItemWidth(-80); ImGui.InputTextWithHint(MoloMax.L.TL("##smname"), "name", ref smartSaveName, 60);
             ImGui.SameLine();
-            if (ImGui.Button("Save", new Vector2(-1, 0)) && smartSaveName.Trim().Length > 0)
+            if (ImGui.Button(MoloMax.L.TL("Save"), new Vector2(-1, 0)) && smartSaveName.Trim().Length > 0)
             {
                 var path = SmartLibrary.Save(smartSaveName.Trim(), ts.Layers);
                 SetStatus($"Smart material '{smartSaveName.Trim()}' saved ({Path.GetFileName(path)}).");
@@ -490,7 +490,7 @@ public sealed partial class EditorApp
             if (folder != null && !folder.IsFolder) folder = null;
             ImGui.PushID(l.Id);
             bool vis = l.Visible;
-            if (ImGui.Checkbox("##vis", ref vis)) { l.Visible = vis; ts.Refresh(); }
+            if (ImGui.Checkbox(MoloMax.L.TL("##vis"), ref vis)) { l.Visible = vis; ts.Refresh(); }
             Theme.Tip("Show / hide");
             ImGui.SameLine();
             if (folder != null) { ImGui.Dummy(new Vector2(12, 0)); ImGui.SameLine(); }
@@ -498,7 +498,7 @@ public sealed partial class EditorApp
             var dl = ImGui.GetWindowDrawList();
             if (l.IsFolder)
             {
-                if (ImGui.ArrowButton("##fold", l.Collapsed ? ImGuiDir.Right : ImGuiDir.Down)) l.Collapsed = !l.Collapsed;
+                if (ImGui.ArrowButton(MoloMax.L.TL("##fold"), l.Collapsed ? ImGuiDir.Right : ImGuiDir.Down)) l.Collapsed = !l.Collapsed;
                 ImGui.SameLine();
             }
             else
@@ -512,7 +512,7 @@ public sealed partial class EditorApp
             if (layerRename == l.Id.ToString())
             {
                 ImGui.SetNextItemWidth(-1); ImGui.SetKeyboardFocusHere();
-                if (ImGui.InputText("##ren", ref layerRenameBuf, 63, ImGuiInputTextFlags.EnterReturnsTrue | ImGuiInputTextFlags.AutoSelectAll)) { l.Name = layerRenameBuf; layerRename = null; }
+                if (ImGui.InputText(MoloMax.L.TL("##ren"), ref layerRenameBuf, 63, ImGuiInputTextFlags.EnterReturnsTrue | ImGuiInputTextFlags.AutoSelectAll)) { l.Name = layerRenameBuf; layerRename = null; }
                 if (!ImGui.IsItemActive() && ImGui.IsMouseClicked(ImGuiMouseButton.Left)) layerRename = null;
             }
             else
@@ -526,17 +526,17 @@ public sealed partial class EditorApp
                 LayerDragDrop(ts, i);
                 if (ImGui.BeginPopupContextItem())
                 {
-                    if (ImGui.MenuItem("Rename")) { layerRename = l.Id.ToString(); layerRenameBuf = l.Name; }
-                    if (ImGui.MenuItem("Move up", null, false, i < ts.Layers.Count - 1)) MoveLayer(ts, i, i + 1);
-                    if (ImGui.MenuItem("Move down", null, false, i > 0)) MoveLayer(ts, i, i - 1);
-                    if (ImGui.MenuItem("Duplicate")) DuplicateLayer(ts, i);
-                    if (!l.IsFolder && l.Folder >= 0 && ImGui.MenuItem("Take out of the folder")) { l.Folder = -1; ts.Refresh(); }
-                    if (!l.IsFolder && ImGui.BeginMenu("Put in folder", ts.Layers.Any(x => x.IsFolder)))
+                    if (ImGui.MenuItem(MoloMax.L.TL("Rename"))) { layerRename = l.Id.ToString(); layerRenameBuf = l.Name; }
+                    if (ImGui.MenuItem(MoloMax.L.TL("Move up"), null, false, i < ts.Layers.Count - 1)) MoveLayer(ts, i, i + 1);
+                    if (ImGui.MenuItem(MoloMax.L.TL("Move down"), null, false, i > 0)) MoveLayer(ts, i, i - 1);
+                    if (ImGui.MenuItem(MoloMax.L.TL("Duplicate"))) DuplicateLayer(ts, i);
+                    if (!l.IsFolder && l.Folder >= 0 && ImGui.MenuItem(MoloMax.L.TL("Take out of the folder"))) { l.Folder = -1; ts.Refresh(); }
+                    if (!l.IsFolder && ImGui.BeginMenu(MoloMax.L.TL("Put in folder"), ts.Layers.Any(x => x.IsFolder)))
                     {
                         foreach (var f in ts.Layers.Where(x => x.IsFolder)) if (ImGui.MenuItem(f.Name)) { l.Folder = f.Id; ts.Refresh(); }
                         ImGui.EndMenu();
                     }
-                    if (ImGui.MenuItem("Delete")) DeleteLayer(ts, i);
+                    if (ImGui.MenuItem(MoloMax.L.TL("Delete"))) DeleteLayer(ts, i);
                     ImGui.EndPopup();
                 }
             }
@@ -586,50 +586,50 @@ public sealed partial class EditorApp
     void LayerProperties(TextureSet ts, PaintLayer l)
     {
         bool c = false;
-        ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat("Opacity", ref l.Opacity, 0, 1);
+        ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat(MoloMax.L.TL("Opacity"), ref l.Opacity, 0, 1);
         if (l.IsFolder) { Ui.TextDisabled("Opacity, visibility and mask apply to every layer inside."); if (c) ts.Refresh(); return; }
-        int bl = (int)l.Blend; ImGui.SetNextItemWidth(-90); if (ImGui.Combo("Blend", ref bl, BlendNames, BlendNames.Length)) { l.Blend = (PaintBlend)bl; c = true; }
-        c |= ImGui.Checkbox("Colour##lc", ref l.UseColor); ImGui.SameLine(); c |= ImGui.Checkbox("Relief##lh", ref l.UseHeight); ImGui.SameLine();
-        c |= ImGui.Checkbox("Rough##lr", ref l.UseRough); ImGui.SameLine(); c |= ImGui.Checkbox("Metal##lm", ref l.UseMetal);
-        c |= ImGui.Checkbox("Emissive##le", ref l.UseEmissive); ImGui.SameLine(); c |= ImGui.Checkbox("Opacity##la", ref l.UseAlpha);
+        int bl = (int)l.Blend; ImGui.SetNextItemWidth(-90); if (ImGui.Combo(MoloMax.L.TL("Blend"), ref bl, BlendNames, BlendNames.Length)) { l.Blend = (PaintBlend)bl; c = true; }
+        c |= ImGui.Checkbox(MoloMax.L.TL("Colour##lc"), ref l.UseColor); ImGui.SameLine(); c |= ImGui.Checkbox(MoloMax.L.TL("Relief##lh"), ref l.UseHeight); ImGui.SameLine();
+        c |= ImGui.Checkbox(MoloMax.L.TL("Rough##lr"), ref l.UseRough); ImGui.SameLine(); c |= ImGui.Checkbox(MoloMax.L.TL("Metal##lm"), ref l.UseMetal);
+        c |= ImGui.Checkbox(MoloMax.L.TL("Emissive##le"), ref l.UseEmissive); ImGui.SameLine(); c |= ImGui.Checkbox(MoloMax.L.TL("Opacity##la"), ref l.UseAlpha);
         if (l.Kind == LayerKind.Fill)
         {
             if (ImGui.Button(l.Graph != null ? $"Edit the node material ({l.Graph.Nodes.Count} nodes)##ng" : "Node material...##ng", new Vector2(-1, 0))) OpenNodeEditor(l);
             Theme.Tip("Build the layer from nodes (noise, cells, bricks, mesh masks, colour ramp, mix, math...), like ArmorPaint. The layer's colour, roughness, relief and metal then come from the graph.");
             if (l.Graph != null) Ui.TextDisabled("Colour / roughness / relief / metal come from the node material.");
-            if (!l.HasTextures) c |= ImGui.ColorEdit3("Colour##2", ref l.Color, ImGuiColorEditFlags.NoInputs);
+            if (!l.HasTextures) c |= ImGui.ColorEdit3(MoloMax.L.TL("Colour##2"), ref l.Color, ImGuiColorEditFlags.NoInputs);
             else
             {
                 Ui.TextDisabled("Texture: " + Path.GetFileNameWithoutExtension(l.TexDiffuse ?? l.TexHeight ?? ""));
-                ImGui.SetNextItemWidth(-90); if (ImGui.DragFloat("Tile size", ref l.TileMetres, 0.01f, 0.05f, 50, "%.2f m")) { l.TexturesChanged(); c = true; }
-                if (l.TexHeight != null) { ImGui.SetNextItemWidth(-90); if (ImGui.SliderFloat("Relief strength", ref l.TexHeightAmount, 0, 1)) { l.TexturesChanged(); c = true; } }
-                c |= ImGui.ColorEdit3("Tint", ref l.Color, ImGuiColorEditFlags.NoInputs);
+                ImGui.SetNextItemWidth(-90); if (ImGui.DragFloat(MoloMax.L.TL("Tile size"), ref l.TileMetres, 0.01f, 0.05f, 50, "%.2f m")) { l.TexturesChanged(); c = true; }
+                if (l.TexHeight != null) { ImGui.SetNextItemWidth(-90); if (ImGui.SliderFloat(MoloMax.L.TL("Relief strength"), ref l.TexHeightAmount, 0, 1)) { l.TexturesChanged(); c = true; } }
+                c |= ImGui.ColorEdit3(MoloMax.L.TL("Tint"), ref l.Color, ImGuiColorEditFlags.NoInputs);
             }
-            ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat("Roughness", ref l.Rough, 0, 1);
-            ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat("Metal", ref l.Metal, 0, 1);
-            if (l.UseHeight) { ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat("Relief", ref l.Height, 0, 1); }
-            if (l.UseEmissive) { ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat("Emissive", ref l.Emissive, 0, 1); }
-            if (l.UseAlpha) { ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat("Opacity value", ref l.Alpha, 0, 1); }
-            ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat("Variation", ref l.ColorNoise, 0, 1);
-            ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat("Relief noise", ref l.HeightNoise, 0, 1);
+            ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat(MoloMax.L.TL("Roughness"), ref l.Rough, 0, 1);
+            ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat(MoloMax.L.TL("Metal"), ref l.Metal, 0, 1);
+            if (l.UseHeight) { ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat(MoloMax.L.TL("Relief"), ref l.Height, 0, 1); }
+            if (l.UseEmissive) { ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat(MoloMax.L.TL("Emissive"), ref l.Emissive, 0, 1); }
+            if (l.UseAlpha) { ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat(MoloMax.L.TL("Opacity value"), ref l.Alpha, 0, 1); }
+            ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat(MoloMax.L.TL("Variation"), ref l.ColorNoise, 0, 1);
+            ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat(MoloMax.L.TL("Relief noise"), ref l.HeightNoise, 0, 1);
             int pat = (int)l.Pattern; ImGui.SetNextItemWidth(-90);
-            if (ImGui.Combo("Pattern", ref pat, PatternNames, PatternNames.Length)) { l.Pattern = (FillPattern)pat; c = true; }
+            if (ImGui.Combo(MoloMax.L.TL("Pattern"), ref pat, PatternNames, PatternNames.Length)) { l.Pattern = (FillPattern)pat; c = true; }
             Theme.Tip("A procedural texture in the fill: the colour above where the pattern is dark, the second colour where it is bright (bricks: the mortar).");
             if (l.Pattern != FillPattern.None)
             {
                 c |= ImGui.ColorEdit3(l.Pattern == FillPattern.Brick ? "Mortar##pc" : "Colour 2##pc", ref l.PatternColor, ImGuiColorEditFlags.NoInputs);
                 ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat(l.Pattern == FillPattern.Brick ? "Rows / m" : "Pattern scale", ref l.PatternScale, 0.2f, 60, "%.1f", ImGuiSliderFlags.Logarithmic);
-                ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat("Pattern relief", ref l.PatternRelief, -1, 1);
-                bool pr = l.PatternRough >= 0; if (ImGui.Checkbox("Own roughness##pr", ref pr)) { l.PatternRough = pr ? 0.9f : -1f; c = true; }
-                if (pr) { ImGui.SameLine(); ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat("##prv", ref l.PatternRough, 0, 1); }
-                ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat("Warp##pw", ref l.Warp, 0, 0.5f, "%.2f m");
+                ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat(MoloMax.L.TL("Pattern relief"), ref l.PatternRelief, -1, 1);
+                bool pr = l.PatternRough >= 0; if (ImGui.Checkbox(MoloMax.L.TL("Own roughness##pr"), ref pr)) { l.PatternRough = pr ? 0.9f : -1f; c = true; }
+                if (pr) { ImGui.SameLine(); ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat(MoloMax.L.TL("##prv"), ref l.PatternRough, 0, 1); }
+                ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat(MoloMax.L.TL("Warp##pw"), ref l.Warp, 0, 0.5f, "%.2f m");
                 Theme.Tip("Bends the pattern (and the mask) with noise.");
-                if (l.Warp > 0) { ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat("Warp size##pws", ref l.WarpScale, 0.2f, 20); }
-                if (ImGui.SmallButton("New seed##pat")) { l.Seed = Environment.TickCount & 0xFFFF; c = true; }
+                if (l.Warp > 0) { ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat(MoloMax.L.TL("Warp size##pws"), ref l.WarpScale, 0.2f, 20); }
+                if (ImGui.SmallButton(MoloMax.L.TL("New seed##pat"))) { l.Seed = Environment.TickCount & 0xFFFF; c = true; }
                 if (c) l.MaskChanged();
             }
         }
-        else if (ImGui.SmallButton("Clear this layer")) { l.Cover = null; l.PColor = null; l.PHeight = null; l.PRough = null; l.PMetal = null; l.PEmis = null; l.PAlpha = null; c = true; }
+        else if (ImGui.SmallButton(MoloMax.L.TL("Clear this layer"))) { l.Cover = null; l.PColor = null; l.PHeight = null; l.PRough = null; l.PMetal = null; l.PEmis = null; l.PAlpha = null; c = true; }
         if (c) ts.Refresh();
     }
 
@@ -640,31 +640,31 @@ public sealed partial class EditorApp
         if (where < 0) where = Array.FindIndex(WhereChoices, w => w.Mask == l.Mask);
         if (where < 0) where = 0;
         ImGui.SetNextItemWidth(-90);
-        if (ImGui.Combo("Where", ref where, WhereChoices.Select(w => w.Label).ToArray(), WhereChoices.Length)) { l.Mask = WhereChoices[where].Mask; l.MaskInvert = WhereChoices[where].Invert; mc = true; }
+        if (ImGui.Combo(MoloMax.L.TL("Where"), ref where, WhereChoices.Select(w => w.Label).ToArray(), WhereChoices.Length)) { l.Mask = WhereChoices[where].Mask; l.MaskInvert = WhereChoices[where].Invert; mc = true; }
         if (l.Mask == MaskGen.Parts)
         {
             int sc = l.MaskPartScope switch { FillScope.Face => 0, FillScope.UvIsland => 2, _ => 1 };
             ImGui.SetNextItemWidth(-90);
-            if (ImGui.Combo("Part##mps", ref sc, "Face\0Connected piece\0UV island\0")) { l.MaskPartScope = sc switch { 0 => FillScope.Face, 2 => FillScope.UvIsland, _ => FillScope.Element }; l.MaskParts.Clear(); mc = true; }
+            if (ImGui.Combo(MoloMax.L.TL("Part##mps"), ref sc, "Face\0Connected piece\0UV island\0")) { l.MaskPartScope = sc switch { 0 => FillScope.Face, 2 => FillScope.UvIsland, _ => FillScope.Element }; l.MaskParts.Clear(); mc = true; }
             if (Theme.Toggle(partPick ? "Picking: click the parts (click here to stop)" : "Pick the parts on the model", partPick, new Vector2(-1, 0))) { partPick = !partPick; if (partPick) paintMode = true; } // clicks reach the model only while painting
             Theme.Tip("Each click on the model adds the part under the mouse to this layer's mask (again: takes it out). Like a colour-ID mask, without making an ID map.");
             Ui.TextDisabled($"{l.MaskParts?.Count ?? 0} part(s) picked");
-            ImGui.SameLine(); if (ImGui.SmallButton("Clear##mp")) { l.MaskParts.Clear(); mc = true; }
-            mc |= ImGui.Checkbox("Invert##mpi", ref l.MaskInvert);
+            ImGui.SameLine(); if (ImGui.SmallButton(MoloMax.L.TL("Clear##mp"))) { l.MaskParts.Clear(); mc = true; }
+            mc |= ImGui.Checkbox(MoloMax.L.TL("Invert##mpi"), ref l.MaskInvert);
         }
         else partPick = false;
         if (l.Mask is not (MaskGen.None or MaskGen.Painted or MaskGen.Parts))
         {
             float amount = 1 - l.MaskThreshold;
-            ImGui.SetNextItemWidth(-90); if (ImGui.SliderFloat("Amount", ref amount, 0, 1)) { l.MaskThreshold = 1 - amount; mc = true; }
-            ImGui.SetNextItemWidth(-90); mc |= ImGui.SliderFloat("Sharpness", ref l.MaskContrast, 0.5f, 20);
-            ImGui.SetNextItemWidth(-90); mc |= ImGui.SliderFloat("Breakup", ref l.MaskBreakup, 0, 1);
+            ImGui.SetNextItemWidth(-90); if (ImGui.SliderFloat(MoloMax.L.TL("Amount"), ref amount, 0, 1)) { l.MaskThreshold = 1 - amount; mc = true; }
+            ImGui.SetNextItemWidth(-90); mc |= ImGui.SliderFloat(MoloMax.L.TL("Sharpness"), ref l.MaskContrast, 0.5f, 20);
+            ImGui.SetNextItemWidth(-90); mc |= ImGui.SliderFloat(MoloMax.L.TL("Breakup"), ref l.MaskBreakup, 0, 1);
             if (l.Mask is MaskGen.Noise or MaskGen.Streaks or MaskGen.Tiles or MaskGen.Voronoi or MaskGen.Cracks or MaskGen.Brick or MaskGen.Checker or MaskGen.Wave or MaskGen.Magic or MaskGen.Perlin or MaskGen.Dirt or MaskGen.Speckles or MaskGen.Pores || l.MaskBreakup > 0)
             { ImGui.SetNextItemWidth(-90); mc |= ImGui.SliderFloat(l.Mask == MaskGen.Tiles ? "Tiles / m" : l.Mask == MaskGen.Brick ? "Rows / m" : "Scale", ref l.MaskNoiseScale, 0.5f, 60); }
-            ImGui.SetNextItemWidth(-90); mc |= ImGui.SliderFloat("Warp##mw", ref l.Warp, 0, 0.5f, "%.2f m");
+            ImGui.SetNextItemWidth(-90); mc |= ImGui.SliderFloat(MoloMax.L.TL("Warp##mw"), ref l.Warp, 0, 0.5f, "%.2f m");
             Theme.Tip("Bends the mask with noise (straight lines become wobbly).");
-            mc |= ImGui.Checkbox("Invert", ref l.MaskInvert);
-            ImGui.SameLine(); if (ImGui.SmallButton("New seed")) { l.Seed = Environment.TickCount & 0xFFFF; mc = true; }
+            mc |= ImGui.Checkbox(MoloMax.L.TL("Invert"), ref l.MaskInvert);
+            ImGui.SameLine(); if (ImGui.SmallButton(MoloMax.L.TL("New seed"))) { l.Seed = Environment.TickCount & 0xFFFF; mc = true; }
         }
         // smart masks
         Ui.TextDisabled("Smart masks");
@@ -681,7 +681,7 @@ public sealed partial class EditorApp
         if (Theme.Toggle(mm ? "Painting the mask (click to stop)" : "Paint on this mask", mm, new Vector2(-1, 0))) { brush.MaskMode = !mm; if (brush.MaskMode && paintTool is not (PaintTool.Brush or PaintTool.Eraser or PaintTool.Fill)) SetPaintTool(PaintTool.Brush); }
         Theme.Tip("Brush shows the layer, eraser hides it, on top of the mask above.");
         if (l.MaskPaint != null || l.PaintedMask != null)
-            if (ImGui.SmallButton("Clear the painted mask")) { l.MaskPaint = null; l.PaintedMask = null; mc = true; }
+            if (ImGui.SmallButton(MoloMax.L.TL("Clear the painted mask"))) { l.MaskPaint = null; l.PaintedMask = null; mc = true; }
         ImGui.SameLine();
         if (ImGui.SmallButton(ts.View == PaintView.LayerMask ? "Show the result" : "Show the mask")) ts.SetView(ts.View == PaintView.LayerMask ? PaintView.Final : PaintView.LayerMask);
         if (mc) { l.MaskChanged(); ts.Refresh(); }
@@ -694,46 +694,46 @@ public sealed partial class EditorApp
         {
             var f = l.Filters[i];
             ImGui.PushID(i);
-            c |= ImGui.Checkbox("##fe", ref f.Enabled); ImGui.SameLine();
+            c |= ImGui.Checkbox(MoloMax.L.TL("##fe"), ref f.Enabled); ImGui.SameLine();
             Ui.Text(f.Label); ImGui.SameLine(ImGui.GetContentRegionAvail().X - 10);
-            if (ImGui.SmallButton("x")) { l.Filters.RemoveAt(i); c = true; ImGui.PopID(); break; }
+            if (ImGui.SmallButton(MoloMax.L.TL("x"))) { l.Filters.RemoveAt(i); c = true; ImGui.PopID(); break; }
             switch (f.Kind)
             {
-                case FilterKind.Blur: ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat("Radius", ref f.Radius, 1, 24, "%.0f px"); break;
-                case FilterKind.Sharpen: ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat("Radius##2", ref f.Radius, 1, 12, "%.0f px"); ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat("Amount##2", ref f.Amount, 0, 4); break;
+                case FilterKind.Blur: ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat(MoloMax.L.TL("Radius"), ref f.Radius, 1, 24, "%.0f px"); break;
+                case FilterKind.Sharpen: ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat(MoloMax.L.TL("Radius##2"), ref f.Radius, 1, 12, "%.0f px"); ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat(MoloMax.L.TL("Amount##2"), ref f.Amount, 0, 4); break;
                 case FilterKind.Levels:
-                    ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat("Black", ref f.Black, 0, 1);
-                    ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat("White", ref f.White, 0, 1);
-                    ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat("Gamma", ref f.Gamma, 0.2f, 4);
+                    ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat(MoloMax.L.TL("Black"), ref f.Black, 0, 1);
+                    ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat(MoloMax.L.TL("White"), ref f.White, 0, 1);
+                    ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat(MoloMax.L.TL("Gamma"), ref f.Gamma, 0.2f, 4);
                     break;
                 case FilterKind.HueSaturation:
-                    ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat("Hue", ref f.Hue, -180, 180, "%.0f°");
-                    ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat("Saturation", ref f.Saturation, 0, 2);
-                    ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat("Brightness", ref f.Brightness, -1, 1);
+                    ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat(MoloMax.L.TL("Hue"), ref f.Hue, -180, 180, "%.0f°");
+                    ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat(MoloMax.L.TL("Saturation"), ref f.Saturation, 0, 2);
+                    ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat(MoloMax.L.TL("Brightness"), ref f.Brightness, -1, 1);
                     break;
                 case FilterKind.BrightnessContrast:
-                    ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat("Brightness##bc", ref f.Brightness, -1, 1);
-                    ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat("Contrast##bc", ref f.Contrast, -1, 3);
+                    ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat(MoloMax.L.TL("Brightness##bc"), ref f.Brightness, -1, 1);
+                    ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat(MoloMax.L.TL("Contrast##bc"), ref f.Contrast, -1, 3);
                     break;
-                case FilterKind.Gamma: ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat("Gamma##g", ref f.Gamma, 0.1f, 5); break;
-                case FilterKind.Posterize: ImGui.SetNextItemWidth(-90); c |= ImGui.SliderInt("Steps##ps", ref f.Steps, 2, 16); break;
+                case FilterKind.Gamma: ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat(MoloMax.L.TL("Gamma##g"), ref f.Gamma, 0.1f, 5); break;
+                case FilterKind.Posterize: ImGui.SetNextItemWidth(-90); c |= ImGui.SliderInt(MoloMax.L.TL("Steps##ps"), ref f.Steps, 2, 16); break;
                 case FilterKind.DirectionalBlur:
-                    ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat("Length##db", ref f.Radius, 1, 48, "%.0f px");
-                    ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat("Angle##db", ref f.Angle, -180, 180, "%.0f°");
+                    ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat(MoloMax.L.TL("Length##db"), ref f.Radius, 1, 48, "%.0f px");
+                    ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat(MoloMax.L.TL("Angle##db"), ref f.Angle, -180, 180, "%.0f°");
                     break;
                 case FilterKind.Highpass:
-                    ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat("Radius##hp", ref f.Radius, 1, 24, "%.0f px");
-                    ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat("Amount##hp", ref f.Amount, 0, 8);
+                    ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat(MoloMax.L.TL("Radius##hp"), ref f.Radius, 1, 24, "%.0f px");
+                    ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat(MoloMax.L.TL("Amount##hp"), ref f.Amount, 0, 8);
                     break;
-                case FilterKind.Threshold: ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat("Level##th", ref f.Black, 0, 1); break;
+                case FilterKind.Threshold: ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat(MoloMax.L.TL("Level##th"), ref f.Black, 0, 1); break;
                 case FilterKind.Clamp:
-                    ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat("Min##cl", ref f.Black, 0, 1);
-                    ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat("Max##cl", ref f.White, 0, 1);
+                    ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat(MoloMax.L.TL("Min##cl"), ref f.Black, 0, 1);
+                    ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat(MoloMax.L.TL("Max##cl"), ref f.White, 0, 1);
                     break;
-                case FilterKind.Outline: ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat("Width##ol", ref f.Radius, 1, 24, "%.0f px"); break;
+                case FilterKind.Outline: ImGui.SetNextItemWidth(-90); c |= ImGui.SliderFloat(MoloMax.L.TL("Width##ol"), ref f.Radius, 1, 24, "%.0f px"); break;
                 case FilterKind.ColorRamp:
-                    c |= ImGui.ColorEdit3("Dark##ra", ref f.RampA, ImGuiColorEditFlags.NoInputs); ImGui.SameLine();
-                    c |= ImGui.ColorEdit3("Bright##rb", ref f.RampB, ImGuiColorEditFlags.NoInputs);
+                    c |= ImGui.ColorEdit3(MoloMax.L.TL("Dark##ra"), ref f.RampA, ImGuiColorEditFlags.NoInputs); ImGui.SameLine();
+                    c |= ImGui.ColorEdit3(MoloMax.L.TL("Bright##rb"), ref f.RampB, ImGuiColorEditFlags.NoInputs);
                     break;
             }
             ImGui.PopID();
@@ -760,20 +760,20 @@ public sealed partial class EditorApp
         var candidates = Scene.Objects.Where(x => x != o && x.Mesh.Faces.Count > 0 && x.GtaType is GtaObjectType.Drawable).ToList();
         var high = Scene.Find(bakeHighId);
         ImGui.SetNextItemWidth(-90);
-        if (ImGui.BeginCombo("High-poly", high?.Name ?? "pick a model"))
+        if (ImGui.BeginCombo(MoloMax.L.TL("High-poly"), high?.Name ?? "pick a model"))
         {
             foreach (var c in candidates.OrderByDescending(c => c.TriangleCount))
                 if (ImGui.Selectable($"{c.Name}  ({c.TriangleCount:N0} tris)", c.Id == bakeHighId)) bakeHighId = c.Id;
             ImGui.EndCombo();
         }
-        if (high == null && Selected.Count == 2) { var other = SelObjects().FirstOrDefault(x => x != o); if (other != null && ImGui.SmallButton("Use the other selected object")) bakeHighId = other.Id; }
-        ImGui.SetNextItemWidth(-90); ImGui.DragFloat("Distance", ref bakeSettings.MaxDistance, 0.002f, 0.001f, 5, "%.3f m");
+        if (high == null && Selected.Count == 2) { var other = SelObjects().FirstOrDefault(x => x != o); if (other != null && ImGui.SmallButton(MoloMax.L.TL("Use the other selected object"))) bakeHighId = other.Id; }
+        ImGui.SetNextItemWidth(-90); ImGui.DragFloat(MoloMax.L.TL("Distance"), ref bakeSettings.MaxDistance, 0.002f, 0.001f, 5, "%.3f m");
         Theme.Tip("How far the high-poly may be in front of or behind this surface (the cage). Raise it if parts stay flat.");
-        ImGui.Checkbox("Normal", ref bakeSettings.Normal); ImGui.SameLine(); ImGui.Checkbox("AO", ref bakeSettings.Ao); ImGui.SameLine();
-        ImGui.Checkbox("Curvature", ref bakeSettings.Curvature); ImGui.SameLine(); ImGui.Checkbox("Colour##3", ref bakeSettings.Colour);
-        if (bakeSettings.Ao) { ImGui.SetNextItemWidth(-90); ImGui.SliderInt("AO rays", ref bakeSettings.AoRays, 8, 64); }
-        if (bakeSettings.Colour) ImGui.Checkbox("Colour as a new layer", ref bakeColourLayer);
-        ImGui.Checkbox("Hide the high-poly after the bake", ref bakeHideHigh);
+        ImGui.Checkbox(MoloMax.L.TL("Normal"), ref bakeSettings.Normal); ImGui.SameLine(); ImGui.Checkbox(MoloMax.L.TL("AO"), ref bakeSettings.Ao); ImGui.SameLine();
+        ImGui.Checkbox(MoloMax.L.TL("Curvature"), ref bakeSettings.Curvature); ImGui.SameLine(); ImGui.Checkbox(MoloMax.L.TL("Colour##3"), ref bakeSettings.Colour);
+        if (bakeSettings.Ao) { ImGui.SetNextItemWidth(-90); ImGui.SliderInt(MoloMax.L.TL("AO rays"), ref bakeSettings.AoRays, 8, 64); }
+        if (bakeSettings.Colour) ImGui.Checkbox(MoloMax.L.TL("Colour as a new layer"), ref bakeColourLayer);
+        ImGui.Checkbox(MoloMax.L.TL("Hide the high-poly after the bake"), ref bakeHideHigh);
         bool busy = bakeTask is { IsCompleted: false };
         if (busy || high == null) ImGui.BeginDisabled();
         if (Theme.Toggle(busy ? $"BAKING  {bakeProgress * 100:0}%" : "BAKE", true, new Vector2(-1, 32))) StartBake(o, ts);
@@ -782,13 +782,13 @@ public sealed partial class EditorApp
         if (ts.HasBakedMaps)
         {
             Ui.TextColored(new Vector4(0.5f, 0.9f, 0.5f, 1), "This set uses baked maps.");
-            if (ImGui.SmallButton("Remove the baked normal")) { ts.BakedNormal = null; ts.Refresh(); }
+            if (ImGui.SmallButton(MoloMax.L.TL("Remove the baked normal"))) { ts.BakedNormal = null; ts.Refresh(); }
         }
         ImGui.Separator();
         Ui.TextDisabled("Mesh maps of this model (edges, dirt) without a high-poly");
-        ImGui.SetNextItemWidth(-90); ImGui.SliderInt("AO quality", ref aoRays, 8, 128);
-        if (ImGui.Button("Recompute edges / dirt maps", new Vector2(-1, 0))) { ts.Rebuild(o.Mesh, aoRays); ts.HasBakedMaps = false; ts.BakedNormal = null; paintMeshVersion[o.Id] = o.Version; UploadPaint(o, ts, true); }
-        ImGui.SetNextItemWidth(-90); if (ImGui.SliderFloat("Normal str.", ref ts.NormalStrength, 0, 16)) ts.Refresh();
+        ImGui.SetNextItemWidth(-90); ImGui.SliderInt(MoloMax.L.TL("AO quality"), ref aoRays, 8, 128);
+        if (ImGui.Button(MoloMax.L.TL("Recompute edges / dirt maps"), new Vector2(-1, 0))) { ts.Rebuild(o.Mesh, aoRays); ts.HasBakedMaps = false; ts.BakedNormal = null; paintMeshVersion[o.Id] = o.Version; UploadPaint(o, ts, true); }
+        ImGui.SetNextItemWidth(-90); if (ImGui.SliderFloat(MoloMax.L.TL("Normal str."), ref ts.NormalStrength, 0, 16)) ts.Refresh();
         Theme.Tip("Strength of the painted relief in the normal map.");
     }
 
@@ -799,7 +799,7 @@ public sealed partial class EditorApp
         // preview
         Ui.TextDisabled("Preview");
         int v = (int)ts.View; ImGui.SetNextItemWidth(-90);
-        if (ImGui.Combo("Show", ref v, ViewNames, ViewNames.Length)) ts.SetView((PaintView)v);
+        if (ImGui.Combo(MoloMax.L.TL("Show"), ref v, ViewNames, ViewNames.Length)) ts.SetView((PaintView)v);
         float w3 = (ImGui.GetContentRegionAvail().X - 4) / 3;
         if (Theme.Toggle("Day", !InteriorLight && Hour > 7 && Hour < 19, new Vector2(w3, 0))) { InteriorLight = false; Hour = 13; }
         ImGui.SameLine(0, 2);
@@ -825,7 +825,7 @@ public sealed partial class EditorApp
         Ui.TextDisabled("Textures");
         int ri = Math.Max(0, Array.IndexOf(PaintSizes, ts.Size));
         ImGui.SetNextItemWidth(-90);
-        if (ImGui.Combo("Working res.", ref ri, PaintSizes.Select(s => s + " px").ToArray(), PaintSizes.Length) && PaintSizes[ri] != ts.Size)
+        if (ImGui.Combo(MoloMax.L.TL("Working res."), ref ri, PaintSizes.Select(s => s + " px").ToArray(), PaintSizes.Length) && PaintSizes[ri] != ts.Size)
         {
             ts.Resize(o.Mesh, PaintSizes[ri], aoRays); paintUndo.Clear(); UploadPaint(o, ts, true);
             SetStatus($"Painting at {ts.Size} px (the export size stays {ts.ExportSize}).");
@@ -834,9 +834,9 @@ public sealed partial class EditorApp
         int[] exportSizes = { 512, 1024, 2048 };
         int ei = Math.Max(0, Array.IndexOf(exportSizes, ts.ExportSize));
         ImGui.SetNextItemWidth(-90);
-        if (ImGui.Combo("Export size", ref ei, exportSizes.Select(s => s + (s == 1024 ? " (GTA)" : "") + " px").ToArray(), exportSizes.Length)) ts.ExportSize = exportSizes[ei];
+        if (ImGui.Combo(MoloMax.L.TL("Export size"), ref ei, exportSizes.Select(s => s + (s == 1024 ? " (GTA)" : "") + " px").ToArray(), exportSizes.Length)) ts.ExportSize = exportSizes[ei];
         int fi = (int)ts.ExportFormat; ImGui.SetNextItemWidth(-90);
-        if (ImGui.Combo("Files", ref fi, FormatNames, FormatNames.Length)) ts.ExportFormat = (PaintExportFormat)fi;
+        if (ImGui.Combo(MoloMax.L.TL("Files"), ref fi, FormatNames, FormatNames.Length)) ts.ExportFormat = (PaintExportFormat)fi;
         Theme.Tip("The DDS files are always written (the scene and the GTA export use them). Sollumz: PNG in one folder per model.");
         if (ts.HasAlpha)
         {
@@ -844,20 +844,20 @@ public sealed partial class EditorApp
             string[] sh = { "normal_spec_decal", "cutout_hard" };
             int si = Math.Max(0, Array.IndexOf(sh, ts.AlphaShader));
             ImGui.SetNextItemWidth(-90);
-            if (ImGui.Combo("Alpha shader", ref si, new[] { "Blended (normal_spec_decal)", "Cut out (cutout_hard)" }, 2)) ts.AlphaShader = sh[si];
+            if (ImGui.Combo(MoloMax.L.TL("Alpha shader"), ref si, new[] { "Blended (normal_spec_decal)", "Cut out (cutout_hard)" }, 2)) ts.AlphaShader = sh[si];
         }
         if (ts.HasEmissive)
         {
             Ui.TextColored(new Vector4(1, 0.85f, 0.4f, 1), "Emissive painted: _e texture written.");
-            if (ImGui.Button("Emissive faces -> GTA emissive shader + white vertex colours", new Vector2(-1, 0))) ApplyEmissiveFaces(o, ts);
+            if (ImGui.Button(MoloMax.L.TL("Emissive faces -> GTA emissive shader + white vertex colours"), new Vector2(-1, 0))) ApplyEmissiveFaces(o, ts);
         }
         ImGui.Spacing();
         if (Theme.Toggle("SAVE GTA TEXTURES", true, new Vector2(-1, 32))) BakePaint(o);
         Ui.TextDisabled("Also done when you save the scene or export to GTA.");
         Ui.TextDisabled(PaintDir);
-        if (ImGui.SmallButton("Open the folder") && Directory.Exists(PaintDir)) try { System.Diagnostics.Process.Start("explorer.exe", PaintDir); } catch { }
+        if (ImGui.SmallButton(MoloMax.L.TL("Open the folder")) && Directory.Exists(PaintDir)) try { System.Diagnostics.Process.Start("explorer.exe", PaintDir); } catch { }
         ImGui.Separator();
-        if (ImGui.Button("Stop painting this object (keeps the textures)", new Vector2(-1, 0)))
+        if (ImGui.Button(MoloMax.L.TL("Stop painting this object (keeps the textures)"), new Vector2(-1, 0)))
         {
             BakePaint(o, true);
             foreach (var s in o.Paint.Sets) foreach (var x in new[] { "d", "n", "s", "e" }) { renderer.Textures.RemoveDynamic(PaintTexPath(o, s, x)); renderer.Textures.Reload(PaintTexPath(o, s, x)); }

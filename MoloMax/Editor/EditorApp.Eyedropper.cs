@@ -21,7 +21,7 @@ public sealed partial class EditorApp
     {
         bool can = copiedMaterial >= 0 && (Level is SubObject.Polygon or SubObject.Element ? Current is { } c && SubSel(c).Faces.Count > 0 : Selected.Count > 0);
         if (!can) ImGui.BeginDisabled();
-        bool clicked = ImGui.Button("##" + id, new Vector2(size, size)); TutRect(id);
+        bool clicked = ImGui.Button(MoloMax.L.TL("##") + id, new Vector2(size, size)); TutRect(id);
         var mn = ImGui.GetItemRectMin(); var mx = ImGui.GetItemRectMax(); var dl = ImGui.GetWindowDrawList();
         uint col = ImGui.GetColorU32(ImGuiCol.Text);
         // a clipboard: board, clip on top, a colour swatch of the copied material
@@ -79,7 +79,7 @@ public sealed partial class EditorApp
         if (ImGui.IsKeyPressed(ImGuiKey.Escape) || (hv != null && !uiMouse && Input.Pressed(System.Windows.Forms.MouseButtons.Right)))
         { eyedropper = false; SetStatus("Pipette cancelled"); return true; }
         if (hv == null || uiMouse) return false;
-        ImGui.SetTooltip("Pick a material");
+        ImGui.SetTooltip(MoloMax.L.T("Pick a material"));
         if (!Input.Pressed(System.Windows.Forms.MouseButtons.Left) || Input.Alt) return false;
         EyedropAt(hv, Input.Mouse);
         return true;

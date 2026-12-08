@@ -44,6 +44,8 @@ public sealed class AppSettings
     public List<string> DisabledAddons { get; set; } = new();
     /// <summary>Minutes between automatic saves (0 = off).</summary>
     public int AutosaveMinutes { get; set; } = 3;
+    /// <summary>Interface language (en, fr, es, de, it, pt, pt-BR, pl, ja, zh): applied at the next start.</summary>
+    public string Language { get; set; } = "en";
     /// <summary>Look for a new version at start (once a day).</summary>
     public bool CheckUpdates { get; set; } = true;
     // ---- photo render (path traced)

@@ -92,11 +92,11 @@ public sealed partial class EditorApp
     void ViewRadiusMenu()
     {
         bool on = Settings.MapViewRadiusOn;
-        if (ImGui.MenuItem("Only show what is near the camera", null, on)) { Settings.MapViewRadiusOn = !on; Settings.Save(); mapLiveCount = -1; }
+        if (ImGui.MenuItem(MoloMax.L.TL("Only show what is near the camera"), null, on)) { Settings.MapViewRadiusOn = !on; Settings.Save(); mapLiveCount = -1; }
         if (Settings.MapViewRadiusOn)
         {
             float r = Settings.MapViewRadius; ImGui.SetNextItemWidth(220);
-            if (ImGui.SliderFloat("View radius", ref r, 50, 3000, "%.0f m", ImGuiSliderFlags.Logarithmic)) { Settings.MapViewRadius = r; mapLiveCount = -1; }
+            if (ImGui.SliderFloat(MoloMax.L.TL("View radius"), ref r, 50, 3000, "%.0f m", ImGuiSliderFlags.Logarithmic)) { Settings.MapViewRadius = r; mapLiveCount = -1; }
             if (ImGui.IsItemDeactivatedAfterEdit()) Settings.Save();
         }
     }

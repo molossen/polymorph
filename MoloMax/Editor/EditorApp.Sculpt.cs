@@ -175,22 +175,22 @@ public sealed partial class EditorApp
             Theme.Tip(tip);
         }
         ImGui.Spacing();
-        ImGui.SetNextItemWidth(152); ImGui.DragFloat("##srad", ref Sculpt.Radius, Sculpt.Radius * 0.01f + 0.0005f, 0.002f, 50f, "Radius %.3f m");
+        ImGui.SetNextItemWidth(152); ImGui.DragFloat(MoloMax.L.TL("##srad"), ref Sculpt.Radius, Sculpt.Radius * 0.01f + 0.0005f, 0.002f, 50f, "Radius %.3f m");
         Theme.Tip("[ and ] change it while sculpting");
-        ImGui.SetNextItemWidth(152); ImGui.SliderFloat("##sstr", ref Sculpt.Strength, 0.01f, 1f, "Strength %.2f");
-        ImGui.SetNextItemWidth(152); ImGui.SliderFloat("##sfall", ref Sculpt.Falloff, 0f, 1f, "Softness %.2f");
-        ImGui.Checkbox("Invert (Ctrl)", ref Sculpt.Invert);
+        ImGui.SetNextItemWidth(152); ImGui.SliderFloat(MoloMax.L.TL("##sstr"), ref Sculpt.Strength, 0.01f, 1f, "Strength %.2f");
+        ImGui.SetNextItemWidth(152); ImGui.SliderFloat(MoloMax.L.TL("##sfall"), ref Sculpt.Falloff, 0f, 1f, "Softness %.2f");
+        ImGui.Checkbox(MoloMax.L.TL("Invert (Ctrl)"), ref Sculpt.Invert);
         Ui.Label("Symmetry", Theme.TextDim);
         var bw = new Vector2(48, 0);
         if (Theme.Toggle("X##ssx", Sculpt.SymX, bw)) Sculpt.SymX ^= true; ImGui.SameLine(0, 4);
         if (Theme.Toggle("Y##ssy", Sculpt.SymY, bw)) Sculpt.SymY ^= true; ImGui.SameLine(0, 4);
         if (Theme.Toggle("Z##ssz", Sculpt.SymZ, bw)) Sculpt.SymZ ^= true;
         Ui.Label("Whole mesh", Theme.TextDim);
-        if (ImGui.Button("Smooth all", new Vector2(74, 0))) SculptWhole(o, false); ImGui.SameLine(0, 4);
-        if (ImGui.Button("Relax all", new Vector2(74, 0))) SculptWhole(o, true);
+        if (ImGui.Button(MoloMax.L.TL("Smooth all"), new Vector2(74, 0))) SculptWhole(o, false); ImGui.SameLine(0, 4);
+        if (ImGui.Button(MoloMax.L.TL("Relax all"), new Vector2(74, 0))) SculptWhole(o, true);
         Theme.Tip("Five passes over the whole mesh (open borders stay put). Relax keeps the shape.");
         Ui.TextDisabled($"{o.Mesh.Verts.Count:N0} verts");
-        if (ImGui.Button("Exit sculpt", new Vector2(152, 0))) ToggleSculptMode();
+        if (ImGui.Button(MoloMax.L.TL("Exit sculpt"), new Vector2(152, 0))) ToggleSculptMode();
         ImGui.End();
     }
 

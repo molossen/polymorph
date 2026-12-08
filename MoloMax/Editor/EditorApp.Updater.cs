@@ -214,31 +214,31 @@ public sealed partial class EditorApp
             else if (updateState?.StartsWith("error") == true)
             {
                 ImGui.PushStyleColor(ImGuiCol.Text, new Vector4(1, 0.45f, 0.4f, 1)); ImGui.PushTextWrapPos(440);
-                ImGui.TextUnformatted("Problem: " + updateState[7..]); ImGui.PopTextWrapPos(); ImGui.PopStyleColor();
+                ImGui.TextUnformatted(MoloMax.L.T("Problem: ") + updateState[7..]); ImGui.PopTextWrapPos(); ImGui.PopStyleColor();
             }
             ImGui.Spacing();
             if (updateState == "ready")
             {
-                if (ImGui.Button("Install and restart", new Vector2(200, 0))) InstallUpdate();
+                if (ImGui.Button(MoloMax.L.TL("Install and restart"), new Vector2(200, 0))) InstallUpdate();
             }
             else if (updateState != "downloading")
             {
                 // one click: download, then install and restart by itself
-                if (ImGui.Button("Update now", new Vector2(200, 0))) { updateInstallWhenReady = true; DownloadUpdate(); }
+                if (ImGui.Button(MoloMax.L.TL("Update now"), new Vector2(200, 0))) { updateInstallWhenReady = true; DownloadUpdate(); }
             }
             ImGui.SameLine();
-            bool later = ImGui.Button("Later", new Vector2(100, 0)); TutRect("upd_later");
+            bool later = ImGui.Button(MoloMax.L.TL("Later"), new Vector2(100, 0)); TutRect("upd_later");
             if (later) ImGui.CloseCurrentPopup();
             ImGui.SameLine();
-            if (updateState != "downloading" && ImGui.Button("Skip this version", new Vector2(130, 0)))
+            if (updateState != "downloading" && ImGui.Button(MoloMax.L.TL("Skip this version"), new Vector2(130, 0)))
             {
                 Settings.SkippedVersion = u.Version; Settings.Save(); updateAvail = null; ImGui.CloseCurrentPopup();
             }
         }
         ImGui.Separator();
         bool auto = Settings.CheckUpdates;
-        if (ImGui.Checkbox("Check for updates when Polymorph starts", ref auto)) { Settings.CheckUpdates = auto; Settings.Save(); }
-        if (u == null && updateState != "checking" && ImGui.Button("Close", new Vector2(120, 0))) ImGui.CloseCurrentPopup();
+        if (ImGui.Checkbox(MoloMax.L.TL("Check for updates when Polymorph starts"), ref auto)) { Settings.CheckUpdates = auto; Settings.Save(); }
+        if (u == null && updateState != "checking" && ImGui.Button(MoloMax.L.TL("Close"), new Vector2(120, 0))) ImGui.CloseCurrentPopup();
         ImGui.EndPopup();
     }
 

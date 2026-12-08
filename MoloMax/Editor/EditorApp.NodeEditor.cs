@@ -36,10 +36,10 @@ public sealed partial class EditorApp
         if (!ImGui.Begin($"Node material - {layer.Name}###nodeeditor", ref nodeOpen, ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse)) { ImGui.End(); return; }
         bool changed = false;
         // toolbar
-        if (ImGui.Button("+ Add node")) { nodeAddAt = ImGui.GetMousePos() - ImGui.GetWindowPos() - g.Pan + new Vector2(60, 80); ImGui.OpenPopup("##nodeadd"); }
+        if (ImGui.Button(MoloMax.L.TL("+ Add node"))) { nodeAddAt = ImGui.GetMousePos() - ImGui.GetWindowPos() - g.Pan + new Vector2(60, 80); ImGui.OpenPopup("##nodeadd"); }
         ImGui.SameLine(); Ui.TextDisabled("Drag an output (right) onto an input (left) · right click: add · Delete: remove · middle / right drag: move the view");
         ImGui.SameLine(ImGui.GetContentRegionAvail().X - 120 + ImGui.GetCursorPosX());
-        if (ImGui.Button("Remove graph", new Vector2(120, 0))) { layer.Graph = null; nodeOpen = false; ts.Refresh(); ImGui.End(); return; }
+        if (ImGui.Button(MoloMax.L.TL("Remove graph"), new Vector2(120, 0))) { layer.Graph = null; nodeOpen = false; ts.Refresh(); ImGui.End(); return; }
         Theme.Tip("The layer goes back to its plain fill settings.");
 
         // canvas
@@ -150,7 +150,7 @@ public sealed partial class EditorApp
                     if (ImGui.IsItemHovered()) ImGui.SetTooltip(d.Tip);
                 }
             }
-            if (!g.Nodes.Any(x => x.Type == "Output") && ImGui.MenuItem("Output")) { g.Add("Output", nodeAddAt); changed = true; }
+            if (!g.Nodes.Any(x => x.Type == "Output") && ImGui.MenuItem(MoloMax.L.TL("Output"))) { g.Add("Output", nodeAddAt); changed = true; }
             ImGui.EndPopup();
         }
         ImGui.EndChild();
@@ -176,53 +176,53 @@ public sealed partial class EditorApp
         bool c = false;
         switch (n.Type)
         {
-            case "Output": c |= ImGui.SliderFloat("##r", ref n.A, 0, 1, "roughness %.2f"); c |= ImGui.SliderFloat("##m", ref n.B, 0, 1, "metal %.2f"); break;
-            case "Color": c |= ImGui.ColorEdit3("##c1", ref n.C1, ImGuiColorEditFlags.NoInputs | ImGuiColorEditFlags.NoLabel); break;
-            case "Value": c |= ImGui.SliderFloat("##v", ref n.A, 0, 1, "%.2f"); break;
+            case "Output": c |= ImGui.SliderFloat(MoloMax.L.TL("##r"), ref n.A, 0, 1, "roughness %.2f"); c |= ImGui.SliderFloat(MoloMax.L.TL("##m"), ref n.B, 0, 1, "metal %.2f"); break;
+            case "Color": c |= ImGui.ColorEdit3(MoloMax.L.TL("##c1"), ref n.C1, ImGuiColorEditFlags.NoInputs | ImGuiColorEditFlags.NoLabel); break;
+            case "Value": c |= ImGui.SliderFloat(MoloMax.L.TL("##v"), ref n.A, 0, 1, "%.2f"); break;
             case "Noise":
-                c |= ImGui.SliderFloat("##s", ref n.S, 0.2f, 60, "scale %.1f", ImGuiSliderFlags.Logarithmic);
-                c |= ImGui.SliderFloat("##d", ref n.A, 0, 8, "detail %.1f");
-                c |= ImGui.SliderFloat("##ro", ref n.B, 0, 1, "roughness %.2f");
-                c |= ImGui.SliderFloat("##di", ref n.C1.X, 0, 4, "distortion %.2f");
+                c |= ImGui.SliderFloat(MoloMax.L.TL("##s"), ref n.S, 0.2f, 60, "scale %.1f", ImGuiSliderFlags.Logarithmic);
+                c |= ImGui.SliderFloat(MoloMax.L.TL("##d"), ref n.A, 0, 8, "detail %.1f");
+                c |= ImGui.SliderFloat(MoloMax.L.TL("##ro"), ref n.B, 0, 1, "roughness %.2f");
+                c |= ImGui.SliderFloat(MoloMax.L.TL("##di"), ref n.C1.X, 0, 4, "distortion %.2f");
                 break;
             case "Voronoi":
-                c |= ImGui.SliderFloat("##s185", ref n.S, 0.2f, 60, "scale %.1f", ImGuiSliderFlags.Logarithmic);
-                c |= ImGui.SliderFloat("##w", ref n.A, 0.01f, 0.4f, "crack width %.2f");
-                c |= ImGui.InputInt("##seed", ref n.Mode); break;
+                c |= ImGui.SliderFloat(MoloMax.L.TL("##s185"), ref n.S, 0.2f, 60, "scale %.1f", ImGuiSliderFlags.Logarithmic);
+                c |= ImGui.SliderFloat(MoloMax.L.TL("##w"), ref n.A, 0.01f, 0.4f, "crack width %.2f");
+                c |= ImGui.InputInt(MoloMax.L.TL("##seed"), ref n.Mode); break;
             case "Bricks":
-                c |= ImGui.SliderFloat("##s189", ref n.S, 1, 40, "rows / m %.1f");
-                c |= ImGui.SliderFloat("##mo", ref n.A, 0.002f, 0.1f, "mortar %.3f"); break;
+                c |= ImGui.SliderFloat(MoloMax.L.TL("##s189"), ref n.S, 1, 40, "rows / m %.1f");
+                c |= ImGui.SliderFloat(MoloMax.L.TL("##mo"), ref n.A, 0.002f, 0.1f, "mortar %.3f"); break;
             case "Pattern":
-                { int k = Math.Clamp(n.Mode, 1, 8) - 1; var names = NodeTypes.PatternNames.Skip(1).ToArray(); if (ImGui.Combo("##p", ref k, names, names.Length)) { n.Mode = k + 1; c = true; } }
-                c |= ImGui.SliderFloat("##s193", ref n.S, 0.2f, 60, "scale %.1f", ImGuiSliderFlags.Logarithmic); break;
+                { int k = Math.Clamp(n.Mode, 1, 8) - 1; var names = NodeTypes.PatternNames.Skip(1).ToArray(); if (ImGui.Combo(MoloMax.L.TL("##p"), ref k, names, names.Length)) { n.Mode = k + 1; c = true; } }
+                c |= ImGui.SliderFloat(MoloMax.L.TL("##s193"), ref n.S, 0.2f, 60, "scale %.1f", ImGuiSliderFlags.Logarithmic); break;
             case "Warp":
-                c |= ImGui.SliderFloat("##a", ref n.A, 0, 0.5f, "amount %.2f m");
-                c |= ImGui.SliderFloat("##ws", ref n.S, 0.2f, 20, "wobble size %.1f");
-                c |= ImGui.SliderFloat("##b", ref n.B, 0.2f, 60, "scale %.1f", ImGuiSliderFlags.Logarithmic);
-                c |= ImGui.InputInt("##seed198", ref n.Mode); break;
+                c |= ImGui.SliderFloat(MoloMax.L.TL("##a"), ref n.A, 0, 0.5f, "amount %.2f m");
+                c |= ImGui.SliderFloat(MoloMax.L.TL("##ws"), ref n.S, 0.2f, 20, "wobble size %.1f");
+                c |= ImGui.SliderFloat(MoloMax.L.TL("##b"), ref n.B, 0.2f, 60, "scale %.1f", ImGuiSliderFlags.Logarithmic);
+                c |= ImGui.InputInt(MoloMax.L.TL("##seed198"), ref n.Mode); break;
             case "Color ramp":
-                c |= ImGui.ColorEdit3("dark##c1", ref n.C1, ImGuiColorEditFlags.NoInputs); ImGui.SameLine(); c |= ImGui.ColorEdit3("bright##c2", ref n.C2, ImGuiColorEditFlags.NoInputs);
-                c |= ImGui.SliderFloat("##lo", ref n.A, 0, 1, "from %.2f");
-                c |= ImGui.SliderFloat("##hi", ref n.B, 0, 1, "to %.2f");
+                c |= ImGui.ColorEdit3(MoloMax.L.TL("dark##c1"), ref n.C1, ImGuiColorEditFlags.NoInputs); ImGui.SameLine(); c |= ImGui.ColorEdit3(MoloMax.L.TL("bright##c2"), ref n.C2, ImGuiColorEditFlags.NoInputs);
+                c |= ImGui.SliderFloat(MoloMax.L.TL("##lo"), ref n.A, 0, 1, "from %.2f");
+                c |= ImGui.SliderFloat(MoloMax.L.TL("##hi"), ref n.B, 0, 1, "to %.2f");
                 break;
             case "Mix":
                 {
                     int m = n.Mode; var names = Enum.GetNames<PaintBlend>();
-                    if (ImGui.Combo("##bm", ref m, names, names.Length)) { n.Mode = m; c = true; }
-                    c |= ImGui.SliderFloat("##f", ref n.A, 0, 1, "fac %.2f");
+                    if (ImGui.Combo(MoloMax.L.TL("##bm"), ref m, names, names.Length)) { n.Mode = m; c = true; }
+                    c |= ImGui.SliderFloat(MoloMax.L.TL("##f"), ref n.A, 0, 1, "fac %.2f");
                     break;
                 }
             case "Math":
                 {
-                    int m = n.Mode; if (ImGui.Combo("##op", ref m, NodeTypes.MathOps, NodeTypes.MathOps.Length)) { n.Mode = m; c = true; }
-                    c |= ImGui.SliderFloat("##a214", ref n.A, 0, 4, "A %.2f");
-                    c |= ImGui.SliderFloat("##b215", ref n.B, 0, 4, "B %.2f");
+                    int m = n.Mode; if (ImGui.Combo(MoloMax.L.TL("##op"), ref m, NodeTypes.MathOps, NodeTypes.MathOps.Length)) { n.Mode = m; c = true; }
+                    c |= ImGui.SliderFloat(MoloMax.L.TL("##a214"), ref n.A, 0, 4, "A %.2f");
+                    c |= ImGui.SliderFloat(MoloMax.L.TL("##b215"), ref n.B, 0, 4, "B %.2f");
                     break;
                 }
             case "Levels":
-                c |= ImGui.SliderFloat("##lvb", ref n.A, 0, 1, "black %.2f");
-                c |= ImGui.SliderFloat("##lvw", ref n.B, 0, 1, "white %.2f");
-                c |= ImGui.SliderFloat("##g", ref n.S, 0.1f, 5, "gamma %.2f");
+                c |= ImGui.SliderFloat(MoloMax.L.TL("##lvb"), ref n.A, 0, 1, "black %.2f");
+                c |= ImGui.SliderFloat(MoloMax.L.TL("##lvw"), ref n.B, 0, 1, "white %.2f");
+                c |= ImGui.SliderFloat(MoloMax.L.TL("##g"), ref n.S, 0.1f, 5, "gamma %.2f");
                 break;
         }
         return c;

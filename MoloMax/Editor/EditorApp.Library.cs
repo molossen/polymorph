@@ -67,16 +67,16 @@ public sealed partial class EditorApp
         // folder
         string folder = Settings.LibraryFolder ?? MaterialLibrary.DefaultFolder;
         ImGui.SetNextItemWidth(-160);
-        if (ImGui.InputText("##libfolder", ref folder, 400, ImGuiInputTextFlags.EnterReturnsTrue)) { Settings.LibraryFolder = folder; Settings.Save(); library = null; EnsureLibrary(); }
+        if (ImGui.InputText(MoloMax.L.TL("##libfolder"), ref folder, 400, ImGuiInputTextFlags.EnterReturnsTrue)) { Settings.LibraryFolder = folder; Settings.Save(); library = null; EnsureLibrary(); }
         ImGui.SameLine();
-        if (ImGui.Button("Browse...", new Vector2(70, 0)))
+        if (ImGui.Button(MoloMax.L.TL("Browse..."), new Vector2(70, 0)))
         {
             using var d = new System.Windows.Forms.FolderBrowserDialog { Description = "MoloTextureLibrary folder (with data\\materials.json)" };
             if (d.ShowDialog(form) == System.Windows.Forms.DialogResult.OK) { Settings.LibraryFolder = d.SelectedPath; Settings.Save(); library = null; EnsureLibrary(); }
             Input.ReleaseAllKeys();
         }
         ImGui.SameLine();
-        if (ImGui.Button("Reload", new Vector2(-1, 0))) { library = null; EnsureLibrary(); }
+        if (ImGui.Button(MoloMax.L.TL("Reload"), new Vector2(-1, 0))) { library = null; EnsureLibrary(); }
         if (library == null)
         {
             Ui.TextColored(new Vector4(1, 0.5f, 0.4f, 1), libraryError ?? "Library not loaded.");
@@ -88,10 +88,10 @@ public sealed partial class EditorApp
 
         // filters
         ImGui.SetNextItemWidth(220);
-        ImGui.InputTextWithHint("##libsearch", "search: name, shader, interior (v_michael...)", ref libSearch, 100);
+        ImGui.InputTextWithHint(MoloMax.L.TL("##libsearch"), "search: name, shader, interior (v_michael...)", ref libSearch, 100);
         ImGui.SameLine(); ImGui.SetNextItemWidth(170);
         int ci = Math.Max(0, Array.IndexOf(MaterialLibrary.Categories, libCategory));
-        if (ImGui.Combo("##libcat", ref ci, MaterialLibrary.Categories, MaterialLibrary.Categories.Length)) libCategory = MaterialLibrary.Categories[ci];
+        if (ImGui.Combo(MoloMax.L.TL("##libcat"), ref ci, MaterialLibrary.Categories, MaterialLibrary.Categories.Length)) libCategory = MaterialLibrary.Categories[ci];
         var key = libCategory + "|" + libSearch;
         if (key != libResultsKey) { libResults = library.Search(libCategory, libSearch).ToList(); libResultsKey = key; }
         ImGui.SameLine(); Ui.TextDisabled($"{libResults.Count:N0} / {library.Materials.Count:N0}");
@@ -157,19 +157,19 @@ public sealed partial class EditorApp
         if (!m.IsDecal) Ui.TextDisabled($"Tile ~{m.TileMetres:0.00} m");
         ImGui.Separator();
         float w = ImGui.GetContentRegionAvail().X;
-        if (ImGui.Button("Assign to selection", new Vector2(w, 0))) LibraryAssign(m);
+        if (ImGui.Button(MoloMax.L.TL("Assign to selection"), new Vector2(w, 0))) LibraryAssign(m);
         Theme.Tip("Selected faces (Edit Mode) or whole selected objects. Shader, textures and parameters as in GTA.");
         bool canPaint = CurSet != null;
         if (!canPaint) ImGui.BeginDisabled();
-        if (ImGui.Button("Molo Paint: fill layer", new Vector2(w, 0))) LibraryFill(m);
-        if (ImGui.Button("Molo Paint: decal stamp", new Vector2(w, 0))) LibraryStamp(m);
+        if (ImGui.Button(MoloMax.L.TL("Molo Paint: fill layer"), new Vector2(w, 0))) LibraryFill(m);
+        if (ImGui.Button(MoloMax.L.TL("Molo Paint: decal stamp"), new Vector2(w, 0))) LibraryStamp(m);
         if (!canPaint) ImGui.EndDisabled();
         if (!canPaint) Ui.TextDisabled("(start Molo Paint on the object first)");
         ImGui.Separator();
         bool placing = decalPlace == m;
         if (Theme.Toggle(placing ? "Placing: click surfaces (Esc)" : "Place GTA decal", placing, new Vector2(w, 0))) { decalPlace = placing ? null : m; if (!placing) { paintMode = false; SetStatus("Click on a surface to place the decal (Esc to stop)."); } }
         Theme.Tip("A small plane stuck on the surface with the decal shader, like Rockstar's decals.");
-        ImGui.SetNextItemWidth(-60); ImGui.DragFloat("Size", ref decalSize, 0.01f, 0.05f, 20, "%.2f m");
+        ImGui.SetNextItemWidth(-60); ImGui.DragFloat(MoloMax.L.TL("Size"), ref decalSize, 0.01f, 0.05f, 20, "%.2f m");
     }
 
     void LibraryPrimary(LibMaterial m)

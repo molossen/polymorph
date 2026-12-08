@@ -90,9 +90,9 @@ public sealed partial class EditorApp
         var names = new List<string> { "(keep the current ones)" }; names.AddRange(Scene.Materials.Select(x => $"{x.Name}  ({x.Shader})"));
         int mi = st.MaterialId < 0 ? 0 : Scene.Materials.FindIndex(x => x.Id == st.MaterialId) + 1;
         ImGui.SetNextItemWidth(-30);
-        if (ImGui.Combo("##cpmat", ref mi, names.ToArray(), names.Count)) { st.MaterialId = mi <= 0 ? -1 : Scene.Materials[mi - 1].Id; ch = true; }
+        if (ImGui.Combo(MoloMax.L.TL("##cpmat"), ref mi, names.ToArray(), names.Count)) { st.MaterialId = mi <= 0 ? -1 : Scene.Materials[mi - 1].Id; ch = true; }
         ImGui.SameLine(0, 4);
-        if (ImGui.Button("L##cplib", new Vector2(22, 0))) OpenLibrary(LibraryAction.CubeProj);
+        if (ImGui.Button(MoloMax.L.TL("L##cplib"), new Vector2(22, 0))) OpenLibrary(LibraryAction.CubeProj);
         Theme.Tip("Pick a GTA material in Molo Materials: its real tile size is used.");
         if (st.MaterialId >= 0 && Scene.Material(st.MaterialId) is { } gm)
         {
@@ -101,16 +101,16 @@ public sealed partial class EditorApp
             ImGui.BeginGroup();
             Ui.Text(gm.Name);
             Ui.TextDisabled(gm.Shader);
-            if (ImGui.SmallButton("Open in Material Editor")) { materialEditorOpen = true; selectedMaterial = gm.Id; }
+            if (ImGui.SmallButton(MoloMax.L.TL("Open in Material Editor"))) { materialEditorOpen = true; selectedMaterial = gm.Id; }
             ImGui.EndGroup();
         }
 
         Ui.Label("PROJECTION", Theme.TextDim);
-        Row("Size U"); if (ImGui.DragFloat("##cpu", ref st.SizeU, 0.01f, 0.01f, 100, "%.2f m")) { if (st.Lock) st.SizeV = st.SizeU; ch = true; }
-        Row("Size V"); ImGui.BeginDisabled(st.Lock); if (ImGui.DragFloat("##cpv", ref st.SizeV, 0.01f, 0.01f, 100, "%.2f m")) ch = true; ImGui.EndDisabled();
-        if (ImGui.Checkbox("Square (U = V)", ref st.Lock)) { if (st.Lock) st.SizeV = st.SizeU; ch = true; }
+        Row("Size U"); if (ImGui.DragFloat(MoloMax.L.TL("##cpu"), ref st.SizeU, 0.01f, 0.01f, 100, "%.2f m")) { if (st.Lock) st.SizeV = st.SizeU; ch = true; }
+        Row("Size V"); ImGui.BeginDisabled(st.Lock); if (ImGui.DragFloat(MoloMax.L.TL("##cpv"), ref st.SizeV, 0.01f, 0.01f, 100, "%.2f m")) ch = true; ImGui.EndDisabled();
+        if (ImGui.Checkbox(MoloMax.L.TL("Square (U = V)"), ref st.Lock)) { if (st.Lock) st.SizeV = st.SizeU; ch = true; }
         ImGui.SameLine();
-        if (ImGui.Checkbox("World space", ref st.World)) ch = true;
+        if (ImGui.Checkbox(MoloMax.L.TL("World space"), ref st.World)) ch = true;
         Theme.Tip("On: the texture is fixed in the world, so it lines up across objects and walls. Off: it follows the object.");
         float b4 = (ImGui.GetContentRegionAvail().X - 12) / 4;
         foreach (var s in new[] { 0.5f, 1f, 2f, 4f })
@@ -118,16 +118,16 @@ public sealed partial class EditorApp
             if (s != 0.5f) ImGui.SameLine(0, 4);
             if (ImGui.Button($"{s:0.#} m##cps{s}", new Vector2(b4, 0))) { st.SizeU = st.SizeV = s; ch = true; }
         }
-        Row("Offset U"); if (ImGui.DragFloat("##cpou", ref st.OffU, 0.005f, -10, 10, "%.3f")) ch = true;
-        Row("Offset V"); if (ImGui.DragFloat("##cpov", ref st.OffV, 0.005f, -10, 10, "%.3f")) ch = true;
-        Row("Rotation"); if (ImGui.DragFloat("##cpr", ref st.Rotation, 1f, -360, 360, "%.0f°")) ch = true;
+        Row("Offset U"); if (ImGui.DragFloat(MoloMax.L.TL("##cpou"), ref st.OffU, 0.005f, -10, 10, "%.3f")) ch = true;
+        Row("Offset V"); if (ImGui.DragFloat(MoloMax.L.TL("##cpov"), ref st.OffV, 0.005f, -10, 10, "%.3f")) ch = true;
+        Row("Rotation"); if (ImGui.DragFloat(MoloMax.L.TL("##cpr"), ref st.Rotation, 1f, -360, 360, "%.0f°")) ch = true;
         float b3 = (ImGui.GetContentRegionAvail().X - 8) / 3;
-        if (ImGui.Button("-90°", new Vector2(b3, 0))) { st.Rotation -= 90; ch = true; } ImGui.SameLine(0, 4);
-        if (ImGui.Button("+90°", new Vector2(b3, 0))) { st.Rotation += 90; ch = true; } ImGui.SameLine(0, 4);
-        if (ImGui.Button("Reset", new Vector2(b3, 0))) { st.OffU = st.OffV = st.Rotation = 0; ch = true; }
+        if (ImGui.Button(MoloMax.L.TL("-90°"), new Vector2(b3, 0))) { st.Rotation -= 90; ch = true; } ImGui.SameLine(0, 4);
+        if (ImGui.Button(MoloMax.L.TL("+90°"), new Vector2(b3, 0))) { st.Rotation += 90; ch = true; } ImGui.SameLine(0, 4);
+        if (ImGui.Button(MoloMax.L.TL("Reset"), new Vector2(b3, 0))) { st.OffU = st.OffV = st.Rotation = 0; ch = true; }
         if (ch) ApplyCubeProjection();
         ImGui.Separator();
-        if (ImGui.Button("Done", new Vector2(-1, 26))) cubeProj = null;
+        if (ImGui.Button(MoloMax.L.TL("Done"), new Vector2(-1, 26))) cubeProj = null;
         Ui.TextDisabled("Ctrl+Z undoes the whole projection.");
         ImGui.End();
         if (!keep) cubeProj = null;

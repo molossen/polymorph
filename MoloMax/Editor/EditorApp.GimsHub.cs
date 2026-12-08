@@ -136,9 +136,9 @@ public sealed partial class EditorApp
         Ui.TextDisabled("");
         dl.AddText(bp + new Vector2(3 * u, (barH - ImGui.GetFontSize()) * 0.5f), U(GGray), Scene.Gta.ResourceName ?? "");
         if (GimsIconButton("##hubset", bp + new Vector2(ws.X - 17 * u, 1 * u), 7 * u, GimsIcon.Settings)) HubGo(HubPage.Settings);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Settings (GTA & FiveM)");
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip(MoloMax.L.T("Settings (GTA & FiveM)"));
         if (GimsIconButton("##hubinfo", bp + new Vector2(ws.X - 8 * u, 1 * u), 7 * u, GimsIcon.Info)) HubGo(HubPage.Info);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Information");
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip(MoloMax.L.T("Information"));
         ImGui.PopStyleColor();
         ImGui.End();
         ImGui.PopStyleColor(3);
@@ -344,25 +344,25 @@ public sealed partial class EditorApp
         if (gToolsTab == 0) { HubTools(); return; }
         float full = ImGui.GetContentRegionAvail().X, half = (full - 2 * u) / 2;
         GimsGroup("Hierarchy");
-        if (ImGui.Button("Create object", new Vector2(half, 9 * u))) { gCreateCat = null; HubGo(HubPage.Create); }
+        if (ImGui.Button(MoloMax.L.TL("Create object"), new Vector2(half, 9 * u))) { gCreateCat = null; HubGo(HubPage.Create); }
         ImGui.SameLine(0, 2 * u);
-        if (ImGui.Button("Drawable from selection", new Vector2(half, 9 * u))) CreateDrawable();
+        if (ImGui.Button(MoloMax.L.TL("Drawable from selection"), new Vector2(half, 9 * u))) CreateDrawable();
         GimsGroup("Selected objects actions");
-        if (ImGui.Button("Clone", new Vector2(26 * u, 9 * u))) { var before = Selected.ToHashSet(); CloneSelection(); if (!gCloneSelect) { Selected.Clear(); foreach (var id in before) Selected.Add(id); SelectionChanged(); } }
-        ImGui.SameLine(0, 2 * u); ImGui.Checkbox("Select cloned objects", ref gCloneSelect);
-        if (ImGui.Button("Collision from selection", new Vector2(full, 9 * u))) CollisionFromSelection();
-        bool fixVc = ImGui.Button("Fix vertex colours (green inside, red outside, white emissive)", new Vector2(full, 9 * u)); TutRect("g:fixvc");
+        if (ImGui.Button(MoloMax.L.TL("Clone"), new Vector2(26 * u, 9 * u))) { var before = Selected.ToHashSet(); CloneSelection(); if (!gCloneSelect) { Selected.Clear(); foreach (var id in before) Selected.Add(id); SelectionChanged(); } }
+        ImGui.SameLine(0, 2 * u); ImGui.Checkbox(MoloMax.L.TL("Select cloned objects"), ref gCloneSelect);
+        if (ImGui.Button(MoloMax.L.TL("Collision from selection"), new Vector2(full, 9 * u))) CollisionFromSelection();
+        bool fixVc = ImGui.Button(MoloMax.L.TL("Fix vertex colours (green inside, red outside, white emissive)"), new Vector2(full, 9 * u)); TutRect("g:fixvc");
         if (fixVc)
         { Do("Fix vertex colours", () => MoloMax.Core.Gta.Check.GtaChecker.FixAll(Scene)); hubIssuesTime = -10; }
-        if (ImGui.Button("Clean up (fewer edges, same shape)", new Vector2(full, 9 * u))) CleanUpSelected();
-        if (ImGui.Button("Run the checks", new Vector2(full, 9 * u))) { HubGo(HubPage.Checks); RunGtaChecks(); }
+        if (ImGui.Button(MoloMax.L.TL("Clean up (fewer edges, same shape)"), new Vector2(full, 9 * u))) CleanUpSelected();
+        if (ImGui.Button(MoloMax.L.TL("Run the checks"), new Vector2(full, 9 * u))) { HubGo(HubPage.Checks); RunGtaChecks(); }
         GimsGroup("Pages");
-        if (ImGui.Button("Object properties", new Vector2(half, 9 * u))) HubGo(HubPage.Object);
+        if (ImGui.Button(MoloMax.L.TL("Object properties"), new Vector2(half, 9 * u))) HubGo(HubPage.Object);
         ImGui.SameLine(0, 2 * u);
-        if (ImGui.Button("Collision settings", new Vector2(half, 9 * u))) HubGo(HubPage.Collision);
-        if (ImGui.Button("Paint", new Vector2(half, 9 * u))) { propTab = PropTab.Paint; ShowPanel = true; }
+        if (ImGui.Button(MoloMax.L.TL("Collision settings"), new Vector2(half, 9 * u))) HubGo(HubPage.Collision);
+        if (ImGui.Button(MoloMax.L.TL("Paint"), new Vector2(half, 9 * u))) { propTab = PropTab.Paint; ShowPanel = true; }
         ImGui.SameLine(0, 2 * u);
-        if (ImGui.Button("Materials library", new Vector2(half, 9 * u))) OpenLibrary(LibraryAction.Browse);
+        if (ImGui.Button(MoloMax.L.TL("Materials library"), new Vector2(half, 9 * u))) OpenLibrary(LibraryAction.Browse);
     }
 
     void GimsGroup(string t)
@@ -396,7 +396,7 @@ public sealed partial class EditorApp
             return;
         }
         ImGui.PushFont(Ui.TileFont); Ui.Text("Select an object to create"); ImGui.PopFont();
-        if (ImGui.SmallButton("< categories")) { gCreateCat = null; return; }
+        if (ImGui.SmallButton(MoloMax.L.TL("< categories"))) { gCreateCat = null; return; }
         ImGui.BeginChild("##gobjs", new Vector2(-1, -1), ImGuiChildFlags.Borders);
         foreach (var (name, tip) in GimsCreateCats.First(c => c.Cat == gCreateCat).Items)
         {
@@ -469,13 +469,13 @@ public sealed partial class EditorApp
         if (list.Count == 0) Ui.TextDisabled(gResultErrors ? "No error." : "No warning.");
         foreach (var l in list) { ImGui.PushTextWrapPos(); Ui.TextColored(gResultErrors ? new Vector4(1f, 0.42f, 0.38f, 1) : r.Warnings.Contains(l) ? GWarning : GWhite, l); ImGui.PopTextWrapPos(); }
         ImGui.EndChild();
-        if (ImGui.Button("Copy", new Vector2(26 * u, 9 * u))) ImGui.SetClipboardText(r.ToString());
+        if (ImGui.Button(MoloMax.L.TL("Copy"), new Vector2(26 * u, 9 * u))) ImGui.SetClipboardText(r.ToString());
         ImGui.SameLine(0, 4 * u);
         // warnings / errors switch
         Ui.TextColored(GWarning, $"{r.Warnings.Count} warnings"); ImGui.SameLine();
         if (Theme.Toggle(gResultErrors ? " > ##sw" : " < ##sw", false, new Vector2(11 * u, 0))) gResultErrors = !gResultErrors;
         ImGui.SameLine(); Ui.TextColored(new Vector4(1f, 0.42f, 0.38f, 1), $"{r.Errors.Count} errors");
-        if (r.ResourceFolder != null && Directory.Exists(r.ResourceFolder) && ImGui.Button("Open the resource folder", new Vector2(-1, 9 * u)))
+        if (r.ResourceFolder != null && Directory.Exists(r.ResourceFolder) && ImGui.Button(MoloMax.L.TL("Open the resource folder"), new Vector2(-1, 9 * u)))
             try { System.Diagnostics.Process.Start("explorer.exe", r.ResourceFolder); } catch { }
     }
 
@@ -490,7 +490,7 @@ public sealed partial class EditorApp
         ImGui.Spacing();
         Ui.TextWrapped("This panel follows the layout of GIMS Evo (3Doomer, kirill_mapper), the 3ds Max tool many of us learned with.");
         ImGui.Spacing();
-        if (ImGui.Button("Website", new Vector2(-1, 0))) try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://molossen.github.io/polymorph/") { UseShellExecute = true }); } catch { }
-        if (ImGui.Button("Preferences", new Vector2(-1, 0))) { prefsOpen = true; prefsSection = Array.IndexOf(PrefSections, "GTA & FiveM"); }
+        if (ImGui.Button(MoloMax.L.TL("Website"), new Vector2(-1, 0))) try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://molossen.github.io/polymorph/") { UseShellExecute = true }); } catch { }
+        if (ImGui.Button(MoloMax.L.TL("Preferences"), new Vector2(-1, 0))) { prefsOpen = true; prefsSection = Array.IndexOf(PrefSections, "GTA & FiveM"); }
     }
 }

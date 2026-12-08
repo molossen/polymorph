@@ -439,32 +439,32 @@ public sealed partial class EditorApp
             Ui.Label("Clone Options", Theme.Gold);
             ImGui.Separator();
             Ui.Label("Object", Theme.TextDim);
-            ImGui.RadioButton("Copy##sc", ref shiftCloneMode, 0);
-            ImGui.RadioButton("Instance##sc", ref shiftCloneMode, 1);
+            ImGui.RadioButton(MoloMax.L.TL("Copy##sc"), ref shiftCloneMode, 0);
+            ImGui.RadioButton(MoloMax.L.TL("Instance##sc"), ref shiftCloneMode, 1);
             Theme.Tip("Shares the mesh with the original: edit one, they all change. GTA: one model placed several times.");
             ImGui.SetNextItemWidth(120);
-            ImGui.InputInt("Number of copies", ref shiftCloneCount); shiftCloneCount = Math.Clamp(shiftCloneCount, 1, 1000);
+            ImGui.InputInt(MoloMax.L.TL("Number of copies"), ref shiftCloneCount); shiftCloneCount = Math.Clamp(shiftCloneCount, 1, 1000);
             if (shiftCloneDelta == Vector3.Zero && shiftCloneCount > 1) Ui.TextDisabled("More copies follow the move offset (Move tool).");
-            if (ImGui.Button("OK", new Vector2(80, 0)) || ImGui.IsKeyPressed(ImGuiKey.Enter)) { ImGui.CloseCurrentPopup(); FinishShiftClone(); }
+            if (ImGui.Button(MoloMax.L.TL("OK"), new Vector2(80, 0)) || ImGui.IsKeyPressed(ImGuiKey.Enter)) { ImGui.CloseCurrentPopup(); FinishShiftClone(); }
             ImGui.SameLine();
-            if (ImGui.Button("Cancel", new Vector2(80, 0)) || ImGui.IsKeyPressed(ImGuiKey.Escape)) { ImGui.CloseCurrentPopup(); CancelShiftClone(); }
+            if (ImGui.Button(MoloMax.L.TL("Cancel"), new Vector2(80, 0)) || ImGui.IsKeyPressed(ImGuiKey.Escape)) { ImGui.CloseCurrentPopup(); CancelShiftClone(); }
             ImGui.EndPopup();
         }
         // Clone Options (Ctrl+V)
         if (ImGui.BeginPopup("cloneopts"))
         {
-            ImGui.TextUnformatted("Clone Options");
+            ImGui.TextUnformatted(MoloMax.L.T("Clone Options"));
             ImGui.Separator();
             int mode = CloneAsInstance ? 1 : 0;
-            ImGui.RadioButton("Copy", ref mode, 0);
+            ImGui.RadioButton(MoloMax.L.TL("Copy"), ref mode, 0);
             Theme.Tip("A new, independent mesh");
-            ImGui.RadioButton("Instance", ref mode, 1);
+            ImGui.RadioButton(MoloMax.L.TL("Instance"), ref mode, 1);
             Theme.Tip("Shares the mesh with the original: edit one, they all change.\nGTA: one model, placed several times.");
             CloneAsInstance = mode == 1;
             Ui.TextDisabled("Shift+drag uses this choice too");
-            if (ImGui.Button("OK##2", new Vector2(80, 0)) || ImGui.IsKeyPressed(ImGuiKey.Enter)) { ImGui.CloseCurrentPopup(); CloneSelection(); }
+            if (ImGui.Button(MoloMax.L.TL("OK##2"), new Vector2(80, 0)) || ImGui.IsKeyPressed(ImGuiKey.Enter)) { ImGui.CloseCurrentPopup(); CloneSelection(); }
             ImGui.SameLine();
-            if (ImGui.Button("Cancel##2", new Vector2(80, 0)) || closeCloneOpts) { ImGui.CloseCurrentPopup(); closeCloneOpts = false; }
+            if (ImGui.Button(MoloMax.L.TL("Cancel##2"), new Vector2(80, 0)) || closeCloneOpts) { ImGui.CloseCurrentPopup(); closeCloneOpts = false; }
             ImGui.EndPopup();
         }
         bool edit = Level != SubObject.Object && Current != null;
@@ -472,20 +472,20 @@ public sealed partial class EditorApp
         if (ImGui.BeginPopup("add"))
         {
             Ui.TextDisabled("Add (at the 3D cursor)");
-            if (ImGui.BeginMenu("Mesh"))
+            if (ImGui.BeginMenu(MoloMax.L.TL("Mesh")))
             {
                 foreach (var k in new[] { CreateKind.Box, CreateKind.Plane, CreateKind.Sphere, CreateKind.Cylinder, CreateKind.Cone, CreateKind.Tube, CreateKind.Tufted })
                     if (ImGui.MenuItem(KindLabel(k))) AddPrimitive(k);
                 ImGui.EndMenu();
             }
-            if (ImGui.BeginMenu("GTA / MLO"))
+            if (ImGui.BeginMenu(MoloMax.L.TL("GTA / MLO")))
             {
                 foreach (var k in new[] { CreateKind.Room, CreateKind.Wall, CreateKind.Stairs, CreateKind.Door, CreateKind.Portal, CreateKind.CollisionBox })
                     if (ImGui.MenuItem(KindLabel(k))) AddPrimitive(k);
                 ImGui.EndMenu();
             }
             ImGui.Separator();
-            if (ImGui.MenuItem("Import model (GLB, glTF, OBJ)...", "Ctrl+Shift+O")) ImportDialog();
+            if (ImGui.MenuItem(MoloMax.L.TL("Import model (GLB, glTF, OBJ)..."), "Ctrl+Shift+O")) ImportDialog();
             ImGui.EndPopup();
         }
 
@@ -494,53 +494,53 @@ public sealed partial class EditorApp
             if (edit)
             {
                 Ui.TextDisabled("Delete");
-                if (ImGui.MenuItem("Vertices")) DoMesh("Delete Vertices", (o, m, s) => { MeshOps.DeleteVertices(m, s.VerticesOf(m, Level)); s.Clear(); });
-                if (ImGui.MenuItem("Edges")) DoMesh("Delete Edges", (o, m, s) => { var e = EdgesInScope(o, s); MeshOps.DeleteEdges(m, e); s.Clear(); });
-                if (ImGui.MenuItem("Faces")) DoMesh("Delete Faces", (o, m, s) => { MeshOps.DeleteFaces(m, FacesFromSelection(m, s)); s.Clear(); });
-                if (ImGui.MenuItem("Only Faces")) DoMesh("Delete Only Faces", (o, m, s) => { MeshOps.DeleteFaces(m, FacesFromSelection(m, s), false); s.Clear(); });
+                if (ImGui.MenuItem(MoloMax.L.TL("Vertices"))) DoMesh("Delete Vertices", (o, m, s) => { MeshOps.DeleteVertices(m, s.VerticesOf(m, Level)); s.Clear(); });
+                if (ImGui.MenuItem(MoloMax.L.TL("Edges"))) DoMesh("Delete Edges", (o, m, s) => { var e = EdgesInScope(o, s); MeshOps.DeleteEdges(m, e); s.Clear(); });
+                if (ImGui.MenuItem(MoloMax.L.TL("Faces"))) DoMesh("Delete Faces", (o, m, s) => { MeshOps.DeleteFaces(m, FacesFromSelection(m, s)); s.Clear(); });
+                if (ImGui.MenuItem(MoloMax.L.TL("Only Faces"))) DoMesh("Delete Only Faces", (o, m, s) => { MeshOps.DeleteFaces(m, FacesFromSelection(m, s), false); s.Clear(); });
                 ImGui.Separator();
-                if (ImGui.MenuItem("Dissolve Edges")) DoMesh("Dissolve Edges", (o, m, s) => { MeshOps.RemoveEdges(m, EdgesInScope(o, s), true); s.Clear(); });
+                if (ImGui.MenuItem(MoloMax.L.TL("Dissolve Edges"))) DoMesh("Dissolve Edges", (o, m, s) => { MeshOps.RemoveEdges(m, EdgesInScope(o, s), true); s.Clear(); });
             }
-            else if (ImGui.MenuItem("Delete")) DeleteSelection();
+            else if (ImGui.MenuItem(MoloMax.L.TL("Delete"))) DeleteSelection();
             ImGui.EndPopup();
         }
 
         if (ImGui.BeginPopup("merge"))
         {
             Ui.TextDisabled("Merge");
-            if (ImGui.MenuItem("At Center")) Collapse();
-            if (ImGui.MenuItem("At Cursor")) { SelectionToCursor(); Collapse(); }
-            if (ImGui.MenuItem("By Distance")) Weld(weldT);
+            if (ImGui.MenuItem(MoloMax.L.TL("At Center"))) Collapse();
+            if (ImGui.MenuItem(MoloMax.L.TL("At Cursor"))) { SelectionToCursor(); Collapse(); }
+            if (ImGui.MenuItem(MoloMax.L.TL("By Distance"))) Weld(weldT);
             ImGui.EndPopup();
         }
 
         if (ImGui.BeginPopup("normals"))
         {
             Ui.TextDisabled("Normals");
-            if (ImGui.MenuItem("Flip")) FlipFaces();
-            if (ImGui.MenuItem("Recalculate Outside", "Shift+N")) RecalcNormals(false);
-            if (ImGui.MenuItem("Recalculate Inside (MLO room)", "Ctrl+Shift+N")) RecalcNormals(true);
+            if (ImGui.MenuItem(MoloMax.L.TL("Flip"))) FlipFaces();
+            if (ImGui.MenuItem(MoloMax.L.TL("Recalculate Outside"), "Shift+N")) RecalcNormals(false);
+            if (ImGui.MenuItem(MoloMax.L.TL("Recalculate Inside (MLO room)"), "Ctrl+Shift+N")) RecalcNormals(true);
             ImGui.EndPopup();
         }
 
         if (ImGui.BeginPopup("apply"))
         {
             Ui.TextDisabled("Apply");
-            if (ImGui.MenuItem("Rotation & Scale")) ResetXForm();
-            if (ImGui.MenuItem("All Transforms")) ApplyAllTransforms();
+            if (ImGui.MenuItem(MoloMax.L.TL("Rotation & Scale"))) ResetXForm();
+            if (ImGui.MenuItem(MoloMax.L.TL("All Transforms"))) ApplyAllTransforms();
             ImGui.Separator();
-            if (ImGui.MenuItem("Origin to Geometry")) CenterPivot();
-            if (ImGui.MenuItem("Origin to Bottom")) PivotToBase();
-            if (ImGui.MenuItem("Origin to 3D Cursor")) OriginToCursor();
+            if (ImGui.MenuItem(MoloMax.L.TL("Origin to Geometry"))) CenterPivot();
+            if (ImGui.MenuItem(MoloMax.L.TL("Origin to Bottom"))) PivotToBase();
+            if (ImGui.MenuItem(MoloMax.L.TL("Origin to 3D Cursor"))) OriginToCursor();
             ImGui.EndPopup();
         }
 
         if (ImGui.BeginPopup("snap"))
         {
             Ui.TextDisabled("Snap");
-            if (ImGui.MenuItem("Selection to Cursor")) SelectionToCursor();
-            if (ImGui.MenuItem("Cursor to Selected")) CursorToSelected();
-            if (ImGui.MenuItem("Cursor to World Origin")) Cursor3D = Vector3.Zero;
+            if (ImGui.MenuItem(MoloMax.L.TL("Selection to Cursor"))) SelectionToCursor();
+            if (ImGui.MenuItem(MoloMax.L.TL("Cursor to Selected"))) CursorToSelected();
+            if (ImGui.MenuItem(MoloMax.L.TL("Cursor to World Origin"))) Cursor3D = Vector3.Zero;
             ImGui.EndPopup();
         }
 
@@ -551,9 +551,9 @@ public sealed partial class EditorApp
             Ui.TextDisabled("UV");
             UvMenuItems();
             ImGui.Separator();
-            if (ImGui.MenuItem("Box Map (1 m per tile)")) BoxMap(1f, true);
-            if (ImGui.MenuItem("Box Map (2 m per tile)")) BoxMap(2f, true);
-            if (ImGui.MenuItem("Box Map (0.5 m per tile)")) BoxMap(0.5f, true);
+            if (ImGui.MenuItem(MoloMax.L.TL("Box Map (1 m per tile)"))) BoxMap(1f, true);
+            if (ImGui.MenuItem(MoloMax.L.TL("Box Map (2 m per tile)"))) BoxMap(2f, true);
+            if (ImGui.MenuItem(MoloMax.L.TL("Box Map (0.5 m per tile)"))) BoxMap(0.5f, true);
             ImGui.EndPopup();
         }
 
@@ -565,10 +565,10 @@ public sealed partial class EditorApp
             Ui.TextDisabled("View");
             foreach (var (k, key) in new[] { (ViewKind.Front, "Numpad 1"), (ViewKind.Back, "Ctrl+Numpad 1"), (ViewKind.Right, "Numpad 3"), (ViewKind.Left, "Ctrl+Numpad 3"), (ViewKind.Top, "Numpad 7"), (ViewKind.Bottom, "Ctrl+Numpad 7") })
                 if (ImGui.MenuItem(k.ToString(), key)) cam.SetView(k);
-            if (ImGui.MenuItem("Perspective / Orthographic", "Numpad 5")) ToggleOrtho(cam);
+            if (ImGui.MenuItem(MoloMax.L.TL("Perspective / Orthographic"), "Numpad 5")) ToggleOrtho(cam);
             ImGui.Separator();
-            if (ImGui.MenuItem("Frame Selected", K("Numpad .", "F"))) FrameSelection();
-            if (ImGui.MenuItem("Frame All", K("Home", "A"))) FrameAll();
+            if (ImGui.MenuItem(MoloMax.L.TL("Frame Selected"), K("Numpad .", "F"))) FrameSelection();
+            if (ImGui.MenuItem(MoloMax.L.TL("Frame All"), K("Home", "A"))) FrameAll();
             ImGui.EndPopup();
         }
 
@@ -602,79 +602,79 @@ public sealed partial class EditorApp
         if (!edit)
         {
             Ui.TextDisabled("Object");
-            if (ImGui.MenuItem("Clone...", K("Shift+D", "Ctrl+V"), false, Selected.Count > 0)) OpenPopup("cloneopts");
+            if (ImGui.MenuItem(MoloMax.L.TL("Clone..."), K("Shift+D", "Ctrl+V"), false, Selected.Count > 0)) OpenPopup("cloneopts");
             Theme.Tip("Copy or instance (shares the mesh) of the selection");
-            if (ImGui.MenuItem("Join", "Ctrl+J", false, Selected.Count > 1)) JoinSelected();
-            if (ImGui.MenuItem("Edit Mode", "Tab", false, Current != null)) ToggleEditMode();
-            if (ImGui.MenuItem("Cut opening (door / window)", null, false, Current != null)) StartOpeningTool();
-            if (ImGui.MenuItem("Clean up (fewer edges, same shape)", null, false, Current != null)) CleanUpSelected();
+            if (ImGui.MenuItem(MoloMax.L.TL("Join"), "Ctrl+J", false, Selected.Count > 1)) JoinSelected();
+            if (ImGui.MenuItem(MoloMax.L.TL("Edit Mode"), "Tab", false, Current != null)) ToggleEditMode();
+            if (ImGui.MenuItem(MoloMax.L.TL("Cut opening (door / window)"), null, false, Current != null)) StartOpeningTool();
+            if (ImGui.MenuItem(MoloMax.L.TL("Clean up (fewer edges, same shape)"), null, false, Current != null)) CleanUpSelected();
             Theme.Tip("Wall Opening: drag a rectangle on the wall, pull its sides, Enter cuts. No cutter, no boolean to set up.");
-            if (ImGui.BeginMenu("Set Origin"))
+            if (ImGui.BeginMenu(MoloMax.L.TL("Set Origin")))
             {
-                if (ImGui.MenuItem("Origin to Geometry")) CenterPivot();
-                if (ImGui.MenuItem("Origin to Bottom")) PivotToBase();
-                if (ImGui.MenuItem("Origin to 3D Cursor")) OriginToCursor();
+                if (ImGui.MenuItem(MoloMax.L.TL("Origin to Geometry"))) CenterPivot();
+                if (ImGui.MenuItem(MoloMax.L.TL("Origin to Bottom"))) PivotToBase();
+                if (ImGui.MenuItem(MoloMax.L.TL("Origin to 3D Cursor"))) OriginToCursor();
                 ImGui.EndMenu();
             }
-            if (ImGui.MenuItem("Apply Rotation & Scale", K("Ctrl+A", ""))) ResetXForm();
-            if (ImGui.MenuItem("Shade Smooth (auto 40°)")) { var objs = SelObjects().ToList(); Do("Shade Smooth", () => { foreach (var o in objs) { MeshOps.AutoSmooth(o.Mesh, null, 40); o.Touch(); } }); }
-            if (ImGui.MenuItem("Move to (frame selected)", K("F / Numpad .", "F", "Z"), false, Selected.Count > 0)) FrameSelection();
-            if (ImGui.MenuItem("Molo One Click (normals)", null, false, Selected.Count > 0)) MoloOneClick();
+            if (ImGui.MenuItem(MoloMax.L.TL("Apply Rotation & Scale"), K("Ctrl+A", ""))) ResetXForm();
+            if (ImGui.MenuItem(MoloMax.L.TL("Shade Smooth (auto 40°)"))) { var objs = SelObjects().ToList(); Do("Shade Smooth", () => { foreach (var o in objs) { MeshOps.AutoSmooth(o.Mesh, null, 40); o.Touch(); } }); }
+            if (ImGui.MenuItem(MoloMax.L.TL("Move to (frame selected)"), K("F / Numpad .", "F", "Z"), false, Selected.Count > 0)) FrameSelection();
+            if (ImGui.MenuItem(MoloMax.L.TL("Molo One Click (normals)"), null, false, Selected.Count > 0)) MoloOneClick();
             Theme.Tip("Like the Molo One Click add-on: merge by distance 0.0001, triangles to quads, auto smooth 42°");
-            if (ImGui.MenuItem("Shade Flat")) { var objs = SelObjects().ToList(); Do("Shade Flat", () => { foreach (var o in objs) { MeshOps.ClearSmoothing(o.Mesh, Enumerable.Range(0, o.Mesh.Faces.Count)); o.Touch(); } }); }
+            if (ImGui.MenuItem(MoloMax.L.TL("Shade Flat"))) { var objs = SelObjects().ToList(); Do("Shade Flat", () => { foreach (var o in objs) { MeshOps.ClearSmoothing(o.Mesh, Enumerable.Range(0, o.Mesh.Faces.Count)); o.Touch(); } }); }
             UvMenu();
-            if (ImGui.MenuItem("Auto scale (GTA size)", null, false, Selected.Count > 0)) AutoScale();
-            if (ImGui.MenuItem("Add ped (scale)")) AddPedReference();
-            if (ImGui.MenuItem("Flip Normals", null, false, Selected.Count > 0)) { var objs = SelObjects().ToList(); Do("Flip Normals", () => { foreach (var o in objs) { MeshOps.FlipAll(o.Mesh); o.Touch(); } }); }
+            if (ImGui.MenuItem(MoloMax.L.TL("Auto scale (GTA size)"), null, false, Selected.Count > 0)) AutoScale();
+            if (ImGui.MenuItem(MoloMax.L.TL("Add ped (scale)"))) AddPedReference();
+            if (ImGui.MenuItem(MoloMax.L.TL("Flip Normals"), null, false, Selected.Count > 0)) { var objs = SelObjects().ToList(); Do("Flip Normals", () => { foreach (var o in objs) { MeshOps.FlipAll(o.Mesh); o.Touch(); } }); }
             ImGui.Separator();
             SendToModelMenuItem();
             HideMenuItems();
-            if (ImGui.MenuItem("Delete", K("X", "Del"), false, Selected.Count > 0)) DeleteSelection();
+            if (ImGui.MenuItem(MoloMax.L.TL("Delete"), K("X", "Del"), false, Selected.Count > 0)) DeleteSelection();
             ImGui.Separator();
-            if (ImGui.MenuItem("Add...", "Shift+A")) OpenPopup("add");
+            if (ImGui.MenuItem(MoloMax.L.TL("Add..."), "Shift+A")) OpenPopup("add");
             return;
         }
         Ui.TextDisabled(Level switch { SubObject.Vertex => "Vertex", SubObject.Edge or SubObject.Border => "Edge", _ => "Face" });
         if (Level is SubObject.Polygon or SubObject.Element)
         {
-            if (ImGui.MenuItem("Extrude Faces", K("E", "Ctrl+E"))) BeginModal(ModalKind.Extrude);
-            if (ImGui.MenuItem("Inset Faces", K("I", "I"))) BeginModal(ModalKind.Inset);
-            if (ImGui.MenuItem("Subdivide (Tessellate)")) Tessellate();
-            if (ImGui.MenuItem("Separate (Detach)", "P")) DetachFaces(false);
-            bool br = ImGui.MenuItem("Bridge"); TutRect("bridge_face");
+            if (ImGui.MenuItem(MoloMax.L.TL("Extrude Faces"), K("E", "Ctrl+E"))) BeginModal(ModalKind.Extrude);
+            if (ImGui.MenuItem(MoloMax.L.TL("Inset Faces"), K("I", "I"))) BeginModal(ModalKind.Inset);
+            if (ImGui.MenuItem(MoloMax.L.TL("Subdivide (Tessellate)"))) Tessellate();
+            if (ImGui.MenuItem(MoloMax.L.TL("Separate (Detach)"), "P")) DetachFaces(false);
+            bool br = ImGui.MenuItem(MoloMax.L.TL("Bridge")); TutRect("bridge_face");
             if (br) Bridge();
             Theme.Tip("Joins two faces (or two groups of faces) with a tube, any corner counts");
         }
         if (Level is SubObject.Edge or SubObject.Border)
         {
-            if (ImGui.MenuItem("Loop Cut", "Ctrl+R")) BeginModal(ModalKind.LoopCut);
-            if (ImGui.MenuItem("Bridge")) Bridge();
+            if (ImGui.MenuItem(MoloMax.L.TL("Loop Cut"), "Ctrl+R")) BeginModal(ModalKind.LoopCut);
+            if (ImGui.MenuItem(MoloMax.L.TL("Bridge"))) Bridge();
             Theme.Tip("Joins two edges, two edge chains or two loops with new faces");
-            if (ImGui.MenuItem("Connect (subdivide ring)")) ConnectEdges();
-            if (ImGui.MenuItem("Select Loop")) Loop();
-            if (ImGui.MenuItem("Select Ring")) Ring();
-            if (ImGui.MenuItem("Dissolve Edges")) RemoveEdges(true);
-            if (ImGui.MenuItem("Fill Hole (Cap)")) Cap();
+            if (ImGui.MenuItem(MoloMax.L.TL("Connect (subdivide ring)"))) ConnectEdges();
+            if (ImGui.MenuItem(MoloMax.L.TL("Select Loop"))) Loop();
+            if (ImGui.MenuItem(MoloMax.L.TL("Select Ring"))) Ring();
+            if (ImGui.MenuItem(MoloMax.L.TL("Dissolve Edges"))) RemoveEdges(true);
+            if (ImGui.MenuItem(MoloMax.L.TL("Fill Hole (Cap)"))) Cap();
         }
         if (Level == SubObject.Vertex)
         {
-            if (ImGui.MenuItem("Merge at Center", "M")) Collapse();
-            if (ImGui.MenuItem("Merge by Distance")) Weld(weldT);
+            if (ImGui.MenuItem(MoloMax.L.TL("Merge at Center"), "M")) Collapse();
+            if (ImGui.MenuItem(MoloMax.L.TL("Merge by Distance"))) Weld(weldT);
         }
-        if (Level is SubObject.Vertex or SubObject.Edge or SubObject.Border && ImGui.MenuItem("Separate (Detach)", "P")) DetachFaces(false);
-        if (ImGui.MenuItem("Make Face", K("F", ""))) MakeFace();
-        if (Level is not (SubObject.Edge or SubObject.Border) && ImGui.MenuItem("Loop Cut", "Ctrl+R")) BeginModal(ModalKind.LoopCut); // already in the edge section
+        if (Level is SubObject.Vertex or SubObject.Edge or SubObject.Border && ImGui.MenuItem(MoloMax.L.TL("Separate (Detach)"), "P")) DetachFaces(false);
+        if (ImGui.MenuItem(MoloMax.L.TL("Make Face"), K("F", ""))) MakeFace();
+        if (Level is not (SubObject.Edge or SubObject.Border) && ImGui.MenuItem(MoloMax.L.TL("Loop Cut"), "Ctrl+R")) BeginModal(ModalKind.LoopCut); // already in the edge section
         ImGui.Separator();
         UvMenu();
-        if (ImGui.MenuItem("Flip Normals")) FlipFaces();
-        if (ImGui.MenuItem("Recalculate Normals Outside", "Shift+N")) RecalcNormals(false);
-        if (ImGui.MenuItem("Recalculate Normals Inside", "Ctrl+Shift+N")) RecalcNormals(true);
+        if (ImGui.MenuItem(MoloMax.L.TL("Flip Normals"))) FlipFaces();
+        if (ImGui.MenuItem(MoloMax.L.TL("Recalculate Normals Outside"), "Shift+N")) RecalcNormals(false);
+        if (ImGui.MenuItem(MoloMax.L.TL("Recalculate Normals Inside"), "Ctrl+Shift+N")) RecalcNormals(true);
         ImGui.Separator();
-        if (ImGui.MenuItem("Select All", K("A", "Ctrl+A"))) SelectAll();
-        if (ImGui.MenuItem("Select Linked", "Ctrl+L")) SelectLinked();
-        if (ImGui.MenuItem("Delete", K("X", "Del"))) MaxDelete();
+        if (ImGui.MenuItem(MoloMax.L.TL("Select All"), K("A", "Ctrl+A"))) SelectAll();
+        if (ImGui.MenuItem(MoloMax.L.TL("Select Linked"), "Ctrl+L")) SelectLinked();
+        if (ImGui.MenuItem(MoloMax.L.TL("Delete"), K("X", "Del"))) MaxDelete();
         ImGui.Separator();
-        if (ImGui.MenuItem("Object Mode", "Tab")) ToggleEditMode();
+        if (ImGui.MenuItem(MoloMax.L.TL("Object Mode"), "Tab")) ToggleEditMode();
     }
 
     // ---------------------------------------------------------------- 3ds Max quad menu
@@ -707,21 +707,21 @@ public sealed partial class EditorApp
         {
             foreach (var (l, n) in new[] { (SubObject.Vertex, "Vertex"), (SubObject.Edge, "Edge"), (SubObject.Border, "Border"), (SubObject.Polygon, "Polygon"), (SubObject.Element, "Element") })
                 if (ImGui.MenuItem(n, ((int)l).ToString(), Level == l)) SetLevelDirect(l);
-            if (ImGui.MenuItem("Top-level", "6")) { lastEditLevel = Level; Level = SubObject.Object; }
+            if (ImGui.MenuItem(MoloMax.L.TL("Top-level"), "6")) { lastEditLevel = Level; Level = SubObject.Object; }
         }
         else
         {
-            if (ImGui.BeginMenu("Create"))
+            if (ImGui.BeginMenu(MoloMax.L.TL("Create")))
             {
                 foreach (CreateKind k in Enum.GetValues<CreateKind>())
                     if (k != CreateKind.None && ImGui.MenuItem(KindLabel(k))) { AddPrimitive(k); lastCreateKind = k; }
                 ImGui.EndMenu();
             }
-            if (ImGui.MenuItem("Import model...", "Ctrl+Shift+O")) ImportDialog();
-            if (ImGui.MenuItem("Editable Poly: Vertex", "1", false, Current != null)) SetLevelDirect(SubObject.Vertex);
-            if (ImGui.MenuItem("Editable Poly: Polygon", "4", false, Current != null)) SetLevelDirect(SubObject.Polygon);
-            if (ImGui.MenuItem("Attach (Join)", null, false, Selected.Count > 1)) JoinSelected();
-            if (ImGui.MenuItem("Molo One Click (normals)", null, false, Selected.Count > 0)) MoloOneClick();
+            if (ImGui.MenuItem(MoloMax.L.TL("Import model..."), "Ctrl+Shift+O")) ImportDialog();
+            if (ImGui.MenuItem(MoloMax.L.TL("Editable Poly: Vertex"), "1", false, Current != null)) SetLevelDirect(SubObject.Vertex);
+            if (ImGui.MenuItem(MoloMax.L.TL("Editable Poly: Polygon"), "4", false, Current != null)) SetLevelDirect(SubObject.Polygon);
+            if (ImGui.MenuItem(MoloMax.L.TL("Attach (Join)"), null, false, Selected.Count > 1)) JoinSelected();
+            if (ImGui.MenuItem(MoloMax.L.TL("Molo One Click (normals)"), null, false, Selected.Count > 0)) MoloOneClick();
         }
 
         // ---- top right: display
@@ -729,9 +729,9 @@ public sealed partial class EditorApp
         QuadHeader("display");
         HideMenuItems();
         var vp = Viewports[ActiveViewport];
-        if (ImGui.MenuItem("Edged Faces", "F4", vp.EdgedFaces)) vp.EdgedFaces ^= true;
-        if (ImGui.MenuItem("Face Orientation", null, FaceOrientation)) FaceOrientation = !FaceOrientation;
-        if (ImGui.MenuItem("Wireframe", K("Shift+Z", "Alt+W", "F3"), vp.WireframeOnly)) vp.WireframeOnly ^= true;
+        if (ImGui.MenuItem(MoloMax.L.TL("Edged Faces"), "F4", vp.EdgedFaces)) vp.EdgedFaces ^= true;
+        if (ImGui.MenuItem(MoloMax.L.TL("Face Orientation"), null, FaceOrientation)) FaceOrientation = !FaceOrientation;
+        if (ImGui.MenuItem(MoloMax.L.TL("Wireframe"), K("Shift+Z", "Alt+W", "F3"), vp.WireframeOnly)) vp.WireframeOnly ^= true;
 
         ImGui.TableNextRow();
 
@@ -742,76 +742,76 @@ public sealed partial class EditorApp
         {
             if (Level is SubObject.Polygon or SubObject.Element)
             {
-                if (ImGui.MenuItem("Extrude", "Shift+E")) BeginModal(ModalKind.Extrude);
-                if (ImGui.MenuItem("Inset")) BeginModal(ModalKind.Inset);
-                if (ImGui.MenuItem("Bevel")) BevelFaces(bevelH, bevelO, byPolygon);
-                if (ImGui.MenuItem("Tessellate")) Tessellate();
-                if (ImGui.MenuItem("Detach")) DetachFaces(false);
-                if (ImGui.MenuItem("Flip")) FlipFaces();
+                if (ImGui.MenuItem(MoloMax.L.TL("Extrude"), "Shift+E")) BeginModal(ModalKind.Extrude);
+                if (ImGui.MenuItem(MoloMax.L.TL("Inset"))) BeginModal(ModalKind.Inset);
+                if (ImGui.MenuItem(MoloMax.L.TL("Bevel"))) BevelFaces(bevelH, bevelO, byPolygon);
+                if (ImGui.MenuItem(MoloMax.L.TL("Tessellate"))) Tessellate();
+                if (ImGui.MenuItem(MoloMax.L.TL("Detach"))) DetachFaces(false);
+                if (ImGui.MenuItem(MoloMax.L.TL("Flip"))) FlipFaces();
             }
             if (Level is SubObject.Edge or SubObject.Border)
             {
-                if (ImGui.MenuItem("Connect", "Ctrl+Shift+E")) ConnectEdges();
-                if (ImGui.MenuItem("Swift Loop")) BeginModal(ModalKind.LoopCut);
-                if (ImGui.MenuItem("Remove", "Backspace")) MaxRemove();
-                if (ImGui.MenuItem("Cap")) Cap();
+                if (ImGui.MenuItem(MoloMax.L.TL("Connect"), "Ctrl+Shift+E")) ConnectEdges();
+                if (ImGui.MenuItem(MoloMax.L.TL("Swift Loop"))) BeginModal(ModalKind.LoopCut);
+                if (ImGui.MenuItem(MoloMax.L.TL("Remove"), "Backspace")) MaxRemove();
+                if (ImGui.MenuItem(MoloMax.L.TL("Cap"))) Cap();
             }
             if (Level == SubObject.Vertex)
             {
-                if (ImGui.MenuItem("Weld")) Weld(weldT);
-                if (ImGui.MenuItem("Collapse", "Ctrl+Alt+C")) Collapse();
-                if (ImGui.MenuItem("Remove", "Backspace")) MaxRemove();
-                if (ImGui.MenuItem("Swift Loop")) BeginModal(ModalKind.LoopCut);
+                if (ImGui.MenuItem(MoloMax.L.TL("Weld"))) Weld(weldT);
+                if (ImGui.MenuItem(MoloMax.L.TL("Collapse"), "Ctrl+Alt+C")) Collapse();
+                if (ImGui.MenuItem(MoloMax.L.TL("Remove"), "Backspace")) MaxRemove();
+                if (ImGui.MenuItem(MoloMax.L.TL("Swift Loop"))) BeginModal(ModalKind.LoopCut);
             }
-            if (Level is SubObject.Vertex or SubObject.Edge or SubObject.Border && ImGui.MenuItem("Detach##ve")) DetachFaces(false);
-            if (ImGui.BeginMenu("Make Planar"))
+            if (Level is SubObject.Vertex or SubObject.Edge or SubObject.Border && ImGui.MenuItem(MoloMax.L.TL("Detach##ve"))) DetachFaces(false);
+            if (ImGui.BeginMenu(MoloMax.L.TL("Make Planar")))
             {
-                if (ImGui.MenuItem("Level (same Z)")) MakePlanar(2);
-                if (ImGui.MenuItem("Same X")) MakePlanar(0);
-                if (ImGui.MenuItem("Same Y")) MakePlanar(1);
-                if (ImGui.MenuItem("Best-fit plane")) MakePlanar(-1);
+                if (ImGui.MenuItem(MoloMax.L.TL("Level (same Z)"))) MakePlanar(2);
+                if (ImGui.MenuItem(MoloMax.L.TL("Same X"))) MakePlanar(0);
+                if (ImGui.MenuItem(MoloMax.L.TL("Same Y"))) MakePlanar(1);
+                if (ImGui.MenuItem(MoloMax.L.TL("Best-fit plane"))) MakePlanar(-1);
                 ImGui.EndMenu();
             }
-            if (ImGui.MenuItem("Create (Make Face)")) MakeFace();
-            if (ImGui.MenuItem("Normals Inside (MLO room)")) RecalcNormals(true);
-            if (ImGui.MenuItem("Normals Outside")) RecalcNormals(false);
+            if (ImGui.MenuItem(MoloMax.L.TL("Create (Make Face)"))) MakeFace();
+            if (ImGui.MenuItem(MoloMax.L.TL("Normals Inside (MLO room)"))) RecalcNormals(true);
+            if (ImGui.MenuItem(MoloMax.L.TL("Normals Outside"))) RecalcNormals(false);
         }
         else
         {
-            if (ImGui.MenuItem("Reset XForm")) ResetXForm();
-            if (ImGui.MenuItem("Pivot: Center")) CenterPivot();
-            if (ImGui.MenuItem("Pivot: Bottom")) PivotToBase();
-            if (ImGui.BeginMenu("Mirror"))
+            if (ImGui.MenuItem(MoloMax.L.TL("Reset XForm"))) ResetXForm();
+            if (ImGui.MenuItem(MoloMax.L.TL("Pivot: Center"))) CenterPivot();
+            if (ImGui.MenuItem(MoloMax.L.TL("Pivot: Bottom"))) PivotToBase();
+            if (ImGui.BeginMenu(MoloMax.L.TL("Mirror")))
             {
-                if (ImGui.MenuItem("X")) MirrorObjects(0);
-                if (ImGui.MenuItem("Y")) MirrorObjects(1);
-                if (ImGui.MenuItem("Z")) MirrorObjects(2);
+                if (ImGui.MenuItem(MoloMax.L.TL("X"))) MirrorObjects(0);
+                if (ImGui.MenuItem(MoloMax.L.TL("Y"))) MirrorObjects(1);
+                if (ImGui.MenuItem(MoloMax.L.TL("Z"))) MirrorObjects(2);
                 ImGui.EndMenu();
             }
-            if (ImGui.MenuItem("Material Editor", "M")) materialEditorOpen = true;
-            if (ImGui.MenuItem("Delete", "Del", false, Selected.Count > 0)) DeleteSelection();
+            if (ImGui.MenuItem(MoloMax.L.TL("Material Editor"), "M")) materialEditorOpen = true;
+            if (ImGui.MenuItem(MoloMax.L.TL("Delete"), "Del", false, Selected.Count > 0)) DeleteSelection();
         }
 
         // ---- bottom right: transform
         ImGui.TableNextColumn();
         QuadHeader("transform");
-        if (ImGui.MenuItem("Move", "W", Tool == Tool.Move)) Tool = Tool.Move;
-        if (ImGui.MenuItem("Rotate", "E", Tool == Tool.Rotate)) Tool = Tool.Rotate;
-        if (ImGui.MenuItem("Scale", "R", Tool == Tool.Scale)) Tool = Tool.Scale;
-        if (ImGui.MenuItem("Select", "Q", Tool == Tool.Select)) Tool = Tool.Select;
+        if (ImGui.MenuItem(MoloMax.L.TL("Move"), "W", Tool == Tool.Move)) Tool = Tool.Move;
+        if (ImGui.MenuItem(MoloMax.L.TL("Rotate"), "E", Tool == Tool.Rotate)) Tool = Tool.Rotate;
+        if (ImGui.MenuItem(MoloMax.L.TL("Scale"), "R", Tool == Tool.Scale)) Tool = Tool.Scale;
+        if (ImGui.MenuItem(MoloMax.L.TL("Select"), "Q", Tool == Tool.Select)) Tool = Tool.Select;
         if (edit)
         {
-            if (ImGui.MenuItem("Select Loop", "Alt+L")) Loop();
-            if (ImGui.MenuItem("Select Ring", "Alt+R")) Ring();
-            if (ImGui.MenuItem("Grow")) Grow();
-            if (ImGui.MenuItem("Shrink")) Shrink();
+            if (ImGui.MenuItem(MoloMax.L.TL("Select Loop"), "Alt+L")) Loop();
+            if (ImGui.MenuItem(MoloMax.L.TL("Select Ring"), "Alt+R")) Ring();
+            if (ImGui.MenuItem(MoloMax.L.TL("Grow"))) Grow();
+            if (ImGui.MenuItem(MoloMax.L.TL("Shrink"))) Shrink();
         }
         else
         {
-            if (ImGui.MenuItem("Clone", "Ctrl+V / Shift+drag", false, Selected.Count > 0)) OpenPopup("cloneopts");
-            if (ImGui.MenuItem("Instance", null, false, Selected.Count > 0)) CloneSelection(true);
-            if (ImGui.MenuItem("Rename", "F2", false, Current != null)) { renameId = Current.Id; renameBuf = Current.Name; renameFocus = true; }
-            if (ImGui.MenuItem("Select by Name...", "H")) { OpenPopup("selectbyname"); selectByNameFilter = ""; }
+            if (ImGui.MenuItem(MoloMax.L.TL("Clone"), "Ctrl+V / Shift+drag", false, Selected.Count > 0)) OpenPopup("cloneopts");
+            if (ImGui.MenuItem(MoloMax.L.TL("Instance"), null, false, Selected.Count > 0)) CloneSelection(true);
+            if (ImGui.MenuItem(MoloMax.L.TL("Rename"), "F2", false, Current != null)) { renameId = Current.Id; renameBuf = Current.Name; renameFocus = true; }
+            if (ImGui.MenuItem(MoloMax.L.TL("Select by Name..."), "H")) { OpenPopup("selectbyname"); selectByNameFilter = ""; }
         }
         ImGui.EndTable();
     }
@@ -828,7 +828,7 @@ public sealed partial class EditorApp
         Ui.Text("Select From Scene");
         ImGui.SetNextItemWidth(-1);
         if (ImGui.IsWindowAppearing()) ImGui.SetKeyboardFocusHere();
-        bool enter = ImGui.InputTextWithHint("##sbn", "Find...", ref selectByNameFilter, 64, ImGuiInputTextFlags.EnterReturnsTrue);
+        bool enter = ImGui.InputTextWithHint(MoloMax.L.TL("##sbn"), "Find...", ref selectByNameFilter, 64, ImGuiInputTextFlags.EnterReturnsTrue);
         ImGui.BeginChild("##sbnlist", new Vector2(0, -30), ImGuiChildFlags.Borders);
         var matches = Scene.Objects.Where(o => selectByNameFilter.Length == 0 || o.Name.Contains(selectByNameFilter, StringComparison.OrdinalIgnoreCase)).ToList();
         foreach (var o in matches)
@@ -843,7 +843,7 @@ public sealed partial class EditorApp
         }
         ImGui.EndChild();
         if (enter && matches.Count > 0) { Selected.Clear(); foreach (var o in matches) Selected.Add(o.Id); ActiveId = matches[0].Id; SelectionChanged(); ImGui.CloseCurrentPopup(); }
-        if (ImGui.Button("OK##3", new Vector2(100, 0))) ImGui.CloseCurrentPopup();
+        if (ImGui.Button(MoloMax.L.TL("OK##3"), new Vector2(100, 0))) ImGui.CloseCurrentPopup();
         ImGui.SameLine(); Ui.TextDisabled($"{matches.Count} object(s)");
         ImGui.EndPopup();
     }

@@ -101,7 +101,7 @@ public sealed partial class EditorApp
         {
             RoomMaterialOptions();
             RoomFinishOptions();
-            if (ImGui.Button("Finish the selected rooms", new Vector2(-1, 28))) FinishSelectedRooms();
+            if (ImGui.Button(MoloMax.L.TL("Finish the selected rooms"), new Vector2(-1, 28))) FinishSelectedRooms();
         }
         if (Ui.Header("Mouldings (baseboard, cornice, casings)")) ToolsTrims(cur);
         if (Ui.Header("Decals: fake AO, dirt, wear, smooth edge")) ToolsStrips(cur);
@@ -121,19 +121,19 @@ public sealed partial class EditorApp
     {
         Ui.TextWrapped("Select a wall face (Polygon mode) of a room or wall, then cut. Between two rooms, the facing room is cut too and the door goes in the gap: the MLO portal is found by itself.");
         float w2 = (ImGui.GetContentRegionAvail().X - 4) / 2;
-        ImGui.SetNextItemWidth(w2); ImGui.DragFloat("##dw", ref toolDoorW, 0.01f, 0.4f, 6f, "W %.2f m"); ImGui.SameLine();
-        ImGui.SetNextItemWidth(-1); ImGui.DragFloat("##dh", ref toolDoorH, 0.01f, 0.5f, 6f, "H %.2f m");
-        ImGui.SetNextItemWidth(w2); ImGui.DragFloat("##doff", ref toolDoorOffset, 0.01f, -20f, 20f, "Offset %.2f m"); ImGui.SameLine();
-        if (ImGui.Button("GTA door 1.20 x 2.30", new Vector2(-1, 0))) { toolDoorW = 1.2f; toolDoorH = 2.3f; }
-        ImGui.Checkbox("Door leaf", ref toolDoorLeaf); ImGui.SameLine();
-        ImGui.Checkbox("Casing", ref toolDoorCasing); ImGui.SameLine();
-        ImGui.Checkbox("Facing room", ref toolDoorFacing);
-        if (ImGui.Button("CUT DOORWAY", new Vector2(-1, 28))) CutOpening(cur, toolDoorW, toolDoorH, toolDoorOffset, 0, true);
+        ImGui.SetNextItemWidth(w2); ImGui.DragFloat(MoloMax.L.TL("##dw"), ref toolDoorW, 0.01f, 0.4f, 6f, "W %.2f m"); ImGui.SameLine();
+        ImGui.SetNextItemWidth(-1); ImGui.DragFloat(MoloMax.L.TL("##dh"), ref toolDoorH, 0.01f, 0.5f, 6f, "H %.2f m");
+        ImGui.SetNextItemWidth(w2); ImGui.DragFloat(MoloMax.L.TL("##doff"), ref toolDoorOffset, 0.01f, -20f, 20f, "Offset %.2f m"); ImGui.SameLine();
+        if (ImGui.Button(MoloMax.L.TL("GTA door 1.20 x 2.30"), new Vector2(-1, 0))) { toolDoorW = 1.2f; toolDoorH = 2.3f; }
+        ImGui.Checkbox(MoloMax.L.TL("Door leaf"), ref toolDoorLeaf); ImGui.SameLine();
+        ImGui.Checkbox(MoloMax.L.TL("Casing"), ref toolDoorCasing); ImGui.SameLine();
+        ImGui.Checkbox(MoloMax.L.TL("Facing room"), ref toolDoorFacing);
+        if (ImGui.Button(MoloMax.L.TL("CUT DOORWAY"), new Vector2(-1, 28))) CutOpening(cur, toolDoorW, toolDoorH, toolDoorOffset, 0, true);
         ImGui.Separator();
-        ImGui.SetNextItemWidth(w2); ImGui.DragFloat("##ww", ref toolWinW, 0.01f, 0.2f, 6f, "W %.2f m"); ImGui.SameLine();
-        ImGui.SetNextItemWidth(-1); ImGui.DragFloat("##wh", ref toolWinH, 0.01f, 0.2f, 6f, "H %.2f m");
-        ImGui.SetNextItemWidth(w2); ImGui.DragFloat("##ws", ref toolWinSill, 0.01f, 0f, 5f, "Sill %.2f m"); ImGui.SameLine();
-        if (ImGui.Button("CUT WINDOW", new Vector2(-1, 0))) CutOpening(cur, toolWinW, toolWinH, toolDoorOffset, toolWinSill, false);
+        ImGui.SetNextItemWidth(w2); ImGui.DragFloat(MoloMax.L.TL("##ww"), ref toolWinW, 0.01f, 0.2f, 6f, "W %.2f m"); ImGui.SameLine();
+        ImGui.SetNextItemWidth(-1); ImGui.DragFloat(MoloMax.L.TL("##wh"), ref toolWinH, 0.01f, 0.2f, 6f, "H %.2f m");
+        ImGui.SetNextItemWidth(w2); ImGui.DragFloat(MoloMax.L.TL("##ws"), ref toolWinSill, 0.01f, 0f, 5f, "Sill %.2f m"); ImGui.SameLine();
+        if (ImGui.Button(MoloMax.L.TL("CUT WINDOW"), new Vector2(-1, 0))) CutOpening(cur, toolWinW, toolWinH, toolDoorOffset, toolWinSill, false);
     }
 
     void CutOpening(SceneObject cur, float w, float h, float offset, float sill, bool door)
@@ -230,24 +230,24 @@ public sealed partial class EditorApp
     void ToolsTrims(SceneObject cur)
     {
         int kind = (int)toolTrim.Kind;
-        if (ImGui.Combo("Type##trim", ref kind, new[] { "Baseboard", "Cornice", "Door casing", "Window casing" }, 4))
+        if (ImGui.Combo(MoloMax.L.TL("Type##trim"), ref kind, new[] { "Baseboard", "Cornice", "Door casing", "Window casing" }, 4))
         {
             var k = (TrimKind)kind;
             var fresh = k is TrimKind.DoorFrame or TrimKind.WindowFrame ? TrimSettings.Frame(k) : new TrimSettings { Kind = k };
             CopyTrim(fresh, toolTrim);
         }
         float w2 = (ImGui.GetContentRegionAvail().X - 4) / 2;
-        ImGui.SetNextItemWidth(w2); ImGui.DragFloat("##th", ref toolTrim.Height, 0.001f, 0.01f, 1f, "Height %.3f m"); ImGui.SameLine();
-        ImGui.SetNextItemWidth(-1); ImGui.DragFloat("##td", ref toolTrim.Depth, 0.001f, 0.002f, 0.3f, "Depth %.3f m");
+        ImGui.SetNextItemWidth(w2); ImGui.DragFloat(MoloMax.L.TL("##th"), ref toolTrim.Height, 0.001f, 0.01f, 1f, "Height %.3f m"); ImGui.SameLine();
+        ImGui.SetNextItemWidth(-1); ImGui.DragFloat(MoloMax.L.TL("##td"), ref toolTrim.Depth, 0.001f, 0.002f, 0.3f, "Depth %.3f m");
         var edges = new[] { "Square", "Chamfer", "Round", "Cove", "Ogee", "Step" };
         int ie = (int)toolTrim.Inner, oe = (int)toolTrim.Outer;
-        ImGui.SetNextItemWidth(w2); if (ImGui.Combo("##tin", ref ie, edges, edges.Length)) toolTrim.Inner = (TrimEdge)ie; ImGui.SameLine();
-        ImGui.SetNextItemWidth(-1); if (ImGui.Combo("##tout", ref oe, edges, edges.Length)) toolTrim.Outer = (TrimEdge)oe;
-        ImGui.SetNextItemWidth(w2); ImGui.SliderFloat("##tia", ref toolTrim.InnerAmount, 0, 0.98f, "inner %.2f"); ImGui.SameLine();
-        ImGui.SetNextItemWidth(-1); ImGui.SliderFloat("##toa", ref toolTrim.OuterAmount, 0, 0.98f, "outer %.2f");
-        ImGui.Checkbox("Cap ends", ref toolTrim.CapEnds); ImGui.SameLine(); ImGui.Checkbox("Flip side", ref toolTrim.Flip);
+        ImGui.SetNextItemWidth(w2); if (ImGui.Combo(MoloMax.L.TL("##tin"), ref ie, edges, edges.Length)) toolTrim.Inner = (TrimEdge)ie; ImGui.SameLine();
+        ImGui.SetNextItemWidth(-1); if (ImGui.Combo(MoloMax.L.TL("##tout"), ref oe, edges, edges.Length)) toolTrim.Outer = (TrimEdge)oe;
+        ImGui.SetNextItemWidth(w2); ImGui.SliderFloat(MoloMax.L.TL("##tia"), ref toolTrim.InnerAmount, 0, 0.98f, "inner %.2f"); ImGui.SameLine();
+        ImGui.SetNextItemWidth(-1); ImGui.SliderFloat(MoloMax.L.TL("##toa"), ref toolTrim.OuterAmount, 0, 0.98f, "outer %.2f");
+        ImGui.Checkbox(MoloMax.L.TL("Cap ends"), ref toolTrim.CapEnds); ImGui.SameLine(); ImGui.Checkbox(MoloMax.L.TL("Flip side"), ref toolTrim.Flip);
         DrawProfilePreview(TrimSweep.Profile(toolTrim));
-        if (ImGui.Button("Build on selected edges", new Vector2(-1, 0))) BuildTrim(cur, false);
+        if (ImGui.Button(MoloMax.L.TL("Build on selected edges"), new Vector2(-1, 0))) BuildTrim(cur, false);
         if (toolTrim.Kind is TrimKind.Baseboard or TrimKind.Cornice && ImGui.Button(toolTrim.Kind == TrimKind.Baseboard ? "Baseboard around selected rooms" : "Cornice around selected rooms", new Vector2(-1, 0))) BuildTrim(cur, true);
     }
 
@@ -316,18 +316,18 @@ public sealed partial class EditorApp
     {
         Ui.TextWrapped("Select edges in Edge mode (corners, floor edges, door edges). The strip lies on the faces next to each edge, mitred at corners.");
         float w2 = (ImGui.GetContentRegionAvail().X - 4) / 2;
-        ImGui.SetNextItemWidth(w2); ImGui.DragFloat("##sw", ref toolStrip.Width, 0.002f, 0.005f, 1f, "Width %.3f m"); ImGui.SameLine();
-        ImGui.SetNextItemWidth(-1); ImGui.DragFloat("##so", ref toolStrip.Offset, 0.0002f, 0f, 0.02f, "Lift %.4f m");
-        ImGui.SetNextItemWidth(w2); ImGui.SliderFloat("##sac", ref toolAoCenter, 0, 1, "centre %.2f"); ImGui.SameLine();
-        ImGui.SetNextItemWidth(-1); ImGui.SliderFloat("##sao", ref toolAoOuter, 0, 1, "border %.2f");
-        ImGui.Checkbox("One side only", ref toolStrip.OneSided); ImGui.SameLine(); ImGui.Checkbox("Flip", ref toolStrip.Flip);
+        ImGui.SetNextItemWidth(w2); ImGui.DragFloat(MoloMax.L.TL("##sw"), ref toolStrip.Width, 0.002f, 0.005f, 1f, "Width %.3f m"); ImGui.SameLine();
+        ImGui.SetNextItemWidth(-1); ImGui.DragFloat(MoloMax.L.TL("##so"), ref toolStrip.Offset, 0.0002f, 0f, 0.02f, "Lift %.4f m");
+        ImGui.SetNextItemWidth(w2); ImGui.SliderFloat(MoloMax.L.TL("##sac"), ref toolAoCenter, 0, 1, "centre %.2f"); ImGui.SameLine();
+        ImGui.SetNextItemWidth(-1); ImGui.SliderFloat(MoloMax.L.TL("##sao"), ref toolAoOuter, 0, 1, "border %.2f");
+        ImGui.Checkbox(MoloMax.L.TL("One side only"), ref toolStrip.OneSided); ImGui.SameLine(); ImGui.Checkbox(MoloMax.L.TL("Flip"), ref toolStrip.Flip);
         float w4 = (ImGui.GetContentRegionAvail().X - 12) / 4;
-        if (ImGui.Button("Fake AO", new Vector2(w4, 26))) BuildStrip(cur, "fake_ao"); Theme.Tip("Soft dark corner (decal.sps).");
-        ImGui.SameLine(); if (ImGui.Button("Edge dirt", new Vector2(w4, 26))) BuildStrip(cur, "edge_dirt"); Theme.Tip("Grime along edges (decal.sps, noise).");
-        ImGui.SameLine(); if (ImGui.Button("Edge wear", new Vector2(w4, 26))) BuildStrip(cur, "edge_wear"); Theme.Tip("Chipped edges (decal_normal_only.sps).");
-        ImGui.SameLine(); if (ImGui.Button("Smooth edge", new Vector2(-1, 26))) BuildStrip(cur, "smooth_edge"); Theme.Tip("Hard edge reads rounded (decal_normal_only.sps).");
-        ImGui.SetNextItemWidth(w2); ImGui.SliderFloat("##wst", ref toolWearStrength, 0.5f, 8, "wear %.1f"); ImGui.SameLine();
-        ImGui.SetNextItemWidth(-1); ImGui.SliderFloat("##wdm", ref toolWearDamage, 0, 1, "chips %.2f");
+        if (ImGui.Button(MoloMax.L.TL("Fake AO"), new Vector2(w4, 26))) BuildStrip(cur, "fake_ao"); Theme.Tip("Soft dark corner (decal.sps).");
+        ImGui.SameLine(); if (ImGui.Button(MoloMax.L.TL("Edge dirt"), new Vector2(w4, 26))) BuildStrip(cur, "edge_dirt"); Theme.Tip("Grime along edges (decal.sps, noise).");
+        ImGui.SameLine(); if (ImGui.Button(MoloMax.L.TL("Edge wear"), new Vector2(w4, 26))) BuildStrip(cur, "edge_wear"); Theme.Tip("Chipped edges (decal_normal_only.sps).");
+        ImGui.SameLine(); if (ImGui.Button(MoloMax.L.TL("Smooth edge"), new Vector2(-1, 26))) BuildStrip(cur, "smooth_edge"); Theme.Tip("Hard edge reads rounded (decal_normal_only.sps).");
+        ImGui.SetNextItemWidth(w2); ImGui.SliderFloat(MoloMax.L.TL("##wst"), ref toolWearStrength, 0.5f, 8, "wear %.1f"); ImGui.SameLine();
+        ImGui.SetNextItemWidth(-1); ImGui.SliderFloat(MoloMax.L.TL("##wdm"), ref toolWearDamage, 0, 1, "chips %.2f");
     }
 
     /// <summary>The generated decal material of a strip kind (fake_ao, edge_dirt, edge_wear, smooth_edge).</summary>
@@ -380,11 +380,11 @@ public sealed partial class EditorApp
     {
         float w2 = (ImGui.GetContentRegionAvail().X - 4) / 2;
         Ui.TextDisabled("Contact shadow (selected objects)");
-        ImGui.SetNextItemWidth(w2); ImGui.DragFloat("##shm", ref toolShadow.Margin, 0.005f, 0, 2, "margin %.2f m"); ImGui.SameLine();
-        ImGui.SetNextItemWidth(-1); ImGui.SliderFloat("##sho", ref toolShadow.Opacity, 0, 1, "opacity %.2f");
-        ImGui.SetNextItemWidth(w2); ImGui.SliderFloat("##shs", ref toolShadow.Softness, 0.01f, 1, "softness %.2f"); ImGui.SameLine();
-        ImGui.SetNextItemWidth(-1); ImGui.SliderFloat("##shr", ref toolShadow.Roundness, 0.5f, 8, "roundness %.1f");
-        if (ImGui.Button("Add contact shadow", new Vector2(-1, 0)))
+        ImGui.SetNextItemWidth(w2); ImGui.DragFloat(MoloMax.L.TL("##shm"), ref toolShadow.Margin, 0.005f, 0, 2, "margin %.2f m"); ImGui.SameLine();
+        ImGui.SetNextItemWidth(-1); ImGui.SliderFloat(MoloMax.L.TL("##sho"), ref toolShadow.Opacity, 0, 1, "opacity %.2f");
+        ImGui.SetNextItemWidth(w2); ImGui.SliderFloat(MoloMax.L.TL("##shs"), ref toolShadow.Softness, 0.01f, 1, "softness %.2f"); ImGui.SameLine();
+        ImGui.SetNextItemWidth(-1); ImGui.SliderFloat(MoloMax.L.TL("##shr"), ref toolShadow.Roundness, 0.5f, 8, "roundness %.1f");
+        if (ImGui.Button(MoloMax.L.TL("Add contact shadow"), new Vector2(-1, 0)))
         {
             var objs = SelObjects().Where(o => o.Mesh.Faces.Count > 0).ToList();
             if (objs.Count == 0) SetStatus("Select the objects.");
@@ -408,14 +408,14 @@ public sealed partial class EditorApp
         }
         ImGui.Separator();
         Ui.TextDisabled("Sign glow (selected lettering)");
-        var col = toolGlow.Colour; if (ImGui.ColorEdit3("Colour##glow", ref col)) toolGlow.Colour = col;
-        ImGui.SetNextItemWidth(w2); ImGui.SliderFloat("##gcs", ref toolGlow.CoreSize, 0.002f, 0.15f, "core %.3f"); ImGui.SameLine();
-        ImGui.SetNextItemWidth(-1); ImGui.SliderFloat("##gci", ref toolGlow.CoreIntensity, 0, 2, "core int %.2f");
-        ImGui.SetNextItemWidth(w2); ImGui.SliderFloat("##ghs", ref toolGlow.HaloSize, 0.01f, 0.4f, "halo %.3f"); ImGui.SameLine();
-        ImGui.SetNextItemWidth(-1); ImGui.SliderFloat("##ghi", ref toolGlow.HaloIntensity, 0, 2, "halo int %.2f");
-        ImGui.SetNextItemWidth(w2); ImGui.DragFloat("##gob", ref toolGlow.OffsetBehind, 0.001f, 0.001f, 0.5f, "behind %.3f m"); ImGui.SameLine();
-        ImGui.SetNextItemWidth(-1); ImGui.Combo("##gface", ref toolGlowFacing, new[] { "Faces auto", "Faces -Y", "Faces +Y", "Faces -X", "Faces +X" }, 5);
-        if (ImGui.Button("Add sign glow", new Vector2(-1, 0)))
+        var col = toolGlow.Colour; if (ImGui.ColorEdit3(MoloMax.L.TL("Colour##glow"), ref col)) toolGlow.Colour = col;
+        ImGui.SetNextItemWidth(w2); ImGui.SliderFloat(MoloMax.L.TL("##gcs"), ref toolGlow.CoreSize, 0.002f, 0.15f, "core %.3f"); ImGui.SameLine();
+        ImGui.SetNextItemWidth(-1); ImGui.SliderFloat(MoloMax.L.TL("##gci"), ref toolGlow.CoreIntensity, 0, 2, "core int %.2f");
+        ImGui.SetNextItemWidth(w2); ImGui.SliderFloat(MoloMax.L.TL("##ghs"), ref toolGlow.HaloSize, 0.01f, 0.4f, "halo %.3f"); ImGui.SameLine();
+        ImGui.SetNextItemWidth(-1); ImGui.SliderFloat(MoloMax.L.TL("##ghi"), ref toolGlow.HaloIntensity, 0, 2, "halo int %.2f");
+        ImGui.SetNextItemWidth(w2); ImGui.DragFloat(MoloMax.L.TL("##gob"), ref toolGlow.OffsetBehind, 0.001f, 0.001f, 0.5f, "behind %.3f m"); ImGui.SameLine();
+        ImGui.SetNextItemWidth(-1); ImGui.Combo(MoloMax.L.TL("##gface"), ref toolGlowFacing, new[] { "Faces auto", "Faces -Y", "Faces +Y", "Faces -X", "Faces +X" }, 5);
+        if (ImGui.Button(MoloMax.L.TL("Add sign glow"), new Vector2(-1, 0)))
         {
             var objs = SelObjects().Where(o => o.Mesh.Faces.Count > 0).ToList();
             if (objs.Count == 0) { SetStatus("Select the lettering."); return; }
@@ -446,14 +446,14 @@ public sealed partial class EditorApp
         ImGui.SameLine(); if (ColourButton("Red", new Vector4(1, 0, 0, 1), w4)) PaintVertexColour(VertexColours.Red); Theme.Tip("Exterior props (trees...), otherwise black in game.");
         ImGui.Separator();
         Ui.TextDisabled("Interior gradient (floor green > dark green > blue > ceiling)");
-        ImGui.SetNextItemWidth(-90); ImGui.SliderFloat("Split", ref toolVcSplit, 0.05f, 0.95f);
-        if (ImGui.Button("Paint gradient on selected objects", new Vector2(-1, 0)))
+        ImGui.SetNextItemWidth(-90); ImGui.SliderFloat(MoloMax.L.TL("Split"), ref toolVcSplit, 0.05f, 0.95f);
+        if (ImGui.Button(MoloMax.L.TL("Paint gradient on selected objects"), new Vector2(-1, 0)))
         {
             var objs = SelObjects().ToList();
             Do("Interior Gradient", () => { foreach (var o in objs) { VertexColours.InteriorGradient(o.Mesh, o.World, toolVcSplit); o.Touch(); } });
         }
-        ImGui.SetNextItemWidth(-90); ImGui.DragFloat("Sun radius", ref toolSunRadius, 0.05f, 0.1f, 20f, "%.2f m");
-        if (ImGui.Button("Sun glow around selected vertices", new Vector2(-1, 0)))
+        ImGui.SetNextItemWidth(-90); ImGui.DragFloat(MoloMax.L.TL("Sun radius"), ref toolSunRadius, 0.05f, 0.1f, 20f, "%.2f m");
+        if (ImGui.Button(MoloMax.L.TL("Sun glow around selected vertices"), new Vector2(-1, 0)))
         {
             if (cur == null || Level == SubObject.Object) { SetStatus("Select the vertices of a window or door opening (Vertex mode)."); return; }
             var centres = SubSel(cur).VerticesOf(cur.Mesh, Level).Select(v => Vector3.Transform(cur.Mesh.Verts[v], cur.World)).ToList();
@@ -466,8 +466,8 @@ public sealed partial class EditorApp
 
     void ToolsCollision()
     {
-        ImGui.Checkbox("One box per part", ref toolColPerPart); ImGui.SameLine(); ImGui.Checkbox("Oriented (turns with the prop)", ref toolColOriented);
-        if (ImGui.Button("Collision boxes from selection", new Vector2(-1, 0)))
+        ImGui.Checkbox(MoloMax.L.TL("One box per part"), ref toolColPerPart); ImGui.SameLine(); ImGui.Checkbox(MoloMax.L.TL("Oriented (turns with the prop)"), ref toolColOriented);
+        if (ImGui.Button(MoloMax.L.TL("Collision boxes from selection"), new Vector2(-1, 0)))
         {
             var objs = SelObjects().Where(o => o.GtaType != GtaObjectType.Collision).ToList();
             if (objs.Count == 0) { SetStatus("Select the objects."); return; }
@@ -498,10 +498,10 @@ public sealed partial class EditorApp
     void ToolsTextures(SceneObject cur)
     {
         Ui.TextWrapped("DDS: converts the textures of the selected objects' materials to DDS (1024, mipmaps, DXT1 opaque / DXT5 alpha and normals) named molo_<material>_d/_n/_s, next to the source in a dds folder, and relinks the materials.");
-        if (ImGui.Button("Convert to DDS", new Vector2(-1, 0))) ConvertMaterialsToDds();
+        if (ImGui.Button(MoloMax.L.TL("Convert to DDS"), new Vector2(-1, 0))) ConvertMaterialsToDds();
         ImGui.Separator();
         Ui.TextWrapped("Maps from diffuse: builds a normal map and a spec map from the diffuse of the selected objects' materials and switches them to normal_spec.");
-        if (ImGui.Button("Generate normal + spec", new Vector2(-1, 0))) GenerateMapsFromDiffuse();
+        if (ImGui.Button(MoloMax.L.TL("Generate normal + spec"), new Vector2(-1, 0))) GenerateMapsFromDiffuse();
     }
 
     IEnumerable<GtaMaterial> SelectedMaterials() =>

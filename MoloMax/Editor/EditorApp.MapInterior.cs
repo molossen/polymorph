@@ -250,7 +250,7 @@ public sealed partial class EditorApp
         foreach (var oi in interiors.Values.ToList())
         {
             ImGui.PushID(oi.Folder);
-            if (ImGui.RadioButton("##iact", interiorActive == oi.Folder)) interiorActive = oi.Folder;
+            if (ImGui.RadioButton(MoloMax.L.TL("##iact"), interiorActive == oi.Folder)) interiorActive = oi.Folder;
             Theme.Tip("New props go into this interior");
             ImGui.SameLine();
             if (ImGui.GetTime() - interiorChangedTime > 1)
@@ -268,7 +268,7 @@ public sealed partial class EditorApp
             bool ch = interiorChanged.Contains(oi.Folder) || oi.Doc.Modified;
             Ui.Text($"{oi.Doc.ArchetypeName ?? oi.Doc.Name}  {oi.Doc.Entities.Count} obj, {oi.Doc.Rooms.Count - 1} rooms" + (ch ? "  *" : ""));
             ImGui.SameLine();
-            if (ImGui.SmallButton("Close")) { if (ch) SetStatus("Unsaved interior changes dropped: " + oi.Doc.Name); CloseInterior(oi); }
+            if (ImGui.SmallButton(MoloMax.L.TL("Close"))) { if (ch) SetStatus("Unsaved interior changes dropped: " + oi.Doc.Name); CloseInterior(oi); }
             ImGui.PopID();
         }
     }

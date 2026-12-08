@@ -196,7 +196,7 @@ public sealed partial class EditorApp
             var (mn, mx) = MeshBounds(cur.Mesh);
             var size = (mx - mn) * cur.Scale;
             ImGui.SetNextItemWidth(-90);
-            if (ImGui.DragFloat3("Size", ref size, 0.25f, 0.25f, 500, "%.2f m"))
+            if (ImGui.DragFloat3(MoloMax.L.TL("Size"), ref size, 0.25f, 0.25f, 500, "%.2f m"))
             {
                 size = Vector3.Max(size, new Vector3(0.25f));
                 cur.Mesh = Primitives.Box(size.X, size.Y, size.Z, mat: OccluderMaterial()); cur.Scale = Vector3.One; cur.Touch();
@@ -208,7 +208,7 @@ public sealed partial class EditorApp
         {
             Ui.TextWrapped($"Occluder model: {m.Triangles.Length / 3} triangles. Edit it like any mesh (Edit Poly): its triangles are saved as they are.");
             int fl = unchecked((int)m.Flags); ImGui.SetNextItemWidth(-90);
-            if (ImGui.InputInt("Flags", ref fl, 0)) { m.Flags = unchecked((uint)fl); d.Modified = true; }
+            if (ImGui.InputInt(MoloMax.L.TL("Flags"), ref fl, 0)) { m.Flags = unchecked((uint)fl); d.Modified = true; }
         }
         Ui.TextDisabled($"in {d.Name}");
     }

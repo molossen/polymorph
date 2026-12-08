@@ -108,10 +108,10 @@ public sealed partial class EditorApp
             && ModifierStack.Evaluate(o.Mesh, o.Modifiers.Take(ix).ToList(), false, false).Verts.Count != m.VertexCount)
             Ui.TextDisabled("The mesh changed since: bind again.");
         float w2 = (ImGui.GetContentRegionAvail().X - 4) / 2;
-        if (ImGui.Button("Bind (all bones)##sk", new Vector2(w2, 0)) && o != null) { BindSkin(o, m); c = true; }
+        if (ImGui.Button(MoloMax.L.TL("Bind (all bones)##sk"), new Vector2(w2, 0)) && o != null) { BindSkin(o, m); c = true; }
         Theme.Tip("Binds the mesh to every bone of the scene in the pose they are in now, with automatic weights (nearest bones).");
         ImGui.SameLine(0, 4);
-        if (ImGui.Button("Bind (selected)##sk", new Vector2(w2, 0)) && o != null) { BindSkin(o, m, true); c = true; }
+        if (ImGui.Button(MoloMax.L.TL("Bind (selected)##sk"), new Vector2(w2, 0)) && o != null) { BindSkin(o, m, true); c = true; }
         Theme.Tip("Same with the bones selected in the scene only.");
         if (m.BoneIds.Count > 0)
         {
@@ -124,9 +124,9 @@ public sealed partial class EditorApp
             label("Bone");
             var names = m.BoneIds.Select(id => Scene.Find(id)?.Name ?? $"#{id}").ToArray();
             wpBone = Math.Clamp(wpBone, 0, Math.Max(0, names.Length - 1));
-            ImGui.Combo("##skbone", ref wpBone, names, names.Length);
-            label("Radius"); ImGui.DragFloat("##skr", ref wpRadius, 0.005f, 0.01f, 10, "%.3f m");
-            label("Strength"); ImGui.SliderFloat("##sks", ref wpStrength, 0.01f, 1);
+            ImGui.Combo(MoloMax.L.TL("##skbone"), ref wpBone, names, names.Length);
+            label("Radius"); ImGui.DragFloat(MoloMax.L.TL("##skr"), ref wpRadius, 0.005f, 0.01f, 10, "%.3f m");
+            label("Strength"); ImGui.SliderFloat(MoloMax.L.TL("##sks"), ref wpStrength, 0.01f, 1);
             label("Brush");
             float w3 = (ImGui.GetContentRegionAvail().X - 4) / 3;
             string[] mn = { "Add", "Remove", "Smooth" };

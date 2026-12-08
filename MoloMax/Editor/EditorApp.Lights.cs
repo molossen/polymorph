@@ -148,9 +148,9 @@ public sealed partial class EditorApp
         if (Ui.Header("Add light", Open))
         {
             float w3 = (ImGui.GetContentRegionAvail().X - 8) / 3;
-            if (ImGui.Button("Point", new Vector2(w3, 0))) AddLight(GtaLightKind.Point); ImGui.SameLine(0, 4);
-            if (ImGui.Button("Spot", new Vector2(w3, 0))) AddLight(GtaLightKind.Spot); ImGui.SameLine(0, 4);
-            if (ImGui.Button("Capsule", new Vector2(w3, 0))) AddLight(GtaLightKind.Capsule);
+            if (ImGui.Button(MoloMax.L.TL("Point"), new Vector2(w3, 0))) AddLight(GtaLightKind.Point); ImGui.SameLine(0, 4);
+            if (ImGui.Button(MoloMax.L.TL("Spot"), new Vector2(w3, 0))) AddLight(GtaLightKind.Spot); ImGui.SameLine(0, 4);
+            if (ImGui.Button(MoloMax.L.TL("Capsule"), new Vector2(w3, 0))) AddLight(GtaLightKind.Capsule);
             Theme.Tip("GTA capsule light: a tube of light (neon, strip light).");
             Ui.TextDisabled("The three GTA / Sollumz light types, exported as they are (.ydr and CodeWalker XML for Sollumz).");
         }
@@ -165,7 +165,7 @@ public sealed partial class EditorApp
                     var L = l.Gta.Light ??= new GtaLight();
                     ImGui.PushID(l.Id);
                     bool vis = !l.Hidden;
-                    if (ImGui.Checkbox("##vis", ref vis)) { l.Hidden = !vis; Dirty = true; }
+                    if (ImGui.Checkbox(MoloMax.L.TL("##vis"), ref vis)) { l.Hidden = !vis; Dirty = true; }
                     Theme.Tip("Light on / off in the viewport (hidden lights are not exported)");
                     ImGui.SameLine();
                     var p = ImGui.GetCursorScreenPos();
@@ -211,13 +211,13 @@ public sealed partial class EditorApp
         // colour
         Ui.Label("Colour", Theme.TextDim);
         bool temp = L.UseTemperature;
-        if (ImGui.Checkbox("Temperature", ref temp)) All(l => l.UseTemperature = temp);
+        if (ImGui.Checkbox(MoloMax.L.TL("Temperature"), ref temp)) All(l => l.UseTemperature = temp);
         Theme.Tip("Blackbody colour: 1900 K candle, 2700 K warm bulb, 4000 K neutral, 5500 K daylight, 6500 K+ cold.");
         if (L.UseTemperature)
         {
             ImGui.SameLine();
             float t = L.Temperature; ImGui.SetNextItemWidth(-30);
-            if (ImGui.SliderFloat("##kelvin", ref t, 1000, 12000, "%.0f K")) All(l => l.Temperature = t);
+            if (ImGui.SliderFloat(MoloMax.L.TL("##kelvin"), ref t, 1000, 12000, "%.0f K")) All(l => l.Temperature = t);
             ImGui.SameLine();
             var p = ImGui.GetCursorScreenPos();
             ImGui.GetWindowDrawList().AddRectFilled(p, p + new Vector2(22, ImGui.GetFrameHeight()), ImGui.ColorConvertFloat4ToU32(new Vector4(GtaLight.Kelvin(L.Temperature), 1)), 3);
@@ -232,56 +232,56 @@ public sealed partial class EditorApp
         else
         {
             var c = L.Colour; ImGui.SetNextItemWidth(-1);
-            if (ImGui.ColorEdit3("##lcol", ref c)) All(l => l.Colour = c);
+            if (ImGui.ColorEdit3(MoloMax.L.TL("##lcol"), ref c)) All(l => l.Colour = c);
         }
 
         // power
         Ui.Label("Power", Theme.TextDim);
-        float v = L.Intensity; Row("Intensity"); if (ImGui.DragFloat("##lint", ref v, 0.1f, 0, 500, "%.2f")) All(l => l.Intensity = v);
-        v = L.Radius; Row("Radius"); if (ImGui.DragFloat("##lrad", ref v, 0.005f, 0, 5, "%.3f m")) All(l => l.Radius = v);
+        float v = L.Intensity; Row("Intensity"); if (ImGui.DragFloat(MoloMax.L.TL("##lint"), ref v, 0.1f, 0, 500, "%.2f")) All(l => l.Intensity = v);
+        v = L.Radius; Row("Radius"); if (ImGui.DragFloat(MoloMax.L.TL("##lrad"), ref v, 0.005f, 0, 5, "%.3f m")) All(l => l.Radius = v);
         Theme.Tip("Size of the source: bigger = softer, wider highlights.");
-        v = L.Range; Row("Range"); if (ImGui.DragFloat("##lrange", ref v, 0.05f, 0.1f, 200, "%.2f m")) All(l => l.Range = v);
+        v = L.Range; Row("Range"); if (ImGui.DragFloat(MoloMax.L.TL("##lrange"), ref v, 0.05f, 0.1f, 200, "%.2f m")) All(l => l.Range = v);
         Theme.Tip("Where the light stops (GTA falloff distance).");
-        v = L.FalloffExponent; Row("Falloff"); if (ImGui.DragFloat("##lfall", ref v, 0.1f, 0.1f, 128, "%.1f")) All(l => l.FalloffExponent = v);
+        v = L.FalloffExponent; Row("Falloff"); if (ImGui.DragFloat(MoloMax.L.TL("##lfall"), ref v, 0.1f, 0.1f, 128, "%.1f")) All(l => l.FalloffExponent = v);
         Theme.Tip("GTA falloff exponent. Higher = the light fades sooner, darker in the middle of its range.");
 
         if (L.Kind == GtaLightKind.Spot)
         {
             Ui.Label("Spot shape", Theme.TextDim);
-            v = L.ConeOuter * 2; Row("Spot size"); if (ImGui.SliderFloat("##lsize", ref v, 2, 178, "%.0f°")) All(l => { float blend = l.SpotBlend; l.ConeOuter = v / 2; l.ConeInner = l.ConeOuter * (1 - blend); });
-            v = L.SpotBlend; Row("Blend"); if (ImGui.SliderFloat("##lblend", ref v, 0, 1, "%.2f")) All(l => l.ConeInner = l.ConeOuter * (1 - v));
+            v = L.ConeOuter * 2; Row("Spot size"); if (ImGui.SliderFloat(MoloMax.L.TL("##lsize"), ref v, 2, 178, "%.0f°")) All(l => { float blend = l.SpotBlend; l.ConeOuter = v / 2; l.ConeInner = l.ConeOuter * (1 - blend); });
+            v = L.SpotBlend; Row("Blend"); if (ImGui.SliderFloat(MoloMax.L.TL("##lblend"), ref v, 0, 1, "%.2f")) All(l => l.ConeInner = l.ConeOuter * (1 - v));
             Ui.TextDisabled("Spots shine along the light's -Z: rotate it to aim.");
         }
         if (L.Kind == GtaLightKind.Capsule)
         {
-            v = L.CapsuleLength; Row("Length"); if (ImGui.DragFloat("##llen", ref v, 0.05f, 0.05f, 50, "%.2f m")) All(l => l.CapsuleLength = v);
+            v = L.CapsuleLength; Row("Length"); if (ImGui.DragFloat(MoloMax.L.TL("##llen"), ref v, 0.05f, 0.05f, 50, "%.2f m")) All(l => l.CapsuleLength = v);
         }
 
         Ui.Label("Contribution", Theme.TextDim);
-        v = L.DiffuseFactor; Row("Diffuse"); if (ImGui.SliderFloat("##ldiff", ref v, 0, 2, "%.2f")) All(l => l.DiffuseFactor = v);
-        v = L.SpecularFactor; Row("Specular"); if (ImGui.SliderFloat("##lspec", ref v, 0, 2, "%.2f")) All(l => l.SpecularFactor = v);
+        v = L.DiffuseFactor; Row("Diffuse"); if (ImGui.SliderFloat(MoloMax.L.TL("##ldiff"), ref v, 0, 2, "%.2f")) All(l => l.DiffuseFactor = v);
+        v = L.SpecularFactor; Row("Specular"); if (ImGui.SliderFloat(MoloMax.L.TL("##lspec"), ref v, 0, 2, "%.2f")) All(l => l.SpecularFactor = v);
         Theme.Tip("Viewport preview only. In game, use No specular to switch the highlight off.");
-        bool b = L.NoSpecular; if (ImGui.Checkbox("No specular (game)", ref b)) All(l => l.NoSpecular = b);
+        bool b = L.NoSpecular; if (ImGui.Checkbox(MoloMax.L.TL("No specular (game)"), ref b)) All(l => l.NoSpecular = b);
 
         Ui.Label("Shadows & volume", Theme.TextDim);
-        b = L.CastShadows; if (ImGui.Checkbox("Cast shadows", ref b)) All(l => l.CastShadows = b);
-        b = L.DrawVolume; if (ImGui.Checkbox("Volumetric (light shafts)", ref b)) All(l => l.DrawVolume = b);
+        b = L.CastShadows; if (ImGui.Checkbox(MoloMax.L.TL("Cast shadows"), ref b)) All(l => l.CastShadows = b);
+        b = L.DrawVolume; if (ImGui.Checkbox(MoloMax.L.TL("Volumetric (light shafts)"), ref b)) All(l => l.DrawVolume = b);
         if (L.DrawVolume)
         {
-            v = L.VolumeIntensity; Row("Volume"); if (ImGui.SliderFloat("##lvol", ref v, 0, 2, "%.2f")) All(l => l.VolumeIntensity = v);
-            v = L.VolumeSize; Row("Volume size"); if (ImGui.SliderFloat("##lvols", ref v, 0.1f, 4, "%.2f")) All(l => l.VolumeSize = v);
+            v = L.VolumeIntensity; Row("Volume"); if (ImGui.SliderFloat(MoloMax.L.TL("##lvol"), ref v, 0, 2, "%.2f")) All(l => l.VolumeIntensity = v);
+            v = L.VolumeSize; Row("Volume size"); if (ImGui.SliderFloat(MoloMax.L.TL("##lvols"), ref v, 0.1f, 4, "%.2f")) All(l => l.VolumeSize = v);
         }
 
         Ui.Label("Corona & flicker", Theme.TextDim);
-        v = L.CoronaSize; Row("Corona size"); if (ImGui.DragFloat("##lcs", ref v, 0.01f, 0, 10, "%.2f")) All(l => l.CoronaSize = v);
-        v = L.CoronaIntensity; Row("Corona power"); if (ImGui.DragFloat("##lci", ref v, 0.05f, 0, 50, "%.2f")) All(l => l.CoronaIntensity = v);
-        int fl = L.Flashiness; Row("Flashiness"); if (ImGui.SliderInt("##lfl", ref fl, 0, 22)) All(l => l.Flashiness = (byte)fl);
+        v = L.CoronaSize; Row("Corona size"); if (ImGui.DragFloat(MoloMax.L.TL("##lcs"), ref v, 0.01f, 0, 10, "%.2f")) All(l => l.CoronaSize = v);
+        v = L.CoronaIntensity; Row("Corona power"); if (ImGui.DragFloat(MoloMax.L.TL("##lci"), ref v, 0.05f, 0, 50, "%.2f")) All(l => l.CoronaIntensity = v);
+        int fl = L.Flashiness; Row("Flashiness"); if (ImGui.SliderInt(MoloMax.L.TL("##lfl"), ref fl, 0, 22)) All(l => l.Flashiness = (byte)fl);
         Theme.Tip("0 = steady. Other values are GTA's flicker / strobe patterns.");
 
         Ui.Label("Where & when", Theme.TextDim);
-        b = L.InteriorOnly; if (ImGui.Checkbox("Interior only", ref b)) All(l => { l.InteriorOnly = b; if (b) l.ExteriorOnly = false; });
+        b = L.InteriorOnly; if (ImGui.Checkbox(MoloMax.L.TL("Interior only"), ref b)) All(l => { l.InteriorOnly = b; if (b) l.ExteriorOnly = false; });
         ImGui.SameLine();
-        b = L.ExteriorOnly; if (ImGui.Checkbox("Exterior only", ref b)) All(l => { l.ExteriorOnly = b; if (b) l.InteriorOnly = false; });
+        b = L.ExteriorOnly; if (ImGui.Checkbox(MoloMax.L.TL("Exterior only"), ref b)) All(l => { l.ExteriorOnly = b; if (b) l.InteriorOnly = false; });
         // 24 hour toggles
         float hw = (ImGui.GetContentRegionAvail().X - 11 * 2) / 12;
         for (int hr = 0; hr < 24; hr++)
@@ -292,36 +292,36 @@ public sealed partial class EditorApp
             if (Theme.Toggle($"{hr}##h{hr}", on, new Vector2(hw, 0))) All(l => l.TimeFlags ^= 1u << hh);
         }
         float b3 = (ImGui.GetContentRegionAvail().X - 8) / 3;
-        if (ImGui.Button("Always", new Vector2(b3, 0))) All(l => l.TimeFlags = 0xFFFFFF); ImGui.SameLine(0, 4);
-        if (ImGui.Button("Night", new Vector2(b3, 0))) All(l => l.TimeFlags = NightHours()); ImGui.SameLine(0, 4);
-        if (ImGui.Button("Day", new Vector2(b3, 0))) All(l => l.TimeFlags = 0xFFFFFFu & ~NightHours());
+        if (ImGui.Button(MoloMax.L.TL("Always"), new Vector2(b3, 0))) All(l => l.TimeFlags = 0xFFFFFF); ImGui.SameLine(0, 4);
+        if (ImGui.Button(MoloMax.L.TL("Night"), new Vector2(b3, 0))) All(l => l.TimeFlags = NightHours()); ImGui.SameLine(0, 4);
+        if (ImGui.Button(MoloMax.L.TL("Day"), new Vector2(b3, 0))) All(l => l.TimeFlags = 0xFFFFFFu & ~NightHours());
         Ui.TextDisabled("Hours the light is on in game (the viewport follows the Sun hour).");
 
         // everything else the game stores for a light, named like Sollumz (exported as is)
-        if (ImGui.TreeNodeEx("Sollumz / game properties", ImGuiTreeNodeFlags.SpanAvailWidth))
+        if (ImGui.TreeNodeEx(MoloMax.L.TL("Sollumz / game properties"), ImGuiTreeNodeFlags.SpanAvailWidth))
         {
             int iv;
-            iv = L.GroupId; Row("Group ID"); if (ImGui.InputInt("##lgid", ref iv)) All(l => l.GroupId = (byte)Math.Clamp(iv, 0, 255));
-            iv = L.LightHash; Row("Light hash"); if (ImGui.InputInt("##lhash", ref iv)) All(l => l.LightHash = (byte)Math.Clamp(iv, 0, 255));
+            iv = L.GroupId; Row("Group ID"); if (ImGui.InputInt(MoloMax.L.TL("##lgid"), ref iv)) All(l => l.GroupId = (byte)Math.Clamp(iv, 0, 255));
+            iv = L.LightHash; Row("Light hash"); if (ImGui.InputInt(MoloMax.L.TL("##lhash"), ref iv)) All(l => l.LightHash = (byte)Math.Clamp(iv, 0, 255));
             Ui.Label("Fade distances (m, 0 = default)", Theme.TextDim);
-            iv = L.LightFadeDistance; Row("Light"); if (ImGui.SliderInt("##lfd", ref iv, 0, 255)) All(l => l.LightFadeDistance = (byte)iv);
-            iv = L.ShadowFadeDistance; Row("Shadow"); if (ImGui.SliderInt("##lsfd", ref iv, 0, 255)) All(l => l.ShadowFadeDistance = (byte)iv);
-            iv = L.SpecularFadeDistance; Row("Specular"); if (ImGui.SliderInt("##lspfd", ref iv, 0, 255)) All(l => l.SpecularFadeDistance = (byte)iv);
-            iv = L.VolumetricFadeDistance; Row("Volumetric"); if (ImGui.SliderInt("##lvfd", ref iv, 0, 255)) All(l => l.VolumetricFadeDistance = (byte)iv);
+            iv = L.LightFadeDistance; Row("Light"); if (ImGui.SliderInt(MoloMax.L.TL("##lfd"), ref iv, 0, 255)) All(l => l.LightFadeDistance = (byte)iv);
+            iv = L.ShadowFadeDistance; Row("Shadow"); if (ImGui.SliderInt(MoloMax.L.TL("##lsfd"), ref iv, 0, 255)) All(l => l.ShadowFadeDistance = (byte)iv);
+            iv = L.SpecularFadeDistance; Row("Specular"); if (ImGui.SliderInt(MoloMax.L.TL("##lspfd"), ref iv, 0, 255)) All(l => l.SpecularFadeDistance = (byte)iv);
+            iv = L.VolumetricFadeDistance; Row("Volumetric"); if (ImGui.SliderInt(MoloMax.L.TL("##lvfd"), ref iv, 0, 255)) All(l => l.VolumetricFadeDistance = (byte)iv);
             Ui.Label("Shadow", Theme.TextDim);
-            iv = L.ShadowBlur; Row("Shadow blur"); if (ImGui.SliderInt("##lsb", ref iv, 0, 255)) All(l => l.ShadowBlur = (byte)iv);
-            v = L.ShadowNearClip; Row("Near clip"); if (ImGui.DragFloat("##lsnc", ref v, 0.005f, 0, 10, "%.3f m")) All(l => l.ShadowNearClip = v);
+            iv = L.ShadowBlur; Row("Shadow blur"); if (ImGui.SliderInt(MoloMax.L.TL("##lsb"), ref iv, 0, 255)) All(l => l.ShadowBlur = (byte)iv);
+            v = L.ShadowNearClip; Row("Near clip"); if (ImGui.DragFloat(MoloMax.L.TL("##lsnc"), ref v, 0.005f, 0, 10, "%.3f m")) All(l => l.ShadowNearClip = v);
             Ui.Label("Corona / volume", Theme.TextDim);
-            v = L.CoronaZBias; Row("Corona Z bias"); if (ImGui.DragFloat("##lczb", ref v, 0.01f, 0, 10, "%.2f")) All(l => l.CoronaZBias = v);
-            var oc = L.VolumeOuterColour; Row("Volume outer"); if (ImGui.ColorEdit3("##lvoc", ref oc)) All(l => l.VolumeOuterColour = oc);
-            v = L.VolumeOuterIntensity; Row("Outer intensity"); if (ImGui.DragFloat("##lvoi", ref v, 0.01f, 0, 10, "%.2f")) All(l => l.VolumeOuterIntensity = v);
-            v = L.VolumeOuterExponent; Row("Outer exponent"); if (ImGui.DragFloat("##lvoe", ref v, 0.05f, 0, 64, "%.2f")) All(l => l.VolumeOuterExponent = v);
+            v = L.CoronaZBias; Row("Corona Z bias"); if (ImGui.DragFloat(MoloMax.L.TL("##lczb"), ref v, 0.01f, 0, 10, "%.2f")) All(l => l.CoronaZBias = v);
+            var oc = L.VolumeOuterColour; Row("Volume outer"); if (ImGui.ColorEdit3(MoloMax.L.TL("##lvoc"), ref oc)) All(l => l.VolumeOuterColour = oc);
+            v = L.VolumeOuterIntensity; Row("Outer intensity"); if (ImGui.DragFloat(MoloMax.L.TL("##lvoi"), ref v, 0.01f, 0, 10, "%.2f")) All(l => l.VolumeOuterIntensity = v);
+            v = L.VolumeOuterExponent; Row("Outer exponent"); if (ImGui.DragFloat(MoloMax.L.TL("##lvoe"), ref v, 0.05f, 0, 64, "%.2f")) All(l => l.VolumeOuterExponent = v);
             Ui.Label("Culling plane", Theme.TextDim);
-            var cn = L.CullingPlaneNormal; Row("Normal"); if (ImGui.DragFloat3("##lcpn", ref cn, 0.01f, -1, 1)) All(l => l.CullingPlaneNormal = cn);
-            v = L.CullingPlaneOffset; Row("Offset"); if (ImGui.DragFloat("##lcpo", ref v, 0.01f, -100, 100, "%.2f")) All(l => l.CullingPlaneOffset = v);
-            string pt = L.ProjectedTexture ?? ""; Row("Projected tex"); if (ImGui.InputText("##lpt", ref pt, 64)) All(l => l.ProjectedTexture = pt);
+            var cn = L.CullingPlaneNormal; Row("Normal"); if (ImGui.DragFloat3(MoloMax.L.TL("##lcpn"), ref cn, 0.01f, -1, 1)) All(l => l.CullingPlaneNormal = cn);
+            v = L.CullingPlaneOffset; Row("Offset"); if (ImGui.DragFloat(MoloMax.L.TL("##lcpo"), ref v, 0.01f, -100, 100, "%.2f")) All(l => l.CullingPlaneOffset = v);
+            string pt = L.ProjectedTexture ?? ""; Row("Projected tex"); if (ImGui.InputText(MoloMax.L.TL("##lpt"), ref pt, 64)) All(l => l.ProjectedTexture = pt);
             Theme.Tip("Texture a spot projects (name in a .ytd), with the Texture projection flag");
-            if (ImGui.TreeNodeEx("Flags", ImGuiTreeNodeFlags.SpanAvailWidth))
+            if (ImGui.TreeNodeEx(MoloMax.L.TL("Flags"), ImGuiTreeNodeFlags.SpanAvailWidth))
             {
                 uint fl0 = L.Flags;
                 ImGui.TextDisabled($"value {fl0}");
@@ -346,30 +346,30 @@ public sealed partial class EditorApp
         float lw = 118;
         void Row(string s) { ImGui.AlignTextToFramePadding(); Ui.Text(s); ImGui.SameLine(lw); ImGui.SetNextItemWidth(-1); }
         float b4 = (ImGui.GetContentRegionAvail().X - 12) / 4;
-        if (ImGui.Button("Noon", new Vector2(b4, 0))) { InteriorLight = false; Hour = 13; } ImGui.SameLine(0, 4);
-        if (ImGui.Button("Sunset", new Vector2(b4, 0))) { InteriorLight = false; Hour = 19.2f; } ImGui.SameLine(0, 4);
-        if (ImGui.Button("Night##2", new Vector2(b4, 0))) { InteriorLight = false; Hour = 23; } ImGui.SameLine(0, 4);
-        if (ImGui.Button("Interior", new Vector2(b4, 0))) InteriorLight = true;
-        ImGui.Checkbox("Interior lighting (no sun)", ref InteriorLight);
+        if (ImGui.Button(MoloMax.L.TL("Noon"), new Vector2(b4, 0))) { InteriorLight = false; Hour = 13; } ImGui.SameLine(0, 4);
+        if (ImGui.Button(MoloMax.L.TL("Sunset"), new Vector2(b4, 0))) { InteriorLight = false; Hour = 19.2f; } ImGui.SameLine(0, 4);
+        if (ImGui.Button(MoloMax.L.TL("Night##2"), new Vector2(b4, 0))) { InteriorLight = false; Hour = 23; } ImGui.SameLine(0, 4);
+        if (ImGui.Button(MoloMax.L.TL("Interior"), new Vector2(b4, 0))) InteriorLight = true;
+        ImGui.Checkbox(MoloMax.L.TL("Interior lighting (no sun)"), ref InteriorLight);
         if (!InteriorLight)
         {
-            Row("Sun hour"); ImGui.SliderFloat("##whour", ref Hour, 0, 24, "%.1f h");
-            Row("Sun strength"); ImGui.SliderFloat("##wsun", ref SunStrength, 0, 3, "%.2f");
-            Row("Sky strength"); ImGui.SliderFloat("##wsky", ref SkyStrength, 0, 3, "%.2f");
+            Row("Sun hour"); ImGui.SliderFloat(MoloMax.L.TL("##whour"), ref Hour, 0, 24, "%.1f h");
+            Row("Sun strength"); ImGui.SliderFloat(MoloMax.L.TL("##wsun"), ref SunStrength, 0, 3, "%.2f");
+            Row("Sky strength"); ImGui.SliderFloat(MoloMax.L.TL("##wsky"), ref SkyStrength, 0, 3, "%.2f");
         }
-        Row("Interior ambient"); ImGui.SliderFloat("##wint", ref InteriorLevel, 0, 1.5f, "%.2f");
+        Row("Interior ambient"); ImGui.SliderFloat(MoloMax.L.TL("##wint"), ref InteriorLevel, 0, 1.5f, "%.2f");
         Theme.Tip("Artificial ambient: what the green vertex colour receives.");
-        Row("Exposure"); ImGui.SliderFloat("##wexp", ref Exposure, 0.1f, 4, "%.2f");
-        Row("Fill light"); ImGui.SliderFloat("##wfill", ref AmbientBoost, 0, 0.6f, "%.2f");
+        Row("Exposure"); ImGui.SliderFloat(MoloMax.L.TL("##wexp"), ref Exposure, 0.1f, 4, "%.2f");
+        Row("Fill light"); ImGui.SliderFloat(MoloMax.L.TL("##wfill"), ref AmbientBoost, 0, 0.6f, "%.2f");
         Theme.Tip("Keeps the dark areas readable while modelling. 0 = what the game shows.");
         bool s = Settings.SunShadows;
-        if (ImGui.Checkbox("Sun shadows", ref s)) { Settings.SunShadows = s; shadowHash = 0; Settings.Save(); }
-        if (Settings.SunShadows) { ImGui.SameLine(); ImGui.SetNextItemWidth(-1); ImGui.SliderFloat("##wsh", ref ShadowStrength, 0, 1, "strength %.2f"); }
+        if (ImGui.Checkbox(MoloMax.L.TL("Sun shadows"), ref s)) { Settings.SunShadows = s; shadowHash = 0; Settings.Save(); }
+        if (Settings.SunShadows) { ImGui.SameLine(); ImGui.SetNextItemWidth(-1); ImGui.SliderFloat(MoloMax.L.TL("##wsh"), ref ShadowStrength, 0, 1, "strength %.2f"); }
         s = Settings.ViewportLights;
         if (ImGui.Checkbox($"Scene lights in the view ({viewLights.Count} lit)", ref s)) { Settings.ViewportLights = s; Settings.Save(); }
         Theme.Tip($"Up to {SceneRenderer.MaxLights} lights at once (the nearest to the camera). Interior / exterior only and hours are respected.");
         s = Settings.Filmic;
-        if (ImGui.Checkbox("Filmic tone curve", ref s)) { Settings.Filmic = s; Settings.Save(); }
+        if (ImGui.Checkbox(MoloMax.L.TL("Filmic tone curve"), ref s)) { Settings.Filmic = s; Settings.Save(); }
         Theme.Tip("Soft highlights instead of a hard white clip, like a camera.");
         Ui.TextDisabled("These settings shape the Realistic view (the game uses its own timecycle).");
     }

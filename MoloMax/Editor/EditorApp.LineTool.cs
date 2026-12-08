@@ -256,13 +256,13 @@ public partial class EditorApp
         bool ch = false;
         int r = (int)s.Render;
         ImGui.SetNextItemWidth(-1);
-        if (ImGui.Combo("##shape_render", ref r, ShapeRenderNames, ShapeRenderNames.Length)) { s.Render = (ShapeRender)r; ch = true; }
+        if (ImGui.Combo(MoloMax.L.TL("##shape_render"), ref r, ShapeRenderNames, ShapeRenderNames.Length)) { s.Render = (ShapeRender)r; ch = true; }
         TutRect("shape_render");
         bool closed = s.Closed;
-        if (ImGui.Checkbox("Closed##shape_closed", ref closed)) { s.Closed = closed; ch = true; }
+        if (ImGui.Checkbox(MoloMax.L.TL("Closed##shape_closed"), ref closed)) { s.Closed = closed; ch = true; }
         ImGui.SameLine();
         bool flip = s.Flip;
-        if (ImGui.Checkbox("Flip side##shape_flip", ref flip)) { s.Flip = flip; ch = true; }
+        if (ImGui.Checkbox(MoloMax.L.TL("Flip side##shape_flip"), ref flip)) { s.Flip = flip; ch = true; }
         Theme.Tip("Puts the section on the other side of the line (door frame: inside / outside of the opening; extrude: the other way)");
         bool F(string label, ref float v, float speed = 0.002f, float min = 0.001f)
         {
@@ -278,20 +278,20 @@ public partial class EditorApp
             else
             {
                 ch |= F("Radius##shape_rad", ref s.Radius, 0.005f);
-                int sd = s.Sides; ImGui.SetNextItemWidth(-1); if (ImGui.SliderInt("##shape_csides", ref sd, 2, 32, "smoothness %d")) { s.Sides = sd; ch = true; }
+                int sd = s.Sides; ImGui.SetNextItemWidth(-1); if (ImGui.SliderInt(MoloMax.L.TL("##shape_csides"), ref sd, 2, 32, "smoothness %d")) { s.Sides = sd; ch = true; }
                 if (s.Kind == 3)
                 {
-                    ImGui.SetNextItemWidth(-1); ch |= ImGui.DragFloat("##shape_af", ref s.ArcFrom, 0.5f, -360, 360, "from %.0f°");
-                    ImGui.SetNextItemWidth(-1); ch |= ImGui.DragFloat("##shape_at", ref s.ArcTo, 0.5f, -360, 360, "to %.0f°");
+                    ImGui.SetNextItemWidth(-1); ch |= ImGui.DragFloat(MoloMax.L.TL("##shape_af"), ref s.ArcFrom, 0.5f, -360, 360, "from %.0f°");
+                    ImGui.SetNextItemWidth(-1); ch |= ImGui.DragFloat(MoloMax.L.TL("##shape_at"), ref s.ArcTo, 0.5f, -360, 360, "to %.0f°");
                 }
             }
-            if (ImGui.Button("Make it a line (edit its points)##shape_toline", new Vector2(-1, 0))) { ShapeBuilder.Generate(s); s.Kind = 0; ch = true; }
+            if (ImGui.Button(MoloMax.L.TL("Make it a line (edit its points)##shape_toline"), new Vector2(-1, 0))) { ShapeBuilder.Generate(s); s.Kind = 0; ch = true; }
             Theme.Tip("Turns it into a plain line: the sizes go, its points can be moved one by one in vertex mode.");
         }
         bool smooth = s.Smooth;
-        if (ImGui.Checkbox("Smooth curve##shape_smooth", ref smooth)) { s.Smooth = smooth; ch = true; }
+        if (ImGui.Checkbox(MoloMax.L.TL("Smooth curve##shape_smooth"), ref smooth)) { s.Smooth = smooth; ch = true; }
         Theme.Tip("The line passes through its points as a smooth curve.");
-        if (s.Smooth) { ImGui.SameLine(); int st = s.Steps; ImGui.SetNextItemWidth(-1); if (ImGui.SliderInt("##shape_steps", ref st, 1, 24, "steps %d")) { s.Steps = st; ch = true; } }
+        if (s.Smooth) { ImGui.SameLine(); int st = s.Steps; ImGui.SetNextItemWidth(-1); if (ImGui.SliderInt(MoloMax.L.TL("##shape_steps"), ref st, 1, 24, "steps %d")) { s.Steps = st; ch = true; } }
         switch (s.Render)
         {
             case ShapeRender.Rectangular:
@@ -301,13 +301,13 @@ public partial class EditorApp
             case ShapeRender.Round:
                 Ui.TextDisabled("Thickness / sides");
                 ch |= F("##shape_t", ref s.Thickness);
-                { int sd = s.Sides; ImGui.SetNextItemWidth(-1); if (ImGui.SliderInt("##shape_sides", ref sd, 3, 32)) { s.Sides = sd; ch = true; } }
+                { int sd = s.Sides; ImGui.SetNextItemWidth(-1); if (ImGui.SliderInt(MoloMax.L.TL("##shape_sides"), ref sd, 3, 32)) { s.Sides = sd; ch = true; } }
                 break;
             case ShapeRender.DoorFrame:
                 {
                     int fs = s.FrameStyle;
                     ImGui.SetNextItemWidth(-1);
-                    if (ImGui.Combo("##shape_fstyle", ref fs, LineFrameStyles, LineFrameStyles.Length)) { s.FrameStyle = fs; ch = true; }
+                    if (ImGui.Combo(MoloMax.L.TL("##shape_fstyle"), ref fs, LineFrameStyles, LineFrameStyles.Length)) { s.FrameStyle = fs; ch = true; }
                     Ui.TextDisabled("Width (away from the opening) / depth (off the wall)");
                     ch |= F("##shape_fw", ref s.FrameWidth); ch |= F("##shape_fd", ref s.FrameDepth);
                     Ui.TextDisabled("Draw the line along the opening: up, across, down (open), snapped on its corners.");
@@ -326,8 +326,8 @@ public partial class EditorApp
                         if (ax > 0) ImGui.SameLine(0, 2);
                         if (Theme.Toggle("XYZ"[ax] + "##lathe_ax", s.LatheAxis == ax, new Vector2(bw, 0))) { s.LatheAxis = ax; ch = true; }
                     }
-                    int sg = s.LatheSegs; ImGui.SetNextItemWidth(-1); if (ImGui.SliderInt("##lathe_segs", ref sg, 3, 64, "%d segments")) { s.LatheSegs = sg; ch = true; }
-                    ImGui.SetNextItemWidth(-1); ch |= ImGui.DragFloat("##lathe_deg", ref s.LatheDegrees, 1, 1, 360, "%.0f°");
+                    int sg = s.LatheSegs; ImGui.SetNextItemWidth(-1); if (ImGui.SliderInt(MoloMax.L.TL("##lathe_segs"), ref sg, 3, 64, "%d segments")) { s.LatheSegs = sg; ch = true; }
+                    ImGui.SetNextItemWidth(-1); ch |= ImGui.DragFloat(MoloMax.L.TL("##lathe_deg"), ref s.LatheDegrees, 1, 1, 360, "%.0f°");
                     Ui.TextDisabled("Draw half the outline of a vase, a column, a lamp: it turns around the axis.");
                     break;
                 }
@@ -337,7 +337,7 @@ public partial class EditorApp
                     var others = Scene.Objects.Where(q => q.Shape != null && q != o && q.Shape.Points.Count >= 3).ToList();
                     string cur = s.Profile is { Count: >= 3 } ? (s.ProfileName ?? "picked") : "none (a 10 cm square)";
                     ImGui.SetNextItemWidth(-1);
-                    if (ImGui.BeginCombo("##shape_prof", cur))
+                    if (ImGui.BeginCombo(MoloMax.L.TL("##shape_prof"), cur))
                     {
                         if (others.Count == 0) Ui.TextDisabled("Draw the profile first: another Line, closed or open");
                         foreach (var q in others)
@@ -353,7 +353,7 @@ public partial class EditorApp
                     TutRect("shape_profile");
                     Ui.TextDisabled("Profile scale");
                     ImGui.SetNextItemWidth(-1);
-                    ch |= ImGui.DragFloat("##shape_pscale", ref s.ProfileScale, 0.01f, 0.01f, 100f, "x %.2f");
+                    ch |= ImGui.DragFloat(MoloMax.L.TL("##shape_pscale"), ref s.ProfileScale, 0.01f, 0.01f, 100f, "x %.2f");
                     break;
                 }
         }
@@ -362,11 +362,11 @@ public partial class EditorApp
             Ui.TextDisabled("Round the corners (radius / segments, 1 = chamfer)");
             float half = (ImGui.GetContentRegionAvail().X - 4) / 2;
             ImGui.SetNextItemWidth(half);
-            ch |= ImGui.DragFloat("##shape_fillet", ref s.Fillet, 0.002f, 0f, 20f, s.Fillet <= 0 ? "sharp" : "%.3f m");
+            ch |= ImGui.DragFloat(MoloMax.L.TL("##shape_fillet"), ref s.Fillet, 0.002f, 0f, 20f, s.Fillet <= 0 ? "sharp" : "%.3f m");
             TutRect("shape_fillet");
             ImGui.SameLine();
             int fsg = s.FilletSegs; ImGui.SetNextItemWidth(half);
-            if (ImGui.SliderInt("##shape_fsegs", ref fsg, 1, 16)) { s.FilletSegs = fsg; ch = true; }
+            if (ImGui.SliderInt(MoloMax.L.TL("##shape_fsegs"), ref fsg, 1, 16)) { s.FilletSegs = fsg; ch = true; }
         }
         float len = 0; for (int i = 1; i < s.Points.Count; i++) len += Vector3.Distance(s.Points[i - 1], s.Points[i]);
         if (s.Closed && s.Points.Count > 2) len += Vector3.Distance(s.Points[^1], s.Points[0]);
@@ -376,7 +376,7 @@ public partial class EditorApp
             var c = s;
             Do("Line", () => { o.Shape = c; o.Mesh = ShapeBuilder.Build(c); o.Touch(); });
         }
-        if (ImGui.Button("Convert to Editable Poly##shape_conv", new Vector2(-1, 0)))
+        if (ImGui.Button(MoloMax.L.TL("Convert to Editable Poly##shape_conv"), new Vector2(-1, 0)))
         {
             if (o.Shape.Render == ShapeRender.Line) SetStatus("Pick a render (door frame, beam, extrude...) first: a bare line has no faces.");
             else Do("Convert to Editable Poly", () => { o.Shape = null; o.Touch(); });

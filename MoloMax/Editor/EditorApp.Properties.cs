@@ -208,9 +208,9 @@ public sealed partial class EditorApp
         ScalePanel();
         if (Ui.Header("Snapping", Open))
         {
-            ImGui.Checkbox("Snap (" + "Shift+Tab" + ")", ref Snap);
-            ImGui.SetNextItemWidth(-90); ImGui.DragFloat("Increment", ref GridStep, 0.005f, 0.001f, 100, "%.3f m");
-            ImGui.SetNextItemWidth(-90); ImGui.DragFloat("Rotation", ref AngleSnap, 0.5f, 0.5f, 90, "%.1f°");
+            ImGui.Checkbox(MoloMax.L.TL("Snap (") + "Shift+Tab" + ")", ref Snap);
+            ImGui.SetNextItemWidth(-90); ImGui.DragFloat(MoloMax.L.TL("Increment"), ref GridStep, 0.005f, 0.001f, 100, "%.3f m");
+            ImGui.SetNextItemWidth(-90); ImGui.DragFloat(MoloMax.L.TL("Rotation"), ref AngleSnap, 0.5f, 0.5f, 90, "%.1f°");
         }
     }
 
@@ -228,9 +228,9 @@ public sealed partial class EditorApp
         if (Selected.Count > 1 && Ui.Header("Boolean", Open))
         {
             float w3 = (ImGui.GetContentRegionAvail().X - 8) / 3;
-            if (ImGui.Button("Union", new Vector2(w3, 0))) Boolean(MoloMax.Core.Mesh.Csg.Op.Union); TutRect("bool_union"); ImGui.SameLine();
-            if (ImGui.Button("Subtract", new Vector2(w3, 0))) Boolean(MoloMax.Core.Mesh.Csg.Op.Subtract); TutRect("bool_sub"); ImGui.SameLine();
-            if (ImGui.Button("Intersect", new Vector2(w3, 0))) Boolean(MoloMax.Core.Mesh.Csg.Op.Intersect); TutRect("bool_int");
+            if (ImGui.Button(MoloMax.L.TL("Union"), new Vector2(w3, 0))) Boolean(MoloMax.Core.Mesh.Csg.Op.Union); TutRect("bool_union"); ImGui.SameLine();
+            if (ImGui.Button(MoloMax.L.TL("Subtract"), new Vector2(w3, 0))) Boolean(MoloMax.Core.Mesh.Csg.Op.Subtract); TutRect("bool_sub"); ImGui.SameLine();
+            if (ImGui.Button(MoloMax.L.TL("Intersect"), new Vector2(w3, 0))) Boolean(MoloMax.Core.Mesh.Csg.Op.Intersect); TutRect("bool_int");
             Ui.TextDisabled($"Applies to {o.Name} (active). The other selected objects are the cutters, hidden afterwards.");
         }
         if (o.Shape != null) ShapePanel(o);
@@ -247,23 +247,23 @@ public sealed partial class EditorApp
         if (IsSplat(o))
         {
             SplatPanel(o);
-            if (Ui.Header("Visibility", Open)) { bool hs = o.Hidden; if (ImGui.Checkbox("Hide in Viewport", ref hs)) o.Hidden = hs; }
+            if (Ui.Header("Visibility", Open)) { bool hs = o.Hidden; if (ImGui.Checkbox(MoloMax.L.TL("Hide in Viewport"), ref hs)) o.Hidden = hs; }
             return;
         }
         if (Ui.Header("Origin & Apply", Open))
         {
             float w2 = (ImGui.GetContentRegionAvail().X - 4) / 2;
-            if (ImGui.Button("Origin to Geometry", new Vector2(w2, 0))) CenterPivot(); ImGui.SameLine();
-            if (ImGui.Button("Origin to Base", new Vector2(w2, 0))) PivotToBase();
-            if (ImGui.Button("Origin to 3D Cursor", new Vector2(w2, 0))) OriginToCursor(); ImGui.SameLine();
-            if (ImGui.Button("Apply Rot & Scale", new Vector2(w2, 0))) ResetXForm();
+            if (ImGui.Button(MoloMax.L.TL("Origin to Geometry"), new Vector2(w2, 0))) CenterPivot(); ImGui.SameLine();
+            if (ImGui.Button(MoloMax.L.TL("Origin to Base"), new Vector2(w2, 0))) PivotToBase();
+            if (ImGui.Button(MoloMax.L.TL("Origin to 3D Cursor"), new Vector2(w2, 0))) OriginToCursor(); ImGui.SameLine();
+            if (ImGui.Button(MoloMax.L.TL("Apply Rot & Scale"), new Vector2(w2, 0))) ResetXForm();
             Theme.Tip("Ctrl+A > Rotation & Scale: bakes them into the mesh (needed for collisions and rooms).");
         }
         if (Ui.Header("Visibility", Open))
         {
-            bool h = o.Hidden; if (ImGui.Checkbox("Hide in Viewport##2", ref h)) o.Hidden = h;
-            bool f = o.Frozen; if (ImGui.Checkbox("Disable Selection", ref f)) o.Frozen = f;
-            var wc = o.WireColour; if (ImGui.ColorEdit3("Viewport Display Colour", ref wc, ImGuiColorEditFlags.NoInputs)) o.WireColour = wc;
+            bool h = o.Hidden; if (ImGui.Checkbox(MoloMax.L.TL("Hide in Viewport##2"), ref h)) o.Hidden = h;
+            bool f = o.Frozen; if (ImGui.Checkbox(MoloMax.L.TL("Disable Selection"), ref f)) o.Frozen = f;
+            var wc = o.WireColour; if (ImGui.ColorEdit3(MoloMax.L.TL("Viewport Display Colour"), ref wc, ImGuiColorEditFlags.NoInputs)) o.WireColour = wc;
         }
         InstancePanel(o);
     }
@@ -277,14 +277,14 @@ public sealed partial class EditorApp
         if (n > 1) Ui.TextColored(ColInstance, $"{n} objects share this mesh: editing one edits all.\nGTA export: one model, {n} placements.");
         else Ui.TextDisabled("Unique object. An instance shares this mesh\n(GTA: same model placed again, no extra file).");
         float w2 = (ImGui.GetContentRegionAvail().X - 4) / 2;
-        if (ImGui.Button("Add Instance", new Vector2(w2, 0))) CloneSelection(true);
+        if (ImGui.Button(MoloMax.L.TL("Add Instance"), new Vector2(w2, 0))) CloneSelection(true);
         Theme.Tip(Settings.Keymap == Keymap.Max ? "Ctrl+V > Instance (Shift+drag uses the same choice)" : "Alt+D");
         ImGui.SameLine();
-        if (ImGui.Button("Copy", new Vector2(w2, 0))) CloneSelection(false);
+        if (ImGui.Button(MoloMax.L.TL("Copy"), new Vector2(w2, 0))) CloneSelection(false);
         ImGui.BeginDisabled(n < 2);
-        if (ImGui.Button("Select Instances", new Vector2(w2, 0))) SelectInstances(o);
+        if (ImGui.Button(MoloMax.L.TL("Select Instances"), new Vector2(w2, 0))) SelectInstances(o);
         ImGui.SameLine();
-        if (ImGui.Button("Make Unique", new Vector2(w2, 0))) MakeUniqueSelection();
+        if (ImGui.Button(MoloMax.L.TL("Make Unique"), new Vector2(w2, 0))) MakeUniqueSelection();
         Theme.Tip("This object gets its own copy of the mesh (Make Unique)");
         ImGui.EndDisabled();
     }
@@ -294,7 +294,7 @@ public sealed partial class EditorApp
     {
         string name = o.Name;
         ImGui.SetNextItemWidth(-1);
-        if (ImGui.InputText("##objname", ref name, 63, ImGuiInputTextFlags.EnterReturnsTrue) && name.Trim().Length > 0) { var n = name.Trim(); Do("Rename", () => o.Name = n); }
+        if (ImGui.InputText(MoloMax.L.TL("##objname"), ref name, 63, ImGuiInputTextFlags.EnterReturnsTrue) && name.Trim().Length > 0) { var n = name.Trim(); Do("Rename", () => o.Name = n); }
         ImGui.Spacing();
     }
 
@@ -326,7 +326,7 @@ public sealed partial class EditorApp
         if (o == null) { Ui.TextDisabled("No active object."); return; }
         if (MapOwnCopyGate(o, "add modifiers to it")) return;
         ObjectHeader(o, "Modifiers");
-        if (ImGui.Button("Add Modifier  v", new Vector2(-1, 24))) ImGui.OpenPopup("addmod");
+        if (ImGui.Button(MoloMax.L.TL("Add Modifier  v"), new Vector2(-1, 24))) ImGui.OpenPopup("addmod");
         if (ImGui.BeginPopup("addmod"))
         {
             foreach (ModifierCategory cat in Enum.GetValues<ModifierCategory>())
@@ -365,11 +365,11 @@ public sealed partial class EditorApp
             if (i == activeMod) ImGui.GetWindowDrawList().AddRect(start, start + new Vector2(w, 24), ImGui.ColorConvertFloat4ToU32(Theme.Gold), 4, 0, 1.5f);
             if (ImGui.IsWindowHovered() && ImGui.IsMouseHoveringRect(start, start + new Vector2(w, 24)) && ImGui.IsMouseClicked(ImGuiMouseButton.Left)) activeModifier[o.Id] = i;
             ImGui.SetCursorScreenPos(start + new Vector2(2, 2));
-            if (ImGui.ArrowButton("##exp", m.Expanded ? ImGuiDir.Down : ImGuiDir.Right)) m.Expanded = !m.Expanded;
+            if (ImGui.ArrowButton(MoloMax.L.TL("##exp"), m.Expanded ? ImGuiDir.Down : ImGuiDir.Right)) m.Expanded = !m.Expanded;
             ImGui.SameLine(0, 4);
             string nm = m.Name;
             ImGui.SetNextItemWidth(w - 22 - 4 * 24 - 24);
-            if (ImGui.InputText("##mname", ref nm, 63)) m.Name = nm;
+            if (ImGui.InputText(MoloMax.L.TL("##mname"), ref nm, 63)) m.Name = nm;
             ImGui.SameLine(0, 2);
             if (HeaderToggle("E", m.ShowInEditMode, "Edit Mode: show in edit mode")) { m.ShowInEditMode ^= true; o.Touch(); }
             ImGui.SameLine(0, 2);
@@ -377,19 +377,19 @@ public sealed partial class EditorApp
             ImGui.SameLine(0, 2);
             if (HeaderToggle("R", m.ShowRender, "Render: use in the GTA export")) { m.ShowRender ^= true; o.Touch(); }
             ImGui.SameLine(0, 2);
-            if (ImGui.Button("v##menu", new Vector2(20, 20))) ImGui.OpenPopup("modmenu");
+            if (ImGui.Button(MoloMax.L.TL("v##menu"), new Vector2(20, 20))) ImGui.OpenPopup("modmenu");
             ImGui.SameLine(0, 2);
-            if (ImGui.Button("x##del", new Vector2(20, 20))) remove = i;
+            if (ImGui.Button(MoloMax.L.TL("x##del"), new Vector2(20, 20))) remove = i;
             Theme.Tip("Delete (Ctrl+X)");
             if (ImGui.BeginPopup("modmenu"))
             {
-                if (ImGui.MenuItem("Apply", "Ctrl+A")) apply = i;
-                if (ImGui.MenuItem("Duplicate", "Shift+D")) dup = i;
+                if (ImGui.MenuItem(MoloMax.L.TL("Apply"), "Ctrl+A")) apply = i;
+                if (ImGui.MenuItem(MoloMax.L.TL("Duplicate"), "Shift+D")) dup = i;
                 ImGui.Separator();
-                if (ImGui.MenuItem("Move to First", null, false, i > 0)) { moveFrom = i; moveTo = 0; }
-                if (ImGui.MenuItem("Move to Last", null, false, i < stack.Count - 1)) { moveFrom = i; moveTo = stack.Count - 1; }
-                if (ImGui.MenuItem("Move Up", null, false, i > 0)) { moveFrom = i; moveTo = i - 1; }
-                if (ImGui.MenuItem("Move Down", null, false, i < stack.Count - 1)) { moveFrom = i; moveTo = i + 1; }
+                if (ImGui.MenuItem(MoloMax.L.TL("Move to First"), null, false, i > 0)) { moveFrom = i; moveTo = 0; }
+                if (ImGui.MenuItem(MoloMax.L.TL("Move to Last"), null, false, i < stack.Count - 1)) { moveFrom = i; moveTo = stack.Count - 1; }
+                if (ImGui.MenuItem(MoloMax.L.TL("Move Up"), null, false, i > 0)) { moveFrom = i; moveTo = i - 1; }
+                if (ImGui.MenuItem(MoloMax.L.TL("Move Down"), null, false, i < stack.Count - 1)) { moveFrom = i; moveTo = i + 1; }
                 ImGui.EndPopup();
             }
             // shortcuts while hovering the panel, like Blender
@@ -465,14 +465,14 @@ public sealed partial class EditorApp
                 c |= Axes("Axis", ref m.AxisX, ref m.AxisY, ref m.AxisZ);
                 c |= Axes("Bisect", ref m.BisectX, ref m.BisectY, ref m.BisectZ);
                 c |= Axes("Flip", ref m.FlipX, ref m.FlipY, ref m.FlipZ);
-                c |= ImGui.Checkbox("Clipping", ref m.Clipping);
-                c |= ImGui.Checkbox("Merge", ref m.Merge);
-                if (m.Merge) { L("Distance"); c |= ImGui.DragFloat("##md", ref m.MergeDistance, 0.0005f, 0, 1, "%.4f m"); }
-                if (ImGui.TreeNode("Data"))
+                c |= ImGui.Checkbox(MoloMax.L.TL("Clipping"), ref m.Clipping);
+                c |= ImGui.Checkbox(MoloMax.L.TL("Merge"), ref m.Merge);
+                if (m.Merge) { L("Distance"); c |= ImGui.DragFloat(MoloMax.L.TL("##md"), ref m.MergeDistance, 0.0005f, 0, 1, "%.4f m"); }
+                if (ImGui.TreeNode(MoloMax.L.TL("Data")))
                 {
-                    c |= ImGui.Checkbox("Mirror U", ref m.MirrorU); ImGui.SameLine(); c |= ImGui.Checkbox("Mirror V", ref m.MirrorV);
-                    L("Offset U"); c |= ImGui.DragFloat("##ou", ref m.OffsetU, 0.01f, -1, 1);
-                    L("Offset V"); c |= ImGui.DragFloat("##ov", ref m.OffsetV, 0.01f, -1, 1);
+                    c |= ImGui.Checkbox(MoloMax.L.TL("Mirror U"), ref m.MirrorU); ImGui.SameLine(); c |= ImGui.Checkbox(MoloMax.L.TL("Mirror V"), ref m.MirrorV);
+                    L("Offset U"); c |= ImGui.DragFloat(MoloMax.L.TL("##ou"), ref m.OffsetU, 0.01f, -1, 1);
+                    L("Offset V"); c |= ImGui.DragFloat(MoloMax.L.TL("##ov"), ref m.OffsetV, 0.01f, -1, 1);
                     ImGui.TreePop();
                 }
                 break;
@@ -485,70 +485,70 @@ public sealed partial class EditorApp
                         if (ax > 0) ImGui.SameLine(0, 2);
                         if (Theme.Toggle(new[] { "X", "Y", "Z" }[ax] + "##symax", m.Axis == ax, new Vector2(bw3, 0))) { m.Axis = ax; c = true; }
                     }
-                    c |= ImGui.Checkbox("Flip", ref m.Flip);
-                    c |= ImGui.Checkbox("Slice Along Mirror", ref m.Slice);
-                    c |= ImGui.Checkbox("Weld Seam", ref m.Weld);
-                    if (m.Weld) { L("Threshold"); c |= ImGui.DragFloat("##symth", ref m.Threshold, 0.0005f, 0, 1, "%.4f m"); }
-                    L("Mirror position"); c |= ImGui.DragFloat("##symoff", ref m.Offset, 0.005f, -1000, 1000, "%.3f m");
+                    c |= ImGui.Checkbox(MoloMax.L.TL("Flip"), ref m.Flip);
+                    c |= ImGui.Checkbox(MoloMax.L.TL("Slice Along Mirror"), ref m.Slice);
+                    c |= ImGui.Checkbox(MoloMax.L.TL("Weld Seam"), ref m.Weld);
+                    if (m.Weld) { L("Threshold"); c |= ImGui.DragFloat(MoloMax.L.TL("##symth"), ref m.Threshold, 0.0005f, 0, 1, "%.4f m"); }
+                    L("Mirror position"); c |= ImGui.DragFloat(MoloMax.L.TL("##symoff"), ref m.Offset, 0.005f, -1000, 1000, "%.3f m");
                     Theme.Tip("Moves the mirror plane along the axis (the mirror gizmo).");
                     break;
                 }
             case ArrayModifier m:
-                L("Count"); c |= ImGui.DragInt("##cnt", ref m.Count, 0.1f, 1, 1000);
-                c |= ImGui.Checkbox("Relative Offset", ref m.UseRelativeOffset);
-                if (m.UseRelativeOffset) { L("Factor"); c |= ImGui.DragFloat3("##rel", ref m.RelativeOffset, 0.01f); }
-                c |= ImGui.Checkbox("Constant Offset", ref m.UseConstantOffset);
-                if (m.UseConstantOffset) { L("Distance"); c |= ImGui.DragFloat3("##con", ref m.ConstantOffset, 0.01f); }
-                c |= ImGui.Checkbox("Merge##2", ref m.MergeVertices);
-                if (m.MergeVertices) { L("Distance"); c |= ImGui.DragFloat("##amd", ref m.MergeDistance, 0.001f, 0, 10, "%.3f m"); }
+                L("Count"); c |= ImGui.DragInt(MoloMax.L.TL("##cnt"), ref m.Count, 0.1f, 1, 1000);
+                c |= ImGui.Checkbox(MoloMax.L.TL("Relative Offset"), ref m.UseRelativeOffset);
+                if (m.UseRelativeOffset) { L("Factor"); c |= ImGui.DragFloat3(MoloMax.L.TL("##rel"), ref m.RelativeOffset, 0.01f); }
+                c |= ImGui.Checkbox(MoloMax.L.TL("Constant Offset"), ref m.UseConstantOffset);
+                if (m.UseConstantOffset) { L("Distance"); c |= ImGui.DragFloat3(MoloMax.L.TL("##con"), ref m.ConstantOffset, 0.01f); }
+                c |= ImGui.Checkbox(MoloMax.L.TL("Merge##2"), ref m.MergeVertices);
+                if (m.MergeVertices) { L("Distance"); c |= ImGui.DragFloat(MoloMax.L.TL("##amd"), ref m.MergeDistance, 0.001f, 0, 10, "%.3f m"); }
                 break;
             case SolidifyModifier m:
-                L("Thickness"); c |= ImGui.DragFloat("##th", ref m.Thickness, 0.001f, -10, 10, "%.3f m");
-                L("Offset"); c |= ImGui.SliderFloat("##off", ref m.Offset, -1, 1, "%.2f");
-                c |= ImGui.Checkbox("Even Thickness", ref m.EvenThickness);
-                c |= ImGui.Checkbox("Fill Rim", ref m.FillRim);
-                c |= ImGui.Checkbox("Flip Normals", ref m.FlipNormals);
+                L("Thickness"); c |= ImGui.DragFloat(MoloMax.L.TL("##th"), ref m.Thickness, 0.001f, -10, 10, "%.3f m");
+                L("Offset"); c |= ImGui.SliderFloat(MoloMax.L.TL("##off"), ref m.Offset, -1, 1, "%.2f");
+                c |= ImGui.Checkbox(MoloMax.L.TL("Even Thickness"), ref m.EvenThickness);
+                c |= ImGui.Checkbox(MoloMax.L.TL("Fill Rim"), ref m.FillRim);
+                c |= ImGui.Checkbox(MoloMax.L.TL("Flip Normals"), ref m.FlipNormals);
                 break;
             case SubdivisionModifier m:
                 int mode = m.CatmullClark ? 0 : 1;
                 float bw2 = (ImGui.GetContentRegionAvail().X - 2) / 2;
                 if (Theme.Toggle("Catmull-Clark", mode == 0, new Vector2(bw2, 0))) { m.CatmullClark = true; c = true; } ImGui.SameLine(0, 2);
                 if (Theme.Toggle("Simple", mode == 1, new Vector2(bw2, 0))) { m.CatmullClark = false; c = true; }
-                L("Levels Viewport"); c |= ImGui.SliderInt("##lv", ref m.LevelsViewport, 0, 4);
-                L("Render"); c |= ImGui.SliderInt("##lr", ref m.LevelsRender, 0, 4);
+                L("Levels Viewport"); c |= ImGui.SliderInt(MoloMax.L.TL("##lv"), ref m.LevelsViewport, 0, 4);
+                L("Render"); c |= ImGui.SliderInt(MoloMax.L.TL("##lr"), ref m.LevelsRender, 0, 4);
                 Ui.TextDisabled("Render = level used in the GTA export. Mind the 65k vertex limit.");
                 break;
             case WeldModifier m:
-                L("Distance"); c |= ImGui.DragFloat("##wd", ref m.Distance, 0.0005f, 0, 10, "%.4f m");
+                L("Distance"); c |= ImGui.DragFloat(MoloMax.L.TL("##wd"), ref m.Distance, 0.0005f, 0, 10, "%.4f m");
                 break;
             case CleanUpModifier m:
-                L("Flat angle"); c |= ImGui.SliderFloat("##ca", ref m.Angle, 0, 10, "%.1f deg");
+                L("Flat angle"); c |= ImGui.SliderFloat(MoloMax.L.TL("##ca"), ref m.Angle, 0, 10, "%.1f deg");
                 Theme.Tip("Faces this close to flat become one polygon. 0 = only perfectly flat areas. Higher = fewer faces on slightly curved surfaces.");
-                c |= ImGui.Checkbox("Keep UV seams and colours", ref m.KeepUvSeams);
+                c |= ImGui.Checkbox(MoloMax.L.TL("Keep UV seams and colours"), ref m.KeepUvSeams);
                 Theme.Tip("Never merge across a texture seam or a vertex colour change: the texture stays exactly in place.");
-                c |= ImGui.Checkbox("Remove points on straight edges", ref m.StraightPoints);
-                c |= ImGui.Checkbox("Straight quads on flat areas", ref m.Quads);
+                c |= ImGui.Checkbox(MoloMax.L.TL("Remove points on straight edges"), ref m.StraightPoints);
+                c |= ImGui.Checkbox(MoloMax.L.TL("Straight quads on flat areas"), ref m.Quads);
                 Theme.Tip("Flat areas rebuilt as rows of quads (closed meshes only, kept only if the shape and texture stay the same).");
                 if (m.LastReport != null) Ui.TextDisabled(m.LastReport.ToString());
                 Ui.TextDisabled("Nothing is deleted: remove the modifier to get every edge back.");
                 break;
             case TriangulateModifier m:
-                L("Minimum Vertices"); c |= ImGui.SliderInt("##mv", ref m.MinVertices, 4, 12);
+                L("Minimum Vertices"); c |= ImGui.SliderInt(MoloMax.L.TL("##mv"), ref m.MinVertices, 4, 12);
                 break;
             case SmoothModifier m:
                 c |= Axes("Axis", ref m.X, ref m.Y, ref m.Z);
-                L("Factor"); c |= ImGui.DragFloat("##sf", ref m.Factor, 0.01f, -10, 10);
-                L("Repeat"); c |= ImGui.DragInt("##sr", ref m.Repeat, 0.1f, 0, 200);
+                L("Factor"); c |= ImGui.DragFloat(MoloMax.L.TL("##sf"), ref m.Factor, 0.01f, -10, 10);
+                L("Repeat"); c |= ImGui.DragInt(MoloMax.L.TL("##sr"), ref m.Repeat, 0.1f, 0, 200);
                 break;
             case SmoothByAngleModifier m:
-                L("Angle"); c |= ImGui.SliderFloat("##ang", ref m.Angle, 0, 180, "%.0f°");
+                L("Angle"); c |= ImGui.SliderFloat(MoloMax.L.TL("##ang"), ref m.Angle, 0, 180, "%.0f°");
                 break;
             case ProOptimizerModifier m:
-                L("Vertex %"); c |= ImGui.SliderFloat("##popct", ref m.Percent, 1, 100, "%.1f %%");
+                L("Vertex %"); c |= ImGui.SliderFloat(MoloMax.L.TL("##popct"), ref m.Percent, 1, 100, "%.1f %%");
                 Theme.Tip("How many vertices to keep. 50 % = about half the polygons. UVs, colours and materials stay exact.");
-                c |= ImGui.Checkbox("Keep borders", ref m.KeepBorders);
-                c |= ImGui.Checkbox("Keep UV seams", ref m.KeepUvSeams);
-                c |= ImGui.Checkbox("Keep material borders", ref m.KeepMaterialBorders);
+                c |= ImGui.Checkbox(MoloMax.L.TL("Keep borders"), ref m.KeepBorders);
+                c |= ImGui.Checkbox(MoloMax.L.TL("Keep UV seams"), ref m.KeepUvSeams);
+                c |= ImGui.Checkbox(MoloMax.L.TL("Keep material borders"), ref m.KeepMaterialBorders);
                 if (Current is { } po) { var ev = po.Evaluated(); Ui.TextDisabled($"{po.Mesh.Faces.Count:N0} -> {ev.Faces.Count:N0} polygons"); }
                 break;
             case SkinModifier m:
@@ -558,15 +558,15 @@ public sealed partial class EditorApp
                 c |= FfdFields(m, L);
                 break;
             case CastModifier m:
-                L("Shape"); c |= ImGui.Combo("##shape", ref m.Shape, new[] { "Sphere", "Cylinder", "Cuboid" }, 3);
-                L("Factor"); c |= ImGui.DragFloat("##cf", ref m.Factor, 0.01f, -2, 2);
-                L("Radius"); c |= ImGui.DragFloat("##cr", ref m.Radius, 0.01f, 0, 1000, m.Radius <= 0 ? "auto" : "%.3f m");
+                L("Shape"); c |= ImGui.Combo(MoloMax.L.TL("##shape"), ref m.Shape, new[] { "Sphere", "Cylinder", "Cuboid" }, 3);
+                L("Factor"); c |= ImGui.DragFloat(MoloMax.L.TL("##cf"), ref m.Factor, 0.01f, -2, 2);
+                L("Radius"); c |= ImGui.DragFloat(MoloMax.L.TL("##cr"), ref m.Radius, 0.01f, 0, 1000, m.Radius <= 0 ? "auto" : "%.3f m");
                 break;
             case DisplaceNoiseModifier m:
-                L("Strength"); c |= ImGui.DragFloat("##ds", ref m.Strength, 0.005f, -10, 10, "%.3f m");
-                L("Midlevel"); c |= ImGui.SliderFloat("##dm", ref m.MidLevel, 0, 1);
-                L("Noise Size"); c |= ImGui.DragFloat("##dz", ref m.Size, 0.01f, 0.01f, 100, "%.2f m");
-                L("Seed"); c |= ImGui.DragInt("##dseed", ref m.Seed, 0.2f, 0, 9999);
+                L("Strength"); c |= ImGui.DragFloat(MoloMax.L.TL("##ds"), ref m.Strength, 0.005f, -10, 10, "%.3f m");
+                L("Midlevel"); c |= ImGui.SliderFloat(MoloMax.L.TL("##dm"), ref m.MidLevel, 0, 1);
+                L("Noise Size"); c |= ImGui.DragFloat(MoloMax.L.TL("##dz"), ref m.Size, 0.01f, 0.01f, 100, "%.2f m");
+                L("Seed"); c |= ImGui.DragInt(MoloMax.L.TL("##dseed"), ref m.Seed, 0.2f, 0, 9999);
                 break;
         }
         if (c) Dirty = true;
@@ -620,20 +620,20 @@ public sealed partial class EditorApp
         if (Ui.Header("Normals", Open))
         {
             float w2 = (ImGui.GetContentRegionAvail().X - 4) / 2;
-            ImGui.SetNextItemWidth(w2); ImGui.DragFloat("##asa", ref autoSmoothA, 0.5f, 0, 180, "%.0f°"); ImGui.SameLine();
-            if (ImGui.Button("Smooth by Angle", new Vector2(w2, 0))) AutoSmooth(autoSmoothA);
-            if (ImGui.Button("Shade Flat", new Vector2(w2, 0))) ClearSmoothing(); ImGui.SameLine();
-            if (ImGui.Button("Recalculate Outside", new Vector2(w2, 0))) RecalcNormals(false);
+            ImGui.SetNextItemWidth(w2); ImGui.DragFloat(MoloMax.L.TL("##asa"), ref autoSmoothA, 0.5f, 0, 180, "%.0f°"); ImGui.SameLine();
+            if (ImGui.Button(MoloMax.L.TL("Smooth by Angle"), new Vector2(w2, 0))) AutoSmooth(autoSmoothA);
+            if (ImGui.Button(MoloMax.L.TL("Shade Flat"), new Vector2(w2, 0))) ClearSmoothing(); ImGui.SameLine();
+            if (ImGui.Button(MoloMax.L.TL("Recalculate Outside"), new Vector2(w2, 0))) RecalcNormals(false);
         }
         if (Ui.Header("UV Maps", Open))
         {
             float w2 = (ImGui.GetContentRegionAvail().X - 4) / 2;
-            if (ImGui.Button("Smart UV Project", new Vector2(w2, 0))) SmartUv();
-            ImGui.SameLine(); if (ImGui.Button("UV Editor##meshtools", new Vector2(w2, 0))) OpenUvEditor();
+            if (ImGui.Button(MoloMax.L.TL("Smart UV Project"), new Vector2(w2, 0))) SmartUv();
+            ImGui.SameLine(); if (ImGui.Button(MoloMax.L.TL("UV Editor##meshtools"), new Vector2(w2, 0))) OpenUvEditor();
             Theme.Tip("Unwrap: cuts the mesh into flat islands (66° angle limit) packed in 0..1. Use it before painting or baking. Works on the selected faces in Poly mode, else the whole object.");
-            ImGui.SetNextItemWidth(w2); ImGui.DragFloat("##tile", ref boxTile, 0.05f, 0.05f, 100, "%.2f m / tile"); ImGui.SameLine();
-            if (ImGui.Button("Cube Projection", new Vector2(w2, 0))) BoxMap(boxTile, boxMapWorld);
-            ImGui.Checkbox("World space (textures line up across objects)", ref boxMapWorld);
+            ImGui.SetNextItemWidth(w2); ImGui.DragFloat(MoloMax.L.TL("##tile"), ref boxTile, 0.05f, 0.05f, 100, "%.2f m / tile"); ImGui.SameLine();
+            if (ImGui.Button(MoloMax.L.TL("Cube Projection"), new Vector2(w2, 0))) BoxMap(boxTile, boxMapWorld);
+            ImGui.Checkbox(MoloMax.L.TL("World space (textures line up across objects)"), ref boxMapWorld);
         }
         ColourRollout();
     }
@@ -644,40 +644,40 @@ public sealed partial class EditorApp
         float w2 = (ImGui.GetContentRegionAvail().X - 4) / 2;
         if (Ui.Header("Mesh Tools", Open))
         {
-            if (ImGui.Button("Extrude (E)", new Vector2(w2, 0))) BeginModal(ModalKind.Extrude); ImGui.SameLine();
-            if (ImGui.Button("Inset (I)", new Vector2(w2, 0))) BeginModal(ModalKind.Inset);
-            if (ImGui.Button("Loop Cut (Ctrl+R)", new Vector2(w2, 0))) BeginModal(ModalKind.LoopCut); ImGui.SameLine();
-            if (ImGui.Button("Fill (F)", new Vector2(w2, 0))) MakeFace();
-            if (ImGui.Button("Subdivide", new Vector2(w2, 0))) Tessellate(); ImGui.SameLine();
-            if (ImGui.Button("Flip Normals##2", new Vector2(w2, 0))) FlipFaces();
-            if (ImGui.Button("Separate (P)", new Vector2(w2, 0))) DetachFaces(false); ImGui.SameLine();
-            if (ImGui.Button("Fill Holes", new Vector2(w2, 0))) Cap();
-            if (ImGui.Button("Connect", new Vector2(w2, 0))) ConnectEdges(); ImGui.SameLine();
-            if (ImGui.Button("Dissolve", new Vector2(w2, 0))) MaxRemove();
-            if (ImGui.Button("Chamfer (Ctrl+B)", new Vector2(w2, 0))) BeginModal(ModalKind.Chamfer); ImGui.SameLine();
-            if (ImGui.Button("Knife (" + K("K", "Shift+K") + ")", new Vector2(w2, 0))) BeginModal(ModalKind.Knife);
-            if (ImGui.Button("QuickSlice", new Vector2(-1, 0))) BeginModal(ModalKind.QuickSlice);
+            if (ImGui.Button(MoloMax.L.TL("Extrude (E)"), new Vector2(w2, 0))) BeginModal(ModalKind.Extrude); ImGui.SameLine();
+            if (ImGui.Button(MoloMax.L.TL("Inset (I)"), new Vector2(w2, 0))) BeginModal(ModalKind.Inset);
+            if (ImGui.Button(MoloMax.L.TL("Loop Cut (Ctrl+R)"), new Vector2(w2, 0))) BeginModal(ModalKind.LoopCut); ImGui.SameLine();
+            if (ImGui.Button(MoloMax.L.TL("Fill (F)"), new Vector2(w2, 0))) MakeFace();
+            if (ImGui.Button(MoloMax.L.TL("Subdivide"), new Vector2(w2, 0))) Tessellate(); ImGui.SameLine();
+            if (ImGui.Button(MoloMax.L.TL("Flip Normals##2"), new Vector2(w2, 0))) FlipFaces();
+            if (ImGui.Button(MoloMax.L.TL("Separate (P)"), new Vector2(w2, 0))) DetachFaces(false); ImGui.SameLine();
+            if (ImGui.Button(MoloMax.L.TL("Fill Holes"), new Vector2(w2, 0))) Cap();
+            if (ImGui.Button(MoloMax.L.TL("Connect"), new Vector2(w2, 0))) ConnectEdges(); ImGui.SameLine();
+            if (ImGui.Button(MoloMax.L.TL("Dissolve"), new Vector2(w2, 0))) MaxRemove();
+            if (ImGui.Button(MoloMax.L.TL("Chamfer (Ctrl+B)"), new Vector2(w2, 0))) BeginModal(ModalKind.Chamfer); ImGui.SameLine();
+            if (ImGui.Button(MoloMax.L.TL("Knife (") + K("K", "Shift+K") + ")", new Vector2(w2, 0))) BeginModal(ModalKind.Knife);
+            if (ImGui.Button(MoloMax.L.TL("QuickSlice"), new Vector2(-1, 0))) BeginModal(ModalKind.QuickSlice);
             Theme.Tip("QuickSlice: two clicks slice the whole object (or the selected polygons) along the line. Shift = 45°.");
-            if (ImGui.Button("Bridge", new Vector2(w2, 0))) Bridge(); ImGui.SameLine();
-            if (ImGui.Button("UV Editor##uvmaps", new Vector2(w2, 0))) OpenUvEditor();
-            ImGui.SetNextItemWidth(w2); ImGui.DragFloat("##weldt", ref weldT, 0.001f, 0.0001f, 10f, "%.4f m"); ImGui.SameLine();
-            if (ImGui.Button("Merge by Distance", new Vector2(w2, 0))) Weld(weldT);
-            if (ImGui.Button("Select More", new Vector2(w2, 0))) Grow(); ImGui.SameLine();
-            if (ImGui.Button("Select Less", new Vector2(w2, 0))) Shrink();
+            if (ImGui.Button(MoloMax.L.TL("Bridge"), new Vector2(w2, 0))) Bridge(); ImGui.SameLine();
+            if (ImGui.Button(MoloMax.L.TL("UV Editor##uvmaps"), new Vector2(w2, 0))) OpenUvEditor();
+            ImGui.SetNextItemWidth(w2); ImGui.DragFloat(MoloMax.L.TL("##weldt"), ref weldT, 0.001f, 0.0001f, 10f, "%.4f m"); ImGui.SameLine();
+            if (ImGui.Button(MoloMax.L.TL("Merge by Distance"), new Vector2(w2, 0))) Weld(weldT);
+            if (ImGui.Button(MoloMax.L.TL("Select More"), new Vector2(w2, 0))) Grow(); ImGui.SameLine();
+            if (ImGui.Button(MoloMax.L.TL("Select Less"), new Vector2(w2, 0))) Shrink();
             if (Level == SubObject.Edge)
             {
-                if (ImGui.Button("Edge Loops", new Vector2(w2, 0))) Loop(); ImGui.SameLine();
-                if (ImGui.Button("Edge Rings", new Vector2(w2, 0))) Ring();
+                if (ImGui.Button(MoloMax.L.TL("Edge Loops"), new Vector2(w2, 0))) Loop(); ImGui.SameLine();
+                if (ImGui.Button(MoloMax.L.TL("Edge Rings"), new Vector2(w2, 0))) Ring();
             }
         }
         if (Ui.Header("Align / Make Planar", Open)) MakePlanarUi();
         if ((Level == SubObject.Polygon || Level == SubObject.Element) && Ui.Header("Faces (exact values)"))
         {
-            ImGui.Checkbox("Individual faces", ref byPolygon);
-            ImGui.SetNextItemWidth(w2); ImGui.DragFloat("##exh", ref extrudeH, 0.01f, -100, 100, "%.3f m"); ImGui.SameLine();
-            if (ImGui.Button("Extrude##v", new Vector2(w2, 0))) ExtrudeFaces(extrudeH, byPolygon);
-            ImGui.SetNextItemWidth(w2); ImGui.DragFloat("##ins", ref insetA, 0.005f, -100, 100, "%.3f m"); ImGui.SameLine();
-            if (ImGui.Button("Inset##v", new Vector2(w2, 0))) InsetFaces(insetA, byPolygon);
+            ImGui.Checkbox(MoloMax.L.TL("Individual faces"), ref byPolygon);
+            ImGui.SetNextItemWidth(w2); ImGui.DragFloat(MoloMax.L.TL("##exh"), ref extrudeH, 0.01f, -100, 100, "%.3f m"); ImGui.SameLine();
+            if (ImGui.Button(MoloMax.L.TL("Extrude##v"), new Vector2(w2, 0))) ExtrudeFaces(extrudeH, byPolygon);
+            ImGui.SetNextItemWidth(w2); ImGui.DragFloat(MoloMax.L.TL("##ins"), ref insetA, 0.005f, -100, 100, "%.3f m"); ImGui.SameLine();
+            if (ImGui.Button(MoloMax.L.TL("Inset##v"), new Vector2(w2, 0))) InsetFaces(insetA, byPolygon);
         }
     }
 
@@ -731,13 +731,13 @@ public sealed partial class EditorApp
                     else SelectByMaterial(m.Id);
                 }
             }
-            if (ImGui.IsItemHovered() && Level != SubObject.Object) ImGui.SetTooltip("Click: pick it (Assign puts it on the selected faces) · Double-click: select its faces · Ctrl+double-click: add them");
+            if (ImGui.IsItemHovered() && Level != SubObject.Object) ImGui.SetTooltip(MoloMax.L.T("Click: pick it (Assign puts it on the selected faces) · Double-click: select its faces · Ctrl+double-click: add them"));
             if (scrollToSlot && i == materialSlot && !ImGui.IsItemVisible()) ImGui.SetScrollHereY(0.5f);
         }
         ImGui.EndChild();
         ImGui.SameLine();
         ImGui.BeginGroup();
-        if (ImGui.Button("+", new Vector2(22, 22)))
+        if (ImGui.Button(MoloMax.L.TL("+"), new Vector2(22, 22)))
         {
             Undo.Record("New Material", Scene);
             var nm = Scene.AddMaterial("material_" + Scene.NextMaterialId, new Vector3(0.7f));
@@ -746,7 +746,7 @@ public sealed partial class EditorApp
             SetStatus($"{nm.Name} created" + (Level != SubObject.Object ? " and assigned to the selected faces." : ". Assign it in Edit Mode, or pick it for the slot below."));
         }
         Theme.Tip("New material");
-        if (ImGui.Button("L", new Vector2(22, 22))) OpenLibrary(LibraryAction.Assign);
+        if (ImGui.Button(MoloMax.L.TL("L"), new Vector2(22, 22))) OpenLibrary(LibraryAction.Assign);
         Theme.Tip("Molo Materials: pick a GTA material from your texture library");
         EyedropperButton("eyedrop_tab");
         PasteMaterialButton("paste_tab");
@@ -758,7 +758,7 @@ public sealed partial class EditorApp
         var names = Scene.Materials.Select(m => m.Name).ToArray();
         int bi = Math.Max(0, Scene.Materials.FindIndex(m => m.Id == slotMat.Id));
         ImGui.SetNextItemWidth(-1);
-        if (ImGui.Combo("##browse", ref bi, names, names.Length) && Scene.Materials[bi].Id != slotMat.Id)
+        if (ImGui.Combo(MoloMax.L.TL("##browse"), ref bi, names, names.Length) && Scene.Materials[bi].Id != slotMat.Id)
         {
             int from = slotMat.Id, to = Scene.Materials[bi].Id;
             DoMesh("Change Material", (oo, mm, s) => { foreach (var f in mm.Faces) if (f.MatId == from) f.MatId = to; });
@@ -766,7 +766,7 @@ public sealed partial class EditorApp
         if (Level != SubObject.Object)
         {
             float w3 = (ImGui.GetContentRegionAvail().X - 8) / 3;
-            if (ImGui.Button("Assign", new Vector2(w3, 0)))
+            if (ImGui.Button(MoloMax.L.TL("Assign"), new Vector2(w3, 0)))
             {
                 int nSel = SubSel(o).Faces.Count;
                 if (Level is not (SubObject.Polygon or SubObject.Element) || nSel == 0) SetStatus("Select faces first (Polygon mode), then Assign.");
@@ -774,10 +774,10 @@ public sealed partial class EditorApp
             }
             Theme.Tip("Puts this material on the selected faces");
             ImGui.SameLine();
-            if (ImGui.Button("Select", new Vector2(w3, 0))) { SelectByMaterial(slotMat.Id); SetStatus($"{SubSel(o).Faces.Count} face(s) with {slotMat.Name} selected"); }
+            if (ImGui.Button(MoloMax.L.TL("Select"), new Vector2(w3, 0))) { SelectByMaterial(slotMat.Id); SetStatus($"{SubSel(o).Faces.Count} face(s) with {slotMat.Name} selected"); }
             Theme.Tip("Selects every face that has this material");
             ImGui.SameLine();
-            if (ImGui.Button("Deselect", new Vector2(w3, 0))) { var s = SubSel(o); int n0 = s.Faces.Count; s.Faces.RemoveWhere(f => f < o.Mesh.Faces.Count && o.Mesh.Faces[f].MatId == slotMat.Id); SetStatus($"{n0 - s.Faces.Count} face(s) with {slotMat.Name} deselected"); }
+            if (ImGui.Button(MoloMax.L.TL("Deselect"), new Vector2(w3, 0))) { var s = SubSel(o); int n0 = s.Faces.Count; s.Faces.RemoveWhere(f => f < o.Mesh.Faces.Count && o.Mesh.Faces[f].MatId == slotMat.Id); SetStatus($"{n0 - s.Faces.Count} face(s) with {slotMat.Name} deselected"); }
             Theme.Tip("Removes the faces with this material from the selection");
         }
         ImGui.Separator();
@@ -789,12 +789,12 @@ public sealed partial class EditorApp
     {
         string mname = mat.Name;
         ImGui.SetNextItemWidth(-1);
-        if (ImGui.InputText("##mname_2", ref mname, 63)) mat.Name = mname;
+        if (ImGui.InputText(MoloMax.L.TL("##mname_2"), ref mname, 63)) mat.Name = mname;
         var shaders = GtaShaders.All;
         int si = Math.Max(0, shaders.ToList().FindIndex(s => s.Name == mat.Shader));
         Ui.TextDisabled("Shader");
         ImGui.SetNextItemWidth(-1);
-        if (ImGui.Combo("##shader", ref si, shaders.Select(s => $"{s.Name}.sps  -  {s.Label}").ToArray(), shaders.Count)) { Undo.Record("Shader", Scene); mat.Shader = shaders[si].Name; Dirty = true; }
+        if (ImGui.Combo(MoloMax.L.TL("##shader"), ref si, shaders.Select(s => $"{s.Name}.sps  -  {s.Label}").ToArray(), shaders.Count)) { Undo.Record("Shader", Scene); mat.Shader = shaders[si].Name; Dirty = true; }
         var p = mat.Preset;
         Ui.TextWrapped(p.Notes);
         if (Ui.Header("Textures", Open))
@@ -811,15 +811,15 @@ public sealed partial class EditorApp
         if (Ui.Header("Parameters", Open))
         {
             var vc = mat.ViewportColour;
-            if (ImGui.ColorEdit3("Viewport colour", ref vc, ImGuiColorEditFlags.NoInputs)) mat.ViewportColour = vc;
-            if (p.Bump) { ImGui.SetNextItemWidth(-120); ImGui.SliderFloat("bumpiness", ref mat.Bumpiness, 0, 4); }
+            if (ImGui.ColorEdit3(MoloMax.L.TL("Viewport colour"), ref vc, ImGuiColorEditFlags.NoInputs)) mat.ViewportColour = vc;
+            if (p.Bump) { ImGui.SetNextItemWidth(-120); ImGui.SliderFloat(MoloMax.L.TL("bumpiness"), ref mat.Bumpiness, 0, 4); }
             if (p.Spec || p.Glass)
             {
-                ImGui.SetNextItemWidth(-120); ImGui.SliderFloat("spec intensity", ref mat.SpecularIntensity, 0, 2);
-                ImGui.SetNextItemWidth(-120); ImGui.SliderFloat("spec falloff", ref mat.SpecularFalloff, 1, 512);
-                ImGui.SetNextItemWidth(-120); ImGui.SliderFloat("spec fresnel", ref mat.SpecularFresnel, 0, 1);
+                ImGui.SetNextItemWidth(-120); ImGui.SliderFloat(MoloMax.L.TL("spec intensity"), ref mat.SpecularIntensity, 0, 2);
+                ImGui.SetNextItemWidth(-120); ImGui.SliderFloat(MoloMax.L.TL("spec falloff"), ref mat.SpecularFalloff, 1, 512);
+                ImGui.SetNextItemWidth(-120); ImGui.SliderFloat(MoloMax.L.TL("spec fresnel"), ref mat.SpecularFresnel, 0, 1);
             }
-            if (p.Emissive) { ImGui.SetNextItemWidth(-120); ImGui.SliderFloat("emissive mult", ref mat.EmissiveMultiplier, 0, 16); }
+            if (p.Emissive) { ImGui.SetNextItemWidth(-120); ImGui.SliderFloat(MoloMax.L.TL("emissive mult"), ref mat.EmissiveMultiplier, 0, 16); }
             if (p.Detail) { var ds = mat.DetailSettings; ImGui.SetNextItemWidth(-120); if (ImGui.DragFloat4("detail", ref ds, 0.01f)) mat.DetailSettings = ds; }
             Ui.TextDisabled($"Render bucket {p.RenderBucket}{(p.AlphaBlended ? ", alpha blended" : "")}{(p.Emissive ? ", emissive" : "")}");
         }

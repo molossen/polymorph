@@ -127,18 +127,18 @@ public sealed partial class EditorApp
         Ui.TextWrapped("Where does it go on the map?");
         ImGui.Spacing();
         // 1. its .ymap / .ytyp
-        ImGui.RadioButton("Where its .ymap places it##pl0", ref p.Mode, 0);
+        ImGui.RadioButton(MoloMax.L.TL("Where its .ymap places it##pl0"), ref p.Mode, 0);
         ImGui.Indent(24);
         string cur = p.Pick >= 0 && p.Pick < p.Ymaps.Count ? p.Ymaps[p.Pick] : null;
         ImGui.SetNextItemWidth(-90);
-        if (ImGui.BeginCombo("##plymap", cur != null ? Path.GetFileName(cur) : p.Ymaps.Count == 0 ? "no .ymap found next to the scene" : "pick a .ymap"))
+        if (ImGui.BeginCombo(MoloMax.L.TL("##plymap"), cur != null ? Path.GetFileName(cur) : p.Ymaps.Count == 0 ? "no .ymap found next to the scene" : "pick a .ymap"))
         {
             for (int i = 0; i < p.Ymaps.Count; i++)
                 if (ImGui.Selectable(MakeRelative(p.Ymaps[i], p.Folder) + "##y" + i, i == p.Pick)) SetPlaceYmap(p, p.Ymaps[i]);
             ImGui.EndCombo();
         }
         ImGui.SameLine();
-        if (ImGui.Button("Browse...##plb", new Vector2(-1, 0)))
+        if (ImGui.Button(MoloMax.L.TL("Browse...##plb"), new Vector2(-1, 0)))
         {
             using var d = new System.Windows.Forms.OpenFileDialog { Filter = "Map (*.ymap, *.ymap.xml)|*.ymap;*.ymap.xml", Title = "The .ymap that places this scene", InitialDirectory = Directory.Exists(p.Folder) ? p.Folder : "" };
             if (ShowFileDialog(d) == System.Windows.Forms.DialogResult.OK) SetPlaceYmap(p, d.FileName);
@@ -156,11 +156,11 @@ public sealed partial class EditorApp
         ImGui.EndDisabled();
         if (!hasOrigin) { ImGui.SameLine(); Ui.TextDisabled("(not set in this scene)"); }
         // 3. the middle of the view
-        ImGui.RadioButton("On the ground at the middle of the view##pl2", ref p.Mode, 2);
+        ImGui.RadioButton(MoloMax.L.TL("On the ground at the middle of the view##pl2"), ref p.Mode, 2);
         ImGui.Spacing(); ImGui.Separator();
         bool ok = p.Mode != 0 || p.FromYmap != null;
         ImGui.BeginDisabled(!ok);
-        if (ImGui.Button("Put it there", new Vector2(140, 0)))
+        if (ImGui.Button(MoloMax.L.TL("Put it there"), new Vector2(140, 0)))
         {
             Matrix4x4? place = p.Mode switch
             {
@@ -182,7 +182,7 @@ public sealed partial class EditorApp
         }
         ImGui.EndDisabled();
         ImGui.SameLine();
-        if (ImGui.Button("Cancel", new Vector2(100, 0)) || placeCancel) { pendingPlace = null; placeCancel = false; ImGui.CloseCurrentPopup(); }
+        if (ImGui.Button(MoloMax.L.TL("Cancel"), new Vector2(100, 0)) || placeCancel) { pendingPlace = null; placeCancel = false; ImGui.CloseCurrentPopup(); }
         ImGui.EndPopup();
     }
 

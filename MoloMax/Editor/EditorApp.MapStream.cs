@@ -135,16 +135,16 @@ public sealed partial class EditorApp
     {
         if (stream == null)
         {
-            if (ImGui.Button("Open stream folder...", new Vector2(-1, 26))) OpenStreamFolderDialog();
+            if (ImGui.Button(MoloMax.L.TL("Open stream folder..."), new Vector2(-1, 26))) OpenStreamFolderDialog();
             Theme.Tip("Like a CodeWalker project: every .ymap of the folder loads where it stands, its .ydr / .yft / .ydd are drawn, its interiors open from its .ytyp. SAVE writes the changed files back into the folder.");
             return;
         }
         Ui.Heading("Stream folder: " + Path.GetFileName(stream.Folder.TrimEnd('\\', '/')));
         if (ImGui.IsItemHovered()) ImGui.SetTooltip(stream.Folder);
         Ui.TextDisabled($"{stream.Ymaps.Count} .ymap · {stream.Ytyps.Count} .ytyp · {stream.Interiors.Count} interior(s) · {stream.Models.Count + stream.Dictionaries.Count} models");
-        if (ImGui.Button("Reload##sf", new Vector2(w2, 0))) { var f = stream.Folder; CloseStreamFolder(); OpenStreamFolder(f); }
+        if (ImGui.Button(MoloMax.L.TL("Reload##sf"), new Vector2(w2, 0))) { var f = stream.Folder; CloseStreamFolder(); OpenStreamFolder(f); }
         Theme.Tip("Reads the folder again (unsaved changes in it are lost).");
         ImGui.SameLine(0, 4);
-        if (ImGui.Button("Close##sf", new Vector2(w2, 0))) CloseStreamFolder();
+        if (ImGui.Button(MoloMax.L.TL("Close##sf"), new Vector2(w2, 0))) CloseStreamFolder();
     }
 }

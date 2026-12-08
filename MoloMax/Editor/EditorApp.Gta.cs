@@ -121,7 +121,7 @@ public sealed partial class EditorApp
         ImGui.EndDisabled();
         Theme.Tip("Vertex colours, names, normals: what the checker can fix by itself.");
         ImGui.SameLine(0, 4);
-        if (ImGui.Button("Send to server", new Vector2(b3, 30))) SendToServer();
+        if (ImGui.Button(MoloMax.L.TL("Send to server"), new Vector2(b3, 30))) SendToServer();
         Theme.Tip("Copies the resource into your FiveM server and restarts it.");
 
         // ---- suggestions (what the scene / selection needs)
@@ -151,7 +151,7 @@ public sealed partial class EditorApp
             foreach (var (text, go) in tips.Take(4))
             {
                 ImGui.PushID(text);
-                if (ImGui.Selectable("›  " + text, false)) go();
+                if (ImGui.Selectable(MoloMax.L.TL("›  ") + text, false)) go();
                 ImGui.PopID();
             }
         }
@@ -159,7 +159,7 @@ public sealed partial class EditorApp
         // ---- every task, filterable
         ImGui.Spacing();
         ImGui.SetNextItemWidth(-1);
-        ImGui.InputTextWithHint("##hubfilter", "Find a task...", ref hubFilter, 40);
+        ImGui.InputTextWithHint(MoloMax.L.TL("##hubfilter"), "Find a task...", ref hubFilter, 40);
         float w = (W - 6) / 2;
         var tiles = new (string Title, string Text, string Section, Action Go)[]
         {
@@ -214,15 +214,15 @@ public sealed partial class EditorApp
         {
             Label("Name");
             string name = st.ResourceName;
-            if (ImGui.InputText("##resname", ref name, 64)) st.ResourceName = name;
+            if (ImGui.InputText(MoloMax.L.TL("##resname"), ref name, 64)) st.ResourceName = name;
             if (ImGui.IsItemDeactivatedAfterEdit()) st.ResourceName = TextureBank.SafeName(st.ResourceName);
             Label("Output folder");
             if (string.IsNullOrEmpty(st.OutputFolder)) st.OutputFolder = DefaultExportFolder();
             string folder = st.OutputFolder;
             ImGui.SetNextItemWidth(-70);
-            if (ImGui.InputText("##outdir", ref folder, 260)) st.OutputFolder = folder;
+            if (ImGui.InputText(MoloMax.L.TL("##outdir"), ref folder, 260)) st.OutputFolder = folder;
             ImGui.SameLine();
-            if (ImGui.Button("Browse", new Vector2(-1, 0)))
+            if (ImGui.Button(MoloMax.L.TL("Browse"), new Vector2(-1, 0)))
             {
                 using var d = new System.Windows.Forms.FolderBrowserDialog { SelectedPath = st.OutputFolder, Description = "Folder that will receive the resource folder" };
                 if (d.ShowDialog(form) == System.Windows.Forms.DialogResult.OK) st.OutputFolder = d.SelectedPath;
@@ -234,10 +234,10 @@ public sealed partial class EditorApp
         {
             Label("Position");
             var o = Scene.GtaOrigin;
-            if (ImGui.DragFloat3("##gtaorigin", ref o, 0.05f, 0, 0, "%.3f")) Scene.GtaOrigin = o;
+            if (ImGui.DragFloat3(MoloMax.L.TL("##gtaorigin"), ref o, 0.05f, 0, 0, "%.3f")) Scene.GtaOrigin = o;
             Label("Heading");
-            ImGui.DragFloat("##heading", ref st.Heading, 0.5f, -360, 360, "%.1f°");
-            if (ImGui.Button("Paste coords (vector3 / x, y, z)", new Vector2(-1, 0)))
+            ImGui.DragFloat(MoloMax.L.TL("##heading"), ref st.Heading, 0.5f, -360, 360, "%.1f°");
+            if (ImGui.Button(MoloMax.L.TL("Paste coords (vector3 / x, y, z)"), new Vector2(-1, 0)))
             {
                 var txt = System.Windows.Forms.Clipboard.ContainsText() ? System.Windows.Forms.Clipboard.GetText() : "";
                 // numbers inside vector3(...) / vector4(...) if present, never the 3 / 4 of the word itself
@@ -253,24 +253,24 @@ public sealed partial class EditorApp
 
         if (Ui.Header("Options"))
         {
-            ImGui.Checkbox("Automatic collision when there is none", ref st.AutoCollision);
-            ImGui.Checkbox("Shell in the limbo room (avoids the crash)", ref st.ShellInLimbo);
-            ImGui.Checkbox("One shared pivot for every model (they import aligned)", ref st.SharedPivot);
+            ImGui.Checkbox(MoloMax.L.TL("Automatic collision when there is none"), ref st.AutoCollision);
+            ImGui.Checkbox(MoloMax.L.TL("Shell in the limbo room (avoids the crash)"), ref st.ShellInLimbo);
+            ImGui.Checkbox(MoloMax.L.TL("One shared pivot for every model (they import aligned)"), ref st.SharedPivot);
             Theme.Tip("Every .ydr keeps the scene origin as pivot, so all your files import lined up. Doors, fragments and models placed several times keep their own pivot.");
-            ImGui.Checkbox("LODs on the joined exterior too", ref st.ExteriorLods);
+            ImGui.Checkbox(MoloMax.L.TL("LODs on the joined exterior too"), ref st.ExteriorLods);
             ImGui.SetNextItemWidth(-1);
-            ImGui.InputTextWithHint("##defsets", "entity sets on by default (comma separated)", ref st.DefaultEntitySets, 200);
-            ImGui.Checkbox("Separate .ytd per model (linked in the ytyp)", ref st.SeparateYtd);
+            ImGui.InputTextWithHint(MoloMax.L.TL("##defsets"), "entity sets on by default (comma separated)", ref st.DefaultEntitySets, 200);
+            ImGui.Checkbox(MoloMax.L.TL("Separate .ytd per model (linked in the ytyp)"), ref st.SeparateYtd);
             Theme.Tip("Off: textures embedded in the .ydr (easier while developing).");
-            ImGui.Checkbox("Also write CodeWalker XML (for Sollumz / CodeWalker)", ref st.WriteXml);
+            ImGui.Checkbox(MoloMax.L.TL("Also write CodeWalker XML (for Sollumz / CodeWalker)"), ref st.WriteXml);
             ImGui.SetNextItemWidth(120);
             int ts = Array.IndexOf(new[] { 256, 512, 1024, 2048 }, st.MaxTextureSize); if (ts < 0) ts = 2;
-            if (ImGui.Combo("Max texture size", ref ts, new[] { "256", "512", "1024", "2048" }, 4)) st.MaxTextureSize = new[] { 256, 512, 1024, 2048 }[ts];
+            if (ImGui.Combo(MoloMax.L.TL("Max texture size"), ref ts, new[] { "256", "512", "1024", "2048" }, 4)) st.MaxTextureSize = new[] { 256, 512, 1024, 2048 }[ts];
             ImGui.SetNextItemWidth(120);
-            ImGui.DragInt("Join models up to (vertices)", ref st.MaxVertsPerModel, 500, 1000, 2000000);
+            ImGui.DragInt(MoloMax.L.TL("Join models up to (vertices)"), ref st.MaxVertsPerModel, 500, 1000, 2000000);
             Theme.Tip("Small pieces are joined into models up to this size. There is no hard limit: every model is cut into 65k-vertex pieces at export.");
             ImGui.SetNextItemWidth(120);
-            ImGui.DragFloat("Portal max gap (m)", ref st.PortalMaxGap, 0.01f, 0.05f, 3f, "%.2f");
+            ImGui.DragFloat(MoloMax.L.TL("Portal max gap (m)"), ref st.PortalMaxGap, 0.01f, 0.05f, 3f, "%.2f");
         }
         ImGui.EndDisabled();
 
@@ -285,7 +285,7 @@ public sealed partial class EditorApp
             ImGui.PushStyleColor(ImGuiCol.Button, HubAccent * new Vector4(0.8f, 0.8f, 0.8f, 1));
             ImGui.PushStyleColor(ImGuiCol.ButtonHovered, HubAccent);
             ImGui.PushStyleColor(ImGuiCol.Text, new Vector4(0.08f, 0.07f, 0.05f, 1));
-            if (ImGui.Button("EXPORT", new Vector2(-1, 38))) StartExport();
+            if (ImGui.Button(MoloMax.L.TL("EXPORT"), new Vector2(-1, 38))) StartExport();
             TutRect("g:EXPORT");
             ImGui.PopStyleColor(3);
             bool sending = sendTask is { IsCompleted: false };
@@ -361,7 +361,7 @@ public sealed partial class EditorApp
             foreach (var f in r.Files) Ui.TextDisabled(f);
             ImGui.TreePop();
         }
-        if (r.ResourceFolder != null && Directory.Exists(r.ResourceFolder) && ImGui.Button("Open the resource folder", new Vector2(-1, 0)))
+        if (r.ResourceFolder != null && Directory.Exists(r.ResourceFolder) && ImGui.Button(MoloMax.L.TL("Open the resource folder"), new Vector2(-1, 0)))
         {
             try { System.Diagnostics.Process.Start("explorer.exe", r.ResourceFolder); } catch { }
         }
@@ -383,16 +383,16 @@ public sealed partial class EditorApp
     {
         var lay = HubLayout();
         float w2 = (ImGui.GetContentRegionAvail().X - 4) / 2;
-        if (ImGui.Button("Add room at cursor", new Vector2(w2, 0))) { AddPrimitive(CreateKind.Room); }
+        if (ImGui.Button(MoloMax.L.TL("Add room at cursor"), new Vector2(w2, 0))) { AddPrimitive(CreateKind.Room); }
         ImGui.SameLine();
-        if (ImGui.Button("Selected -> Room", new Vector2(-1, 0))) SetGtaType(GtaObjectType.MloRoom);
-        if (ImGui.Button("Cut an opening in a room wall (door, window, arch, gothic, round)", new Vector2(-1, 0))) StartOpeningTool();
+        if (ImGui.Button(MoloMax.L.TL("Selected -> Room"), new Vector2(-1, 0))) SetGtaType(GtaObjectType.MloRoom);
+        if (ImGui.Button(MoloMax.L.TL("Cut an opening in a room wall (door, window, arch, gothic, round)"), new Vector2(-1, 0))) StartOpeningTool();
         Theme.Tip("Select the room, click, drag on its wall, pick Rect / Arch / Gothic / Round in the panel, Enter. The portal is found from the opening.");
         Theme.Tip("Rooms are closed boxes with normals facing inward. Cut the doorways in the walls: portals are found from those openings.");
-        if (ImGui.Button("Selected -> Portal", new Vector2(w2, 0))) SetGtaType(GtaObjectType.Portal);
+        if (ImGui.Button(MoloMax.L.TL("Selected -> Portal"), new Vector2(w2, 0))) SetGtaType(GtaObjectType.Portal);
         Theme.Tip("A flat object standing in a doorway (between two rooms, or a room and the outside).");
         ImGui.SameLine();
-        ImGui.Checkbox("Show in viewport", ref showRoomsInViewport);
+        ImGui.Checkbox(MoloMax.L.TL("Show in viewport"), ref showRoomsInViewport);
 
         if (lay == null || lay.Rooms.Count <= 1)
         {
@@ -427,7 +427,7 @@ public sealed partial class EditorApp
                 {
                     ImGui.SetNextItemWidth(-1);
                     string tc = r.Source.Gta.RoomTimecycle ?? "";
-                    if (ImGui.BeginCombo("##tc", tc.Length == 0 ? "(none)" : tc))
+                    if (ImGui.BeginCombo(MoloMax.L.TL("##tc"), tc.Length == 0 ? "(none)" : tc))
                     {
                         foreach (var t in Timecycles)
                             if (ImGui.Selectable(t.Length == 0 ? "(none)" : t, t == tc)) { r.Source.Gta.RoomTimecycle = t; Dirty = true; hubLayout = null; }
@@ -508,7 +508,7 @@ public sealed partial class EditorApp
     {
         if (!Ui.Header("LODs (Medium / Low / Very low)")) return;
         bool auto = o.Gta.AutoLod;
-        if (ImGui.Checkbox("Generate LODs at export", ref auto)) { foreach (var x in objs) x.Gta.AutoLod = auto; Dirty = true; }
+        if (ImGui.Checkbox(MoloMax.L.TL("Generate LODs at export"), ref auto)) { foreach (var x in objs) x.Gta.AutoLod = auto; Dirty = true; }
         Theme.Tip("Used when you did not make LOD meshes yourself. Models under 300 triangles keep one level.");
         var r = o.Gta.LodRatios ??= new[] { 0.5f, 0.25f, 0.1f };
         string[] names = { "Medium", "Low", "Very low" };
@@ -526,7 +526,7 @@ public sealed partial class EditorApp
             ImGui.SetNextItemWidth(-90);
             if (ImGui.DragFloat(dn[i] + "##ld" + i, ref v, 1, 0, 5000, v <= 0 ? "auto" : "%.0f m")) { foreach (var x in objs) { x.Gta.LodDistances ??= new float[4]; x.Gta.LodDistances[i] = MathF.Max(0, v); } Dirty = true; }
         }
-        if (ImGui.Button("Make LOD meshes to edit (GIMS style)", new Vector2(-1, 0))) MakeLodMeshes(o);
+        if (ImGui.Button(MoloMax.L.TL("Make LOD meshes to edit (GIMS style)"), new Vector2(-1, 0))) MakeLodMeshes(o);
         Theme.Tip("Creates hidden _med, _low and _vlow meshes under the Drawable from the current settings. Edit them freely: export uses them instead of generating.");
     }
 
@@ -603,7 +603,7 @@ public sealed partial class EditorApp
         var o = Current ?? objs[0];
         Ui.Text(objs.Count == 1 ? o.Name : $"{objs.Count} objects (showing {o.Name})");
         // a collision selected: its settings are one click away (like GIMS, collision has no tile of its own)
-        if (o.GtaType is GtaObjectType.Collision or GtaObjectType.CollisionGroup && ImGui.Button("Collision settings (material, RoomID, flags)", new Vector2(-1, 0))) hubPage = HubPage.Collision;
+        if (o.GtaType is GtaObjectType.Collision or GtaObjectType.CollisionGroup && ImGui.Button(MoloMax.L.TL("Collision settings (material, RoomID, flags)"), new Vector2(-1, 0))) hubPage = HubPage.Collision;
         var lay = HubLayout();
         if (o.GtaType == GtaObjectType.Drawable)
             Ui.TextDisabled("Exports as: " + GtaExporter.ResolveRole(o, lay, Scene.Gta.PortalMaxGap, Scene));
@@ -612,7 +612,7 @@ public sealed partial class EditorApp
 
         Label("GTA type");
         int t = (int)o.GtaType;
-        if (ImGui.Combo("##gtatype", ref t, new[] { "Game mesh", "Collision", "MLO Room", "Portal", "Drawable (GIMS node)", "Light", "Collision group (Drawable Col)" }, 7))
+        if (ImGui.Combo(MoloMax.L.TL("##gtatype"), ref t, new[] { "Game mesh", "Collision", "MLO Room", "Portal", "Drawable (GIMS node)", "Light", "Collision group (Drawable Col)" }, 7))
         {
             foreach (var x in objs) { x.GtaType = (GtaObjectType)t; if (x.GtaType == GtaObjectType.Light) x.Gta.Light ??= new GtaLight(); }
             Dirty = true; hubLayout = null;
@@ -629,9 +629,9 @@ public sealed partial class EditorApp
         {
             Label("Role");
             int rr = (int)o.Gta.Role;
-            if (ImGui.Combo("##rolem", ref rr, new[] { "Auto (own model)", "Shell (joined)", "Prop", "Door", "Exterior (joined)", "Do not export" }, 6)) { foreach (var x in objs) x.Gta.Role = (GtaRole)rr; Dirty = true; }
+            if (ImGui.Combo(MoloMax.L.TL("##rolem"), ref rr, new[] { "Auto (own model)", "Shell (joined)", "Prop", "Door", "Exterior (joined)", "Do not export" }, 6)) { foreach (var x in objs) x.Gta.Role = (GtaRole)rr; Dirty = true; }
             bool fr = o.Gta.Fragment;
-            if (ImGui.Checkbox("Fragment (.yft): physical, can be pushed", ref fr)) { foreach (var x in objs) x.Gta.Fragment = fr; Dirty = true; }
+            if (ImGui.Checkbox(MoloMax.L.TL("Fragment (.yft): physical, can be pushed"), ref fr)) { foreach (var x in objs) x.Gta.Fragment = fr; Dirty = true; }
             Ui.TextDisabled("One Drawable = one model: its game meshes are joined, its collision and lights go inside.");
             LodProps(objs, o);
             return;
@@ -641,36 +641,36 @@ public sealed partial class EditorApp
         {
             Label("Role");
             int r = (int)o.Gta.Role;
-            if (ImGui.Combo("##role", ref r, new[] { "Auto", "Shell (joined)", "Prop", "Door", "Exterior (joined)", "Do not export" }, 6)) { foreach (var x in objs) x.Gta.Role = (GtaRole)r; Dirty = true; }
+            if (ImGui.Combo(MoloMax.L.TL("##role"), ref r, new[] { "Auto", "Shell (joined)", "Prop", "Door", "Exterior (joined)", "Do not export" }, 6)) { foreach (var x in objs) x.Gta.Role = (GtaRole)r; Dirty = true; }
             Theme.Tip("Auto: inside a room = prop (or shell for floors and ceilings), between rooms = shell, outside = exterior.");
             Label("Model name");
             string mn = o.Gta.ModelName ?? "";
-            if (ImGui.InputTextWithHint("##model", o.Name.ToLowerInvariant(), ref mn, 63)) { foreach (var x in objs) x.Gta.ModelName = mn; Dirty = true; }
+            if (ImGui.InputTextWithHint(MoloMax.L.TL("##model"), o.Name.ToLowerInvariant(), ref mn, 63)) { foreach (var x in objs) x.Gta.ModelName = mn; Dirty = true; }
             Theme.Tip("Props sharing a model name become one .ydr placed several times.");
             Label("LOD distance");
             float lod = o.Gta.LodDist;
-            if (ImGui.DragFloat("##lod", ref lod, 1, 0, 3000, lod <= 0 ? "auto" : "%.0f m")) foreach (var x in objs) x.Gta.LodDist = lod;
+            if (ImGui.DragFloat(MoloMax.L.TL("##lod"), ref lod, 1, 0, 3000, lod <= 0 ? "auto" : "%.0f m")) foreach (var x in objs) x.Gta.LodDist = lod;
             Label("Entity flags");
             int ef = (int)o.Gta.EntityFlags;
-            if (ImGui.InputInt("##eflags", ref ef, 0)) foreach (var x in objs) x.Gta.EntityFlags = (uint)Math.Max(0, ef);
+            if (ImGui.InputInt(MoloMax.L.TL("##eflags"), ref ef, 0)) foreach (var x in objs) x.Gta.EntityFlags = (uint)Math.Max(0, ef);
             Theme.Tip("0 = automatic (props 1572872, shell 0). Animated props (YCD) use 1572872.");
             Label("Prop collision");
             int pc = (int)o.Gta.PropCollision;
-            if (ImGui.Combo("##pcol", ref pc, new[] { "None", "Box", "Mesh" }, 3)) foreach (var x in objs) x.Gta.PropCollision = (GtaPropCollision)pc;
+            if (ImGui.Combo(MoloMax.L.TL("##pcol"), ref pc, new[] { "None", "Box", "Mesh" }, 3)) foreach (var x in objs) x.Gta.PropCollision = (GtaPropCollision)pc;
             bool frag = o.Gta.Fragment;
-            if (ImGui.Checkbox("Fragment (.yft): physical, can be pushed##2", ref frag)) { foreach (var x in objs) { x.Gta.Fragment = frag; if (frag && x.Gta.Role == GtaRole.Auto) x.Gta.Role = GtaRole.Prop; } Dirty = true; }
+            if (ImGui.Checkbox(MoloMax.L.TL("Fragment (.yft): physical, can be pushed##2"), ref frag)) { foreach (var x in objs) { x.Gta.Fragment = frag; if (frag && x.Gta.Role == GtaRole.Auto) x.Gta.Role = GtaRole.Prop; } Dirty = true; }
             Theme.Tip("Exports a .yft like Sollumz: one bone, physics with the prop collision (a box when none) and the mass. Set Role to Prop.");
             if (o.Gta.Fragment)
             {
                 Label("Mass");
                 float fm = o.Gta.FragMass;
-                if (ImGui.DragFloat("##fragmass", ref fm, 0.5f, 0.1f, 20000, "%.1f kg")) foreach (var x in objs) x.Gta.FragMass = fm;
+                if (ImGui.DragFloat(MoloMax.L.TL("##fragmass"), ref fm, 0.5f, 0.1f, 20000, "%.1f kg")) foreach (var x in objs) x.Gta.FragMass = fm;
             }
             if (Scene.Parent(o) is { GtaType: GtaObjectType.Model })
             {
                 Label("LOD level");
                 int lv = o.Gta.LodLevel;
-                if (ImGui.Combo("##lodlv", ref lv, new[] { "High", "Medium", "Low", "Very low" }, 4)) { foreach (var x in objs) x.Gta.LodLevel = lv; Dirty = true; }
+                if (ImGui.Combo(MoloMax.L.TL("##lodlv"), ref lv, new[] { "High", "Medium", "Low", "Very low" }, 4)) { foreach (var x in objs) x.Gta.LodLevel = lv; Dirty = true; }
                 Theme.Tip("GIMS: meshes under a Drawable tagged Medium / Low / Very low become its LODs.");
             }
             else LodProps(objs, o);
@@ -682,9 +682,9 @@ public sealed partial class EditorApp
         {
             Label("Timecycle");
             string tc = o.Gta.RoomTimecycle ?? "";
-            if (ImGui.InputText("##rtc", ref tc, 64)) foreach (var x in objs) x.Gta.RoomTimecycle = tc;
-            if (ImGui.BeginCombo("##rtcpick", "pick a timecycle...")) { foreach (var tcn in Timecycles) if (ImGui.Selectable(tcn.Length == 0 ? "(none)" : tcn)) foreach (var x in objs) x.Gta.RoomTimecycle = tcn; ImGui.EndCombo(); }
-            if (ImGui.TreeNode("Room flags"))
+            if (ImGui.InputText(MoloMax.L.TL("##rtc"), ref tc, 64)) foreach (var x in objs) x.Gta.RoomTimecycle = tc;
+            if (ImGui.BeginCombo(MoloMax.L.TL("##rtcpick"), "pick a timecycle...")) { foreach (var tcn in Timecycles) if (ImGui.Selectable(tcn.Length == 0 ? "(none)" : tcn)) foreach (var x in objs) x.Gta.RoomTimecycle = tcn; ImGui.EndCombo(); }
+            if (ImGui.TreeNode(MoloMax.L.TL("Room flags")))
             {
                 uint f = o.Gta.RoomFlags;
                 if (FlagBoxes(ref f, RoomFlagNames)) { foreach (var x in objs) x.Gta.RoomFlags = f; Dirty = true; hubLayout = null; }
@@ -693,7 +693,7 @@ public sealed partial class EditorApp
         }
         if (o.GtaType == GtaObjectType.Portal)
         {
-            if (ImGui.TreeNode("Portal flags"))
+            if (ImGui.TreeNode(MoloMax.L.TL("Portal flags")))
             {
                 uint f = o.Gta.PortalFlags;
                 if (FlagBoxes(ref f, PortalFlagNames)) { foreach (var x in objs) x.Gta.PortalFlags = f; Dirty = true; hubLayout = null; }
@@ -704,7 +704,7 @@ public sealed partial class EditorApp
         {
             Label("Entity set");
             string es = o.Gta.EntitySet ?? "";
-            if (ImGui.InputTextWithHint("##eset", "none (always there)", ref es, 63)) { foreach (var x in objs) x.Gta.EntitySet = es; Dirty = true; }
+            if (ImGui.InputTextWithHint(MoloMax.L.TL("##eset"), "none (always there)", ref es, 63)) { foreach (var x in objs) x.Gta.EntitySet = es; Dirty = true; }
             Theme.Tip("MLO entity set: props in a set can be switched on / off by scripts (ActivateInteriorEntitySet). Default sets are in Export options.");
         }
         if (o.GtaType == GtaObjectType.Collision) { CollisionProps(objs, o); return; }
@@ -716,7 +716,7 @@ public sealed partial class EditorApp
         if (o.GtaType is GtaObjectType.Drawable or GtaObjectType.MloRoom)
         {
             bool nac = o.Gta.NoAutoCollision;
-            if (ImGui.Checkbox("No auto collision (decor, glass, curtains)", ref nac)) foreach (var x in objs) x.Gta.NoAutoCollision = nac;
+            if (ImGui.Checkbox(MoloMax.L.TL("No auto collision (decor, glass, curtains)"), ref nac)) foreach (var x in objs) x.Gta.NoAutoCollision = nac;
         }
     }
 
@@ -748,13 +748,13 @@ public sealed partial class EditorApp
         CollisionMaterialCombo(objs, o);
         Label("RoomID");
         bool autoRoom = o.Gta.RoomIdOverride < 0;
-        if (ImGui.Checkbox("Auto##rida", ref autoRoom)) foreach (var x in objs) x.Gta.RoomIdOverride = autoRoom ? -1 : 1;
+        if (ImGui.Checkbox(MoloMax.L.TL("Auto##rida"), ref autoRoom)) foreach (var x in objs) x.Gta.RoomIdOverride = autoRoom ? -1 : 1;
         Theme.Tip("Auto: the room the triangle is in (MLO), 0 outside. Off: forced value (the shell collision uses RoomID 1).");
         if (!autoRoom)
         {
             ImGui.SameLine(); ImGui.SetNextItemWidth(-1);
             int rid = Math.Max(0, o.Gta.RoomIdOverride);
-            if (ImGui.DragInt("##rid", ref rid, 0.1f, 0, 31)) foreach (var x in objs) x.Gta.RoomIdOverride = Math.Clamp(rid, 0, 31);
+            if (ImGui.DragInt(MoloMax.L.TL("##rid"), ref rid, 0.1f, 0, 31)) foreach (var x in objs) x.Gta.RoomIdOverride = Math.Clamp(rid, 0, 31);
         }
         Label("Flags");
         bool auto = o.Gta.CollisionFlagsAuto;
@@ -762,7 +762,7 @@ public sealed partial class EditorApp
         Theme.Tip("Auto: from the name, the material and the shape (stairs, glass, water, foliage...). Click to set them by hand.");
         uint cur = CollisionFlags.Resolve(o);
         Ui.TextWrapped(cur == 0 ? "No flag (normal surface)" : string.Join(", ", CollisionFlags.All.Where(f => (cur & f.Bit) != 0).Select(f => f.Label)));
-        if (!auto && ImGui.TreeNode("Edit the flags"))
+        if (!auto && ImGui.TreeNode(MoloMax.L.TL("Edit the flags")))
         {
             foreach (var (bit, _, label) in CollisionFlags.All)
             {
@@ -776,7 +776,7 @@ public sealed partial class EditorApp
     void CollisionMaterialCombo(List<SceneObject> objs, SceneObject o)
     {
         var cur = CollisionMaterials.NameOf(o.Gta.CollisionMaterial);
-        if (ImGui.BeginCombo("##cmat", cur, ImGuiComboFlags.HeightLarge))
+        if (ImGui.BeginCombo(MoloMax.L.TL("##cmat"), cur, ImGuiComboFlags.HeightLarge))
         {
             Ui.TextDisabled("Common");
             foreach (var (label, name) in CollisionMaterials.Common)
@@ -795,16 +795,16 @@ public sealed partial class EditorApp
     {
         var st = Scene.Gta;
         Ui.TextWrapped("Automatic: the export builds collision from the shell (MLO, RoomID = the room of each triangle) and the exterior, with each object's material. Collision objects are added on top.");
-        ImGui.Checkbox("Automatic collision", ref st.AutoCollision);
+        ImGui.Checkbox(MoloMax.L.TL("Automatic collision"), ref st.AutoCollision);
         ImGui.Separator();
         Ui.TextDisabled("Manual");
         float w2 = (ImGui.GetContentRegionAvail().X - 4) / 2;
-        if (ImGui.Button("Copy selection as collision", new Vector2(-1, 0))) MakeCollision(false);
+        if (ImGui.Button(MoloMax.L.TL("Copy selection as collision"), new Vector2(-1, 0))) MakeCollision(false);
         Theme.Tip("Duplicates the selected meshes as Collision objects (same place, same shape).");
-        if (ImGui.Button("Box collision from selection", new Vector2(-1, 0))) MakeCollision(true);
-        if (ImGui.Button("Selected -> Collision", new Vector2(w2, 0))) SetGtaType(GtaObjectType.Collision);
+        if (ImGui.Button(MoloMax.L.TL("Box collision from selection"), new Vector2(-1, 0))) MakeCollision(true);
+        if (ImGui.Button(MoloMax.L.TL("Selected -> Collision"), new Vector2(w2, 0))) SetGtaType(GtaObjectType.Collision);
         ImGui.SameLine();
-        if (ImGui.Button("Selected -> Drawable", new Vector2(-1, 0))) SetGtaType(GtaObjectType.Drawable);
+        if (ImGui.Button(MoloMax.L.TL("Selected -> Drawable"), new Vector2(-1, 0))) SetGtaType(GtaObjectType.Drawable);
         var objs = SelObjects().ToList();
         if (objs.Count > 0)
         {
@@ -859,7 +859,7 @@ public sealed partial class EditorApp
 
     void HubChecks()
     {
-        if (ImGui.Button("Run checks again", new Vector2(-1, 0))) RunGtaChecks();
+        if (ImGui.Button(MoloMax.L.TL("Run checks again"), new Vector2(-1, 0))) RunGtaChecks();
         foreach (var r in checkResults) { ImGui.PushTextWrapPos(); Ui.Text(r); ImGui.PopTextWrapPos(); }
     }
 }

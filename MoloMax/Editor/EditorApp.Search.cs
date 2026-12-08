@@ -217,7 +217,7 @@ public sealed partial class EditorApp
         ImGui.Begin("##search", ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoMove);
         if (searchFocus) { ImGui.SetKeyboardFocusHere(); searchFocus = false; }
         ImGui.SetNextItemWidth(-1);
-        if (ImGui.InputTextWithHint("##q", "Search commands...", ref searchText, 100)) searchIndex = 0;
+        if (ImGui.InputTextWithHint(MoloMax.L.TL("##q"), "Search commands...", ref searchText, 100)) searchIndex = 0;
         bool run = false;
         if (ImGui.IsKeyPressed(ImGuiKey.DownArrow)) searchIndex = Math.Min(found.Count - 1, searchIndex + 1);
         if (ImGui.IsKeyPressed(ImGuiKey.UpArrow)) searchIndex = Math.Max(0, searchIndex - 1);
@@ -232,7 +232,7 @@ public sealed partial class EditorApp
             if (ImGui.Selectable($"{cmd.Name}##{i}", i == searchIndex)) { searchIndex = i; run = true; }
             if (i == searchIndex && ImGui.IsKeyPressed(ImGuiKey.DownArrow) || i == searchIndex && ImGui.IsKeyPressed(ImGuiKey.UpArrow)) ImGui.SetScrollHereY();
             if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) { searchOpen = false; StartKeyCapture(cmd.Name); }
-            if (ImGui.IsItemHovered()) ImGui.SetTooltip("Right-click: give it my own key");
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip(MoloMax.L.T("Right-click: give it my own key"));
             var key = CustomKeyFor(cmd.Name) ?? cmd.Key?.Invoke();
             ImGui.SameLine(330); Ui.TextDisabled(cmd.Category);
             if (!string.IsNullOrEmpty(key)) { ImGui.SameLine(430); Ui.TextDisabled(key); }

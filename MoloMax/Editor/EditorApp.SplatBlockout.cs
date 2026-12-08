@@ -57,7 +57,7 @@ public sealed partial class EditorApp
     void SplatBlockoutPanel(SceneObject o, float w2)
     {
         ImGui.Spacing();
-        if (ImGui.Button("Copy the block-out prompt for AI (MCP)", new Vector2(-1, 0))) CopySplatBlockoutPrompt();
+        if (ImGui.Button(MoloMax.L.TL("Copy the block-out prompt for AI (MCP)"), new Vector2(-1, 0))) CopySplatBlockoutPrompt();
         Theme.Tip("Paste it to your AI assistant connected to Polymorph: it stands the scan up, gives it its real size and models the walls, doors, stairs and furniture over it.");
     }
 

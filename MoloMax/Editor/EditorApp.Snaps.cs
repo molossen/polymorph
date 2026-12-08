@@ -329,7 +329,7 @@ public sealed partial class EditorApp
         var size = new Vector2(30, h);
         ImGui.PushStyleColor(ImGuiCol.Button, Snap ? Theme.ToggleOn : Theme.Button);
         ImGui.PushStyleColor(ImGuiCol.ButtonHovered, Snap ? Theme.ToggleOnHover : Theme.ButtonHover);
-        if (ImGui.Button("##snaptoggle", size)) Snap = !Snap;
+        if (ImGui.Button(MoloMax.L.TL("##snaptoggle"), size)) Snap = !Snap;
         TutRect("snap_btn");
         ImGui.PopStyleColor(2);
         if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) ImGui.OpenPopup("##snapmenu");
@@ -337,26 +337,26 @@ public sealed partial class EditorApp
         DrawMagnet(dl, p0 + new Vector2(4, 3), h - 6, Snap);
         ImGui.SameLine(0, 1);
         ImGui.PushStyleColor(ImGuiCol.Button, Theme.Button);
-        if (ImGui.ArrowButton("##snaparrow", ImGuiDir.Down)) ImGui.OpenPopup("##snapmenu");
+        if (ImGui.ArrowButton(MoloMax.L.TL("##snaparrow"), ImGuiDir.Down)) ImGui.OpenPopup("##snapmenu");
         ImGui.PopStyleColor();
         Theme.Tip("Snap targets");
         if (ImGui.BeginPopup("##snapmenu"))
         {
             Ui.Label("Snaps", Theme.TextDim);
             ImGui.Separator();
-            ImGui.MenuItem("Grid Points", null, ref SnapGrid);
+            ImGui.MenuItem(MoloMax.L.TL("Grid Points"), null, ref SnapGrid);
             Theme.Tip($"Moves in steps of the grid ({GridStep:0.###} m), rotations in steps of {AngleSnap:0.#}°");
-            ImGui.MenuItem("Nearest", null, ref SnapNearest);
+            ImGui.MenuItem(MoloMax.L.TL("Nearest"), null, ref SnapNearest);
             Theme.Tip("The closest vertex or edge point to the cursor");
-            ImGui.MenuItem("Vertex", null, ref SnapVertexT);
-            ImGui.MenuItem("Edge/Segment", null, ref SnapEdge);
-            ImGui.MenuItem("Face", null, ref SnapFace);
+            ImGui.MenuItem(MoloMax.L.TL("Vertex"), null, ref SnapVertexT);
+            ImGui.MenuItem(MoloMax.L.TL("Edge/Segment"), null, ref SnapEdge);
+            ImGui.MenuItem(MoloMax.L.TL("Face"), null, ref SnapFace);
             Theme.Tip("The point of the surface under the cursor");
             ImGui.Separator();
-            ImGui.MenuItem("Use axis constraints", null, ref SnapAxisConstraint);
+            ImGui.MenuItem(MoloMax.L.TL("Use axis constraints"), null, ref SnapAxisConstraint);
             Theme.Tip("On (default): dragging a gizmo arrow / plane keeps the move on it (against a face it stops touching it). Off: the snap lands on the target whatever handle you drag. Grabbing a point of the object (no gizmo) is always free.");
             ImGui.Separator();
-            if (ImGui.MenuItem("Clear All")) { SnapGrid = SnapNearest = SnapVertexT = SnapEdge = SnapFace = false; }
+            if (ImGui.MenuItem(MoloMax.L.TL("Clear All"))) { SnapGrid = SnapNearest = SnapVertexT = SnapEdge = SnapFace = false; }
             if (ImGui.IsItemDeactivated() || ImGui.IsAnyItemActive()) { }
             ImGui.EndPopup();
         }

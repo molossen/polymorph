@@ -22,7 +22,7 @@ public sealed partial class EditorApp
         Ui.TextColored(err > 0 ? new Vector4(1, 0.4f, 0.35f, 1) : warn > 0 ? Theme.Gold : new Vector4(0.45f, 0.9f, 0.5f, 1),
             err + warn == 0 ? "Ready for GTA" : $"{err} error(s), {warn} warning(s)");
         ImGui.SameLine(ImGui.GetContentRegionAvail().X - 230);
-        if (ImGui.Button("Check again", new Vector2(100, 0))) RunGtaChecks();
+        if (ImGui.Button(MoloMax.L.TL("Check again"), new Vector2(100, 0))) RunGtaChecks();
         ImGui.SameLine();
         if (fixable == 0) ImGui.BeginDisabled();
         bool fixAllClicked = ImGui.Button($"Fix all ({fixable})", new Vector2(120, 0)); TutRect("chk:fixall");
@@ -55,7 +55,7 @@ public sealed partial class EditorApp
                 ImGui.TextUnformatted(i.Message);
                 ImGui.PopTextWrapPos();
                 if (i.ObjectId >= 0 && ImGui.IsItemClicked()) { Selected.Clear(); Selected.Add(i.ObjectId); ActiveId = i.ObjectId; SelectionChanged(); FrameSelection(); }
-                if (i.ObjectId >= 0 && ImGui.IsItemHovered()) ImGui.SetTooltip("Click to select and frame it");
+                if (i.ObjectId >= 0 && ImGui.IsItemHovered()) ImGui.SetTooltip(MoloMax.L.T("Click to select and frame it"));
                 if (i.Fix != null)
                 {
                     ImGui.SameLine(rowRight - bw);

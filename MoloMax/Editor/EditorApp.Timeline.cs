@@ -134,14 +134,14 @@ public sealed partial class EditorApp
         ImGui.Begin("##timeline", ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoBringToFrontOnFocus);
 
         // ---- one simple row: play, frame, Key, Auto key, then a menu for the rest
-        if (ImGui.Button("|<")) SetFrame(a.Start); Theme.Tip("First frame");
+        if (ImGui.Button(MoloMax.L.TL("|<"))) SetFrame(a.Start); Theme.Tip("First frame");
         ImGui.SameLine(); if (Theme.Toggle(AnimPlaying ? "Pause" : "Play", AnimPlaying, new Vector2(64, 0))) AnimPlaying = !AnimPlaying;
         TutRect("tl_play");
         Theme.Tip(Settings.Keymap == Keymap.Max ? "Play / pause ( / )" : "Play / pause (Space)");
-        ImGui.SameLine(); if (ImGui.Button(">|")) SetFrame(a.End); Theme.Tip("Last frame");
+        ImGui.SameLine(); if (ImGui.Button(MoloMax.L.TL(">|"))) SetFrame(a.End); Theme.Tip("Last frame");
         ImGui.SameLine(); Ui.TextDisabled("Frame"); ImGui.SameLine(); ImGui.SetNextItemWidth(64);
         int cf = CurrentFrame;
-        if (ImGui.InputInt("##frame", ref cf, 0)) { AnimPlaying = false; SetFrame(cf); }
+        if (ImGui.InputInt(MoloMax.L.TL("##frame"), ref cf, 0)) { AnimPlaying = false; SetFrame(cf); }
         Theme.Tip("Current frame (or click in the bar below). Left / Right arrows: one frame");
         ImGui.SameLine(); Ui.TextDisabled("|"); ImGui.SameLine();
         ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.85f, 0.62f, 0.12f, 1)); ImGui.PushStyleColor(ImGuiCol.Text, new Vector4(0, 0, 0, 1));
@@ -153,25 +153,25 @@ public sealed partial class EditorApp
         if (ImGui.Button(AutoKey ? "Auto key ON" : "Auto key")) AutoKey = !AutoKey;
         ImGui.PopStyleColor(); TutRect("tl_auto");
         Theme.Tip("On: every move / rotate / scale is saved as a key by itself");
-        ImGui.SameLine(); if (ImGui.Button("Key camera")) KeyCamera();
+        ImGui.SameLine(); if (ImGui.Button(MoloMax.L.TL("Key camera"))) KeyCamera();
         Theme.Tip("Saves the view (for a camera fly-through when you play)");
-        ImGui.SameLine(); if (ImGui.Button("GTA .ycd")) ImGui.OpenPopup("##ycdmenu");
+        ImGui.SameLine(); if (ImGui.Button(MoloMax.L.TL("GTA .ycd"))) ImGui.OpenPopup("##ycdmenu");
         TutRect("tl_ycd");
         Theme.Tip("Import or export a GTA animation file");
         if (ImGui.BeginPopup("##ycdmenu"))
         {
-            if (ImGui.MenuItem("Import a .ycd...")) ImportYcdDialog();
-            if (ImGui.MenuItem("Export the animation as .ycd...")) ExportYcdDialog();
+            if (ImGui.MenuItem(MoloMax.L.TL("Import a .ycd..."))) ImportYcdDialog();
+            if (ImGui.MenuItem(MoloMax.L.TL("Export the animation as .ycd..."))) ExportYcdDialog();
             ImGui.EndPopup();
         }
-        ImGui.SameLine(); if (ImGui.Button("Settings")) ImGui.OpenPopup("##tlset");
+        ImGui.SameLine(); if (ImGui.Button(MoloMax.L.TL("Settings"))) ImGui.OpenPopup("##tlset");
         if (ImGui.BeginPopup("##tlset"))
         {
-            ImGui.SetNextItemWidth(80); int st = a.Start; if (ImGui.InputInt("Start", ref st, 0)) { a.Start = Math.Min(st, a.End - 1); Dirty = true; }
-            ImGui.SetNextItemWidth(80); int en = a.End; if (ImGui.InputInt("End", ref en, 0)) { a.End = Math.Max(en, a.Start + 1); Dirty = true; }
-            ImGui.SetNextItemWidth(80); int fps = (int)a.Fps; if (ImGui.InputInt("Frames per second", ref fps, 0)) { a.Fps = Math.Clamp(fps, 1, 120); Dirty = true; }
+            ImGui.SetNextItemWidth(80); int st = a.Start; if (ImGui.InputInt(MoloMax.L.TL("Start"), ref st, 0)) { a.Start = Math.Min(st, a.End - 1); Dirty = true; }
+            ImGui.SetNextItemWidth(80); int en = a.End; if (ImGui.InputInt(MoloMax.L.TL("End"), ref en, 0)) { a.End = Math.Max(en, a.Start + 1); Dirty = true; }
+            ImGui.SetNextItemWidth(80); int fps = (int)a.Fps; if (ImGui.InputInt(MoloMax.L.TL("Frames per second"), ref fps, 0)) { a.Fps = Math.Clamp(fps, 1, 120); Dirty = true; }
             Ui.TextDisabled("GTA plays animations at 30 fps.");
-            ImGui.Checkbox("The view follows the camera keys", ref AnimCameraFollows);
+            ImGui.Checkbox(MoloMax.L.TL("The view follows the camera keys"), ref AnimCameraFollows);
             ImGui.EndPopup();
         }
         ImGui.SameLine(); Ui.TextDisabled($"{a.End - a.Start} frames = {(a.End - a.Start) / MathF.Max(1, a.Fps):0.0} s");
@@ -210,7 +210,7 @@ public sealed partial class EditorApp
             dl2.AddQuad(dc + new Vector2(0, -dr), dc + new Vector2(dr, 0), dc + new Vector2(0, dr), dc + new Vector2(-dr, 0), ImGui.IsItemHovered() ? 0xFFFFFFFFu : col, 1.5f);
             Theme.Tip("Key this value at the current frame");
             ImGui.SameLine(); ImGui.SetNextItemWidth(110);
-            if (ImGui.DragFloat("##v", ref v, speed, -1000, 1000, "%.3f"))
+            if (ImGui.DragFloat(MoloMax.L.TL("##v"), ref v, speed, -1000, 1000, "%.3f"))
             {
                 if (AutoKey || animated) { if (ImGui.IsItemActivated()) Undo.Record("Key UV", Scene); KeyUv(o, ch, v); }
                 var (r0, r1) = SceneAnim.UvRows(uvEditU, uvEditV, uvEditSU, uvEditSV, uvEditRot);
@@ -342,11 +342,11 @@ public sealed partial class EditorApp
         }
         if (ImGui.BeginPopup("##keyctx"))
         {
-            if (ImGui.MenuItem("Smooth (Bezier)")) SetKeyInterp(rows, KeyInterp.Smooth);
-            if (ImGui.MenuItem("Linear")) SetKeyInterp(rows, KeyInterp.Linear);
-            if (ImGui.MenuItem("Constant (step)")) SetKeyInterp(rows, KeyInterp.Constant);
+            if (ImGui.MenuItem(MoloMax.L.TL("Smooth (Bezier)"))) SetKeyInterp(rows, KeyInterp.Smooth);
+            if (ImGui.MenuItem(MoloMax.L.TL("Linear"))) SetKeyInterp(rows, KeyInterp.Linear);
+            if (ImGui.MenuItem(MoloMax.L.TL("Constant (step)"))) SetKeyInterp(rows, KeyInterp.Constant);
             ImGui.Separator();
-            if (ImGui.MenuItem("Delete keys", "Del")) DeleteSelectedKeys(rows);
+            if (ImGui.MenuItem(MoloMax.L.TL("Delete keys"), "Del")) DeleteSelectedKeys(rows);
             ImGui.EndPopup();
         }
         if ((ImGui.IsWindowHovered() || ImGui.IsWindowFocused()) && keySel.Count > 0 && (ImGui.IsKeyPressed(ImGuiKey.Delete) || ImGui.IsKeyPressed(ImGuiKey.X))) DeleteSelectedKeys(rows);
