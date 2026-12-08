@@ -477,11 +477,17 @@ public sealed partial class EditorApp : IDisposable
             ctx.Rasterizer.State = renderer.CullNone;
         }
         VpProf("lamps + water");
-        if (MapMode && !wireOnly(vp)) MapDraw(true);
-        else foreach (var o in drawList)
+        // decals first, then the glass (glass writes no depth: a decal drawn after a window showed through it)
+        for (int kind = 1; kind <= 2; kind++)
         {
-            renderer.DrawObject(Scene, o, true, Vector4.Zero, BackfaceCull);
+            renderer.AlphaKind = kind;
+            if (MapMode && !wireOnly(vp)) MapDraw(true);
+            else foreach (var o in drawList)
+            {
+                renderer.DrawObject(Scene, o, true, Vector4.Zero, BackfaceCull);
+            }
         }
+        renderer.AlphaKind = 0;
         VpProf("see-through models");
         if (skyView) { ctx.Rasterizer.State = renderer.CullNone; DrawMapLights(vp, viewProj); ctx.OutputMerger.SetBlendState(renderer.Alpha, blendCol, -1); }
         if (hdrView)

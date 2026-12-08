@@ -831,6 +831,16 @@ public sealed class SceneRenderer : IDisposable
     /// Draws one object. <paramref name="alphaPass"/> selects the blended materials (decals, glass);
     /// the opaque pass draws everything else.
     /// </summary>
+    /// <summary>See-through pass split in two: 1 = decals (and the rest), 2 = glass, collisions and portals only (0: all).
+    /// Decals go first: glass does not write the depth, so a decal drawn after a window would show through it.</summary>
+    public int AlphaKind;
+    bool AlphaKindMatch(GtaMaterial mat, GtaObjectType t)
+    {
+        if (AlphaKind == 0) return true;
+        bool late = mat.Preset.Glass && !mat.Preset.Decal || t == GtaObjectType.Collision || t == GtaObjectType.Portal;
+        return AlphaKind == 2 ? late : !late;
+    }
+
     public void DrawObject(Scene scene, SceneObject o, bool alphaPass, Vector4 highlight, bool backfaceCull)
     {
         if (Picking && (alphaPass || o.GtaType is GtaObjectType.Collision or GtaObjectType.Portal)) return;
@@ -853,6 +863,7 @@ public sealed class SceneRenderer : IDisposable
             if (HideNeverDrawn && mat.NeverDrawn || HideNightGlows && mat.IsNightGlow) continue;
             bool blended = mat.Preset.AlphaBlended || o.GtaType == GtaObjectType.Collision || o.GtaType == GtaObjectType.Portal;
             if (blended != alphaPass) continue;
+            if (alphaPass && !AlphaKindMatch(mat, o.GtaType)) continue;
             SetMaterial(mat);
             if (o.GtaType == GtaObjectType.Collision || o.GtaType == GtaObjectType.Portal)
             {
@@ -917,6 +928,7 @@ public sealed class SceneRenderer : IDisposable
             var mat = scene.Material(g.MatId);
             if (depthOnly && (mat.NeverDrawn && !ShadowProxy(mat) || proxy && mat.Preset.Cutout && !ShadowProxy(mat))) continue;
             if (mat.Preset.AlphaBlended != alphaPass || HideNeverDrawn && mat.NeverDrawn && !depthOnly || HideWaterShaders && mat.IsWaterShader || HideNightGlows && mat.IsNightGlow) continue;
+            if (alphaPass && !AlphaKindMatch(mat, template.GtaType)) continue;
             if (!depthOnly) SetMaterial(mat);
             instBindings[0] = new VertexBufferBinding(g.Vb, RenderVertex.SizeInBytes, 0);
             instBindings[1] = new VertexBufferBinding(instBuf, 64, instOff * 64);
