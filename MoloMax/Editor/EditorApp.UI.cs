@@ -235,9 +235,9 @@ public sealed partial class EditorApp
 
     void ShadingItems(Viewport vp)
     {
-        foreach (ShadingMode m in Enum.GetValues<ShadingMode>())
+        foreach (var m in new[] { ShadingMode.Realistic, ShadingMode.Shaded, ShadingMode.VertexColour, ShadingMode.VertexColour2, ShadingMode.Normals, ShadingMode.UVChecker, ShadingMode.Unlit })
         {
-            var label = m switch { ShadingMode.Realistic => "Realistic (GTA shader)", ShadingMode.Shaded => "Shaded", ShadingMode.VertexColour => "Vertex Color (GTA bake)", ShadingMode.Normals => "Normals", ShadingMode.UVChecker => "UV Checker", _ => "Flat Color" };
+            var label = m switch { ShadingMode.Realistic => "Realistic (GTA shader)", ShadingMode.Shaded => "Shaded", ShadingMode.VertexColour => "Vertex Color Illum 1 (game: light, reflect)", ShadingMode.VertexColour2 => "Vertex Color Illum 2 (paint)", ShadingMode.Normals => "Normals", ShadingMode.UVChecker => "UV Checker", _ => "Flat Color" };
             if (ImGui.MenuItem(label, null, vp.Shading == m && !vp.WireframeOnly)) { vp.Shading = m; vp.WireframeOnly = false; }
         }
         if (ImGui.MenuItem("Wireframe", K("Shift+Z", "Alt+W", "F3"), vp.WireframeOnly)) vp.WireframeOnly = !vp.WireframeOnly;

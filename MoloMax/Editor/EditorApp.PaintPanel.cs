@@ -388,12 +388,23 @@ public sealed partial class EditorApp
     }
 
     int terrainLayerObj = -1;
+    /// <summary>Vertex colour brush: 0 illum 1 (vertex colour 0), 1 illum 2 (vertex colour 1).</summary>
+    int vertexChannel;
     void VertexColourOptions(SceneObject o)
     {
         // a Texture 1-4 choice belongs to the model it was made on: another model paints normal vertex colours again
         if (o.Id != terrainLayerObj) { terrainLayerObj = o.Id; if (TerrainMaterialOf(o) == null) terrainPaintLayer = -1; }
         TerrainLayerOptions(o, TerrainMaterialOf(o));
         Ui.Label("GTA VERTEX COLOURS", Theme.TextDim);
+        if (terrainPaintLayer < 0)
+        {
+            float wc = (ImGui.GetContentRegionAvail().X - 4) / 2;
+            if (Theme.Toggle("Illum 1", vertexChannel == 0, new Vector2(wc, 0))) vertexChannel = 0;
+            Theme.Tip("Vertex colour 0: what the game lights and reflects the model with (green, white on emissive, red outside).");
+            ImGui.SameLine(0, 4);
+            if (Theme.Toggle("Illum 2", vertexChannel == 1, new Vector2(wc, 0))) vertexChannel = 1;
+            Theme.Tip("Vertex colour 1: the vertex paint (tints, blends). The view shows it while you paint it.");
+        }
         float w2 = (ImGui.GetContentRegionAvail().X - 4) / 2;
         for (int i = 0; i < VertexPaint.Presets.Length; i++)
         {
@@ -409,7 +420,7 @@ public sealed partial class EditorApp
         if (ImGui.ColorEdit4("Custom", ref vertexColour, ImGuiColorEditFlags.NoInputs)) terrainPaintLayer = -1;
         if (terrainPaintLayer < 0 && ImGui.Button("Fill the whole object", new Vector2(-1, 0)))
         {
-            Do("Vertex colour fill", () => { VertexPaint.Fill(o.Mesh, Enumerable.Range(0, o.Mesh.Faces.Count), vertexColour); o.Touch(); });
+            Do("Vertex colour fill", () => { VertexPaint.Fill(o.Mesh, Enumerable.Range(0, o.Mesh.Faces.Count), vertexColour, vertexChannel); o.Touch(); });
         }
         Ui.TextDisabled("Paint with the left button. Ctrl+Z undoes a stroke.");
     }

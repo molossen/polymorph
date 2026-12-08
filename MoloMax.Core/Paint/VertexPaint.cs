@@ -18,7 +18,8 @@ public static class VertexPaint
     };
 
     /// <summary>One print: every corner within the radius moves towards the colour. Returns the number of corners changed.</summary>
-    public static int Stamp(PolyMesh m, Vector3 center, Vector3 normal, float radius, Vector4 colour, float strength, float hardness, bool backfaceCull = true)
+    /// <param name="channel">0: illum 1 (vertex colour 0, what the game lights and reflects with); 1: illum 2 (vertex colour 1, paint).</param>
+    public static int Stamp(PolyMesh m, Vector3 center, Vector3 normal, float radius, Vector4 colour, float strength, float hardness, bool backfaceCull = true, int channel = 0)
     {
         int changed = 0; float inner = radius * Math.Clamp(hardness, 0, 0.99f);
         for (int fi = 0; fi < m.Faces.Count; fi++)
@@ -31,7 +32,8 @@ public static class VertexPaint
                 if (d > radius) continue;
                 float a = (d <= inner ? 1 : 1 - Smooth((d - inner) / MathF.Max(radius - inner, 1e-6f))) * strength;
                 if (a <= 0) continue;
-                f.Col[i] = Vector4.Lerp(f.Col[i], colour, a);
+                if (channel == 1) { f.Col1 ??= NewCol1(f); f.Col1[i] = Vector4.Lerp(f.Col1[i], colour, a); }
+                else f.Col[i] = Vector4.Lerp(f.Col[i], colour, a);
                 changed++;
             }
         }
@@ -97,6 +99,9 @@ public static class VertexPaint
         f.Col1[i] = new Vector4(c.X, c.Y + (target.Y - c.Y) * a, c.Z + (target.Z - c.Z) * a, 1);
     }
 
+    /// <summary>A new illum 2 (colour 1) for a face that has none: black, opaque (what the game reads when it is missing).</summary>
+    static Vector4[] NewCol1(Face f) { var c = new Vector4[f.V.Length]; for (int i = 0; i < c.Length; i++) c[i] = new Vector4(0, 0, 0, 1); return c; }
+
     /// <summary>Terrain: one layer on whole faces.</summary>
     public static void FillLayer(PolyMesh m, IEnumerable<int> faces, int layer)
     {
@@ -105,8 +110,9 @@ public static class VertexPaint
     }
 
     /// <summary>Fills faces (all corners) with a colour.</summary>
-    public static void Fill(PolyMesh m, IEnumerable<int> faces, Vector4 colour)
+    public static void Fill(PolyMesh m, IEnumerable<int> faces, Vector4 colour, int channel = 0)
     {
+        if (channel == 1) { foreach (var fi in faces) { var f = m.Faces[fi]; f.Col1 = new Vector4[f.V.Length]; for (int i = 0; i < f.V.Length; i++) f.Col1[i] = colour; } return; }
         foreach (var fi in faces) { var f = m.Faces[fi]; for (int i = 0; i < f.Col.Length; i++) f.Col[i] = colour; }
     }
 

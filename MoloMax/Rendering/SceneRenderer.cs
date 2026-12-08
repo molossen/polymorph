@@ -11,7 +11,7 @@ using Device = SharpDX.Direct3D11.Device;
 
 namespace MoloMax.Rendering;
 
-public enum ShadingMode : uint { Realistic = 0, Shaded = 1, VertexColour = 2, Normals = 3, UVChecker = 4, Unlit = 5 }
+public enum ShadingMode : uint { Realistic = 0, Shaded = 1, VertexColour = 2, VertexColour2 = 6, Normals = 3, UVChecker = 4, Unlit = 5 }
 
 [StructLayout(LayoutKind.Sequential)]
 struct SceneVarsCB

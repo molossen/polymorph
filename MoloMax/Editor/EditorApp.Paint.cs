@@ -150,7 +150,9 @@ public sealed partial class EditorApp
         // vertex colour tool: the viewport shows the vertex colours while it is active
         bool vtool = paintMode && paintTool == PaintTool.VertexColour && !(terrainPaintLayer >= 0 && Current is { } tc && TerrainMaterialOf(tc) != null); // terrain: the real textures stay on screen
         var vp = Viewports[ActiveViewport];
-        if (vtool && shadingBeforeVertex == null) { shadingBeforeVertex = vp.Shading; vp.Shading = ShadingMode.VertexColour; }
+        var vmode = vertexChannel == 1 ? ShadingMode.VertexColour2 : ShadingMode.VertexColour;
+        if (vtool && shadingBeforeVertex == null) { shadingBeforeVertex = vp.Shading; vp.Shading = vmode; }
+        else if (vtool && vp.Shading is ShadingMode.VertexColour or ShadingMode.VertexColour2) vp.Shading = vmode; // the view follows Illum 1 / Illum 2
         else if (!vtool && shadingBeforeVertex != null) { vp.Shading = shadingBeforeVertex.Value; shadingBeforeVertex = null; }
     }
 
@@ -483,7 +485,7 @@ public sealed partial class EditorApp
         int c = 0;
         foreach (var (mp, mn, _) in Mirrors(p, n, p))
             c += terrainPaintLayer >= 0 ? VertexPaint.StampLayer(o.Mesh, mp, mn, r, terrainPaintLayer, brush.Strength, brush.Hardness, brush.BackfaceCull, id => Scene.Material(id)?.IsTerrain == true)
-                                        : VertexPaint.Stamp(o.Mesh, mp, mn, r, vertexColour, brush.Strength, brush.Hardness, brush.BackfaceCull);
+                                        : VertexPaint.Stamp(o.Mesh, mp, mn, r, vertexColour, brush.Strength, brush.Hardness, brush.BackfaceCull, vertexChannel);
         if (c > 0) { o.Touch(); paintMeshVersion[o.Id] = o.Version; Dirty = true; } // colours only: the texel maps stay valid
     }
 

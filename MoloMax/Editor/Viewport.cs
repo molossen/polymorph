@@ -29,7 +29,8 @@ public sealed class Viewport
     {
         ShadingMode.Realistic => "Realistic",
         ShadingMode.Shaded => "Shaded",
-        ShadingMode.VertexColour => "Vertex Color",
+        ShadingMode.VertexColour => "Vertex Color Illum 1",
+        ShadingMode.VertexColour2 => "Vertex Color Illum 2",
         ShadingMode.Normals => "Normals",
         ShadingMode.UVChecker => "UV Checker",
         ShadingMode.Unlit => "Flat Color",

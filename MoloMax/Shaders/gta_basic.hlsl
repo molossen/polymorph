@@ -20,7 +20,7 @@ cbuffer SceneVars : register(b0)
     float4 NaturalAmbDown;
     float4 ArtificialAmbUp;
     float4 ArtificialAmbDown;
-    uint   RenderMode;          // 0 realistic, 1 shaded (wire colour), 2 vertex colour, 3 normals, 4 UV checker, 5 unlit
+    uint   RenderMode;          // 0 realistic, 1 shaded (wire colour), 2 vertex colour illum 1, 3 normals, 4 UV checker, 5 unlit, 6 vertex colour illum 2
     float  Exposure;
     float  AmbientBoost;        // adds a little light so unlit areas stay readable while modelling
     float  ScenePad;
@@ -514,7 +514,9 @@ float4 PSMain(VS_OUTPUT input, bool front : SV_IsFrontFace) : SV_TARGET
         sc = lerp(sc, Highlight.rgb, Highlight.a);
         return float4(sc, 1);
     }
-    if (RenderMode == 2) return float4(IsTerrain > 0 ? input.Colour1.rgb : input.Colour0.rgb, 1);
+    // illum 1 = vertex colour 0 (what the game lights and reflects with), illum 2 = vertex colour 1 (paint, terrain blend)
+    if (RenderMode == 2) return float4(input.Colour0.rgb, 1);
+    if (RenderMode == 6) return float4(input.Colour1.rgb, 1);
     if (RenderMode == 3) return float4(nrm * 0.5 + 0.5, 1);
     if (RenderMode == 4)
     {
