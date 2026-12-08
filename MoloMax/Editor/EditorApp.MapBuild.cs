@@ -212,6 +212,20 @@ public sealed partial class EditorApp
         var objs = MapBuildObjects();
         // nothing modeled here: the build folder is left as it is (it can hold models loaded back as a map, edited elsewhere)
         if (objs.Count == 0) return 0;
+        // the models of the build written before, opened again as a map (stream folder): the build is written again whole, so
+        // they go with it (else every save dropped the ones not edited this time). All of them, or nothing is written.
+        var kept = BuiltEntities(buildDir);
+        if (kept.Any(o => o.Mesh == null || o.Mesh.Faces.Count == 0 || ReferenceEquals(o.Mesh, GpuOnlyStub)))
+        {
+            errors.Add("build: models of stream\\build are not loaded yet (zoom on them), the build was not written again");
+            return 0;
+        }
+        foreach (var o in kept)
+        {
+            var c = o.Clone(); c.Mesh = o.Mesh.Clone(); c.InstanceKey = null; c.Gta.MapArchetype = null; c.Gta.Role = GtaRole.Auto; c.Gta.PropCollision = GtaPropCollision.Mesh; c.Folder = MapBuildFolder;
+            objs.Add(c);
+        }
+        objs = objs.Select(o => { if (!o.Hidden) return o; var c = o.Clone(); c.Hidden = false; return c; }).ToList(); // a model hidden to work around it is still part of the map
         BakeAllPaint();
         // a small scene of its own, around an anchor (an MLO is placed by its origin; world-sized offsets inside it are avoided)
         var anchor = MapBuildAnchor(objs);
@@ -264,6 +278,21 @@ public sealed partial class EditorApp
         finally { try { Directory.Delete(tmp, true); } catch { } }
     }
     ExportReport mapBuildReport;
+
+    /// <summary>Objects placed by the .ymap files of the build folder (the build of a previous save, opened again as a map).</summary>
+    List<SceneObject> BuiltEntities(string buildDir)
+    {
+        var full = Path.GetFullPath(buildDir).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
+        var res = new List<SceneObject>();
+        foreach (var kv in entOf)
+        {
+            var fp = kv.Value.Doc.FilePath;
+            if (fp == null || !Path.GetFullPath(fp).StartsWith(full, StringComparison.OrdinalIgnoreCase)) continue;
+            var o = Scene.Find(kv.Key);
+            if (o != null) res.Add(o);
+        }
+        return res;
+    }
 
     /// <summary>Where the build sits: the room plan's origin when there are rooms, else the middle of the built objects on the ground.</summary>
     Vector3 MapBuildAnchor(List<SceneObject> objs)

@@ -849,6 +849,8 @@ public sealed partial class EditorApp
         {
             SyncMapDoc(d, apply: true);
             if (!d.Modified) continue;
+            // the build's own .ymap is written by the build (below), never from the copy read at opening
+            if (dirOverride == null && d.FilePath != null && d.FilePath.Replace('/', '\\').Contains("\\stream\\build\\", StringComparison.OrdinalIgnoreCase)) { d.Modified = false; continue; }
             if (d.Entities.Count == 0 && d.CarGens.Count == 0 && d.OccluderBoxes.Count == 0 && d.OccludeModels.Count == 0 && !d.FromGame) { d.Modified = false; continue; }
             try
             {
