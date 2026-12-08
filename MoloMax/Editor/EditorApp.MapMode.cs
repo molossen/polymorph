@@ -392,6 +392,15 @@ public sealed partial class EditorApp
         }
         // objects of maps unloaded since the snapshot
         Scene.Objects.RemoveAll(o => o.Gta.MapArchetype != null && !string.IsNullOrEmpty(o.Folder) && !mapDocs.ContainsKey(o.Folder));
+        // interiors opened after the snapshot: undo brought back a scene without their objects, they come back (else they vanished)
+        foreach (var oi in interiors.Values)
+        {
+            if (oi.ObjOf.Count == 0 || oi.ObjOf.Values.Any(present.Contains)) continue;
+            if (!Scene.Folders.Contains(oi.Folder)) Scene.Folders.Add(oi.Folder);
+            foreach (var id in oi.ObjOf.Values) intEntOf.Remove(id);
+            oi.ObjOf.Clear(); oi.Placed.Clear();
+            foreach (var e in oi.Doc.Entities) SpawnInteriorEntity(oi, e);
+        }
         CarSpotsAfterSceneSwap(); OccludersAfterSceneSwap();
         foreach (var o in Scene.Objects) if (o.InstanceKey != null && o.InstanceKey.StartsWith("map:") && archSlots.TryGetValue(Convert.ToUInt32(o.InstanceKey[4..], 16), out var s) && s.Mesh != null) o.Mesh = s.Mesh;
     }
