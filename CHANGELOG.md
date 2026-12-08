@@ -6,6 +6,7 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 
 | Version | Highlights |
 |---|---|
+| [2.2.2](#222) | Interior AI in a game building: garage doors found, doors and windows marked by selecting the building's faces, opened windows shown cut in the editor |
 | [2.2.1](#221) | **Interior AI (beta)**: describe a place, get a furnished MLO with the game's own props, also inside a real game building (city hall, bank, police station, office, shops...). Fixes: camera no longer drives away by itself, terrain Paint keeps the ground, terrain mask kept on save and in .mmx files; Molo One Click in the right-click menu |
 | [2.2.0](#220) | MAP layers: parked cars, occlusion and navmesh, edited and saved; Characters window (peds, animals, animations); workflow films |
 | [2.1.3](#213) | No more flickering far away: decals, night windows and props laid on other surfaces stay steady |
@@ -55,6 +56,14 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 | [1.0.0](#100) | First public release |
 
 ---
+
+## 2.2.2
+
+- **Garage doors** are found in the building (a door wider than a person's): never taken as the entrance, left closed unless ticked; their box starts from their real bottom when the drive is lower than the house.
+- **Mark doors and windows yourself**: *Mark doors and windows on the building* puts the building in face mode; select the faces of a window, a door or a garage door and say what they are. The opening takes the size of the faces and replaces what the reading found there.
+- **The building shown cut**: after Generate, the faces of the doors and windows that the export opens are taken out of the building in the view, so the holes are seen before going in game.
+- The house's floor is read from its front doors (not from a lower garage), and a front door set back in a porch is found.
+- Fix: switching to edit mode from the Interior AI window no longer stops Polymorph with an interface error.
 
 ## 2.2.1
 
