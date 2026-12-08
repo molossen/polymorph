@@ -51,8 +51,8 @@ static class Program
         if (Editor.EditorApp.SelfTestDir == null) { MigrateOldData(); UI.Splash.Begin(); }
         try
         {
-            using var form = new MainForm(start);
-            form.Run();
+            using (var form = new MainForm(start)) form.Run();
+            if (Editor.EditorApp.SelfTestDir == null) Environment.Exit(0); // background work of a big map never keeps a closed Polymorph alive
         }
         catch (Exception e) { Crash(e); }
     }

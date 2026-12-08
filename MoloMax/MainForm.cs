@@ -114,6 +114,12 @@ public sealed class MainForm : Form
         app?.EndSession();
         MoloMax.Core.IO.PendingFiles.WaitAll(8000); // textures of models just read: on the disk before leaving
         base.OnFormClosing(e);
+        if (!e.Cancel && EditorApp.SelfTestDir == null)
+        {
+            // the window is gone: the process goes too. A big map left it running without a window (6 GB, a core busy,
+            // the next install waiting for it); whatever still runs after 15 s of cleanup is stopped
+            new System.Threading.Thread(() => { System.Threading.Thread.Sleep(15000); Environment.Exit(0); }) { IsBackground = true, Name = "exit watchdog" }.Start();
+        }
     }
 
     /// <summary>Message pump that renders whenever the window is idle.</summary>
