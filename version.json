@@ -1,7 +1,7 @@
 {
-  "version": "2.2.1",
-  "setup": "https://molossen.github.io/polymorph/Polymorph-Setup-2.2.1.exe",
-  "size": 64554154,
-  "sha256": "577deec3fd7f963e71d7223fdc57563db58bc469f107cb00405212eb6b1f2a18",
-  "notes": "- Interior AI (beta): describe a place, get a furnished MLO with the game's own props, also inside a real game building\n- Houses with floors: rooms upstairs, a designed stair, every facade door and window opened\n- Kitchens taken whole from the game's apartments and houses\n- Curtains hung at the window head, cleaner wall and skirting textures\n- Fixes: camera no longer drives away by itself, terrain paint and masks kept on save\n- Polymorph Discord: https://discord.gg/RWB28mvJU9"
+  "version": "2.2.2",
+  "setup": "https://molossen.github.io/polymorph/Polymorph-Setup-2.2.2.exe",
+  "size": 64555648,
+  "sha256": "23b881411e9bedfdc7e502a12640504abf1d25ec6d5af5ce10af8aa1f53e555f",
+  "notes": "- Interior AI: garage doors found, never taken as the entrance\n- Mark doors and windows yourself: select the building's faces and say what they are\n- The building shown with its opened doors and windows cut before export\n- The house's floor read from its front doors; a front door in a porch is found\n- Fix: edit mode from the Interior AI window no longer stops Polymorph\n- Polymorph Discord: https://discord.gg/RWB28mvJU9"
 }
