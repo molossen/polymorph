@@ -60,7 +60,10 @@ public sealed class InteriorLayoutResult
 /// </summary>
 public static class InteriorLayout
 {
-    public const float CorridorWidth = 1.6f, DoorWidth = 0.95f, WideDoor = 1.6f, DoorHeight = 2.3f, MinRoomWidth = 2.0f;
+    /// <summary>The corridor's width for the layout being built (the brief's HallWidth, 2.2 m by default: GTA's own hallways are 2-2.5 m).</summary>
+    [ThreadStatic] static float corridorWidth;
+    public static float CorridorWidth => corridorWidth > 0 ? corridorWidth : 2.2f;
+    public const float DoorWidth = 0.95f, WideDoor = 1.6f, DoorHeight = 2.3f, MinRoomWidth = 2.0f;
 
     /// <param name="keepAxis">The footprint's X is the depth away from the entrance wall (the entrance was chosen): not turned to put the long side along X.</param>
     /// <summary>
@@ -123,6 +126,7 @@ public static class InteriorLayout
         bool hasStair = floor != null && floor.Rise > 0;
         float alongL = hasStair ? PlanStair.LengthFor(floor.Rise, stairLanding) : 0, acrossL = hasStair ? PlanStair.LengthFor(floor.Rise, acrossLanding) : 0;
         float stairL = alongL; bool across = false;
+        corridorWidth = brief.Style?.HallWidth > 0 ? Math.Clamp(brief.Style.HallWidth, 1.2f, 5f) : footprint is Vector2 cfp && MathF.Min(cfp.X, cfp.Y) < 9f ? 1.6f : 2.2f;
         var res = new InteriorLayoutResult();
         var reqs = brief.Rooms.Where(r => r != null).ToList();
         if (reqs.Count == 0) reqs.Add(new RoomRequest { Type = RoomTypes.Living, Name = "living" });

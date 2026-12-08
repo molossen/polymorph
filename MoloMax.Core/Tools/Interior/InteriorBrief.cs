@@ -75,6 +75,8 @@ public sealed class InteriorStyle
     /// <summary>Luxury (higher ceilings, more props) 0..1.</summary>
     public float Luxury { get; set; } = 0.5f;
     public float CeilingHeight { get; set; } = 3f;
+    /// <summary>Corridor width in metres ("wide hallways" 3, "narrow" 1.6, or a number: "hallways 2.5m").</summary>
+    public float HallWidth { get; set; } = 0f;
     /// <summary>Windows on the outer walls: 0 none, 1 usual windows, 2 floor-to-ceiling.</summary>
     public int Windows { get; set; } = 1;
     /// <summary>Floor / wall / ceiling words for one kind of room (the place's look: a city hall's lobby in marble, its offices in carpet).</summary>
@@ -361,6 +363,11 @@ public static class PromptParser
             st.CeilingHeight = MathF.Max(st.CeilingHeight, look.Ceiling);
             st.LightKelvin = look.Kelvin;
         }
+        // corridors: "wide hallways", "narrow corridor", "hallway 2.5m", "couloirs larges"
+        var hw = Regex.Match(t, @"\b(?:hall(?:way)?s?|corridors?|couloirs?)\s+(?:of\s+|de\s+)?(\d+(?:[.,]\d+)?)\s*m\b|\b(\d+(?:[.,]\d+)?)\s*m\s+(?:wide\s+|large\s+)?(?:hall(?:way)?s?|corridors?|couloirs?)\b");
+        if (hw.Success) st.HallWidth = Math.Clamp(float.Parse((hw.Groups[1].Success ? hw.Groups[1].Value : hw.Groups[2].Value).Replace(',', '.'), System.Globalization.CultureInfo.InvariantCulture), 1.2f, 5f);
+        else if (Regex.IsMatch(t, @"\b(?:wide|wider|large|larger|big|spacious|broad)\s+(?:hall(?:way)?s?|corridors?)\b|\bcouloirs?\s+(?:plus\s+)?(?:larges?|grands?|spacieux)\b|\b(?:hall(?:way)?s?|corridors?)\s+(?:not\s+(?:so\s+|too\s+)?narrow|wider)\b")) st.HallWidth = 3f;
+        else if (Regex.IsMatch(t, @"\b(?:narrow|tight|small)\s+(?:hall(?:way)?s?|corridors?)\b|\bcouloirs?\s+(?:étroits?|etroits?)\b")) st.HallWidth = 1.6f;
         if (Has(t, "warm") || Has(t, "gold") || Has(t, "chaud") || Has(t, "doré") || Has(t, "cosy") || Has(t, "cozy")) st.LightKelvin = 2700;
         else if (Has(t, "cold") || Has(t, "neon") || Has(t, "froid") || Has(t, "hospital") || Has(t, "clinical")) st.LightKelvin = 6000;
         else if (poor) st.LightKelvin = 4500;
