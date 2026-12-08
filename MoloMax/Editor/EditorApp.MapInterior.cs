@@ -50,20 +50,23 @@ public sealed partial class EditorApp
     /// <summary>Opens the interiors whose instance is near the camera (and closes the far, unchanged ones).</summary>
     void AutoInteriors()
     {
-        if (ImGui.GetTime() - interiorAutoTime < 1.0 || game == null) return;
+        if (ImGui.GetTime() - interiorAutoTime < 1.0) return;
         interiorAutoTime = ImGui.GetTime();
         var p = MapFocus();
         // close: far, instance gone, or switched off, and nothing changed inside
         foreach (var oi in interiors.Values.Where(i => i.Auto).ToList())
         {
             var inst = Scene.Find(oi.InstanceId);
-            bool far = inst == null || !MapShowInteriors || Vector2.Distance(new Vector2(oi.Pos.X, oi.Pos.Y), new Vector2(p.X, p.Y)) > MapInteriorRadius * 1.5f;
+            bool far = inst == null || !MapShowInteriors || oi.FilePath == null && Vector2.Distance(new Vector2(oi.Pos.X, oi.Pos.Y), new Vector2(p.X, p.Y)) > MapInteriorRadius * 1.5f;
             // an interior with hidden objects stays open (closing and reopening it would show them again)
             if (far && !oi.Doc.Modified && !oi.Hidden && !oi.ObjOf.Values.Any(id => Scene.Find(id) is { Hidden: true }) && !SyncInterior(oi, apply: false)) CloseInterior(oi);
         }
         if (!MapShowInteriors || !HdStreamingNow) return;
         int opened = 0;
-        var mlos = entOf.Where(kv => kv.Value.Ent.IsMlo && Vector2.Distance(new Vector2(kv.Value.Ent.Position.X, kv.Value.Ent.Position.Y), new Vector2(p.X, p.Y)) <= MapInteriorRadius).ToList();
+        // the interiors of the open stream folder (your own MLOs) all open with it, wherever the camera is; the game's ones near the camera
+        bool Local(uint h) => stream != null && stream.Interiors.ContainsKey(h);
+        var mlos = entOf.Where(kv => kv.Value.Ent.IsMlo && (Local(kv.Value.Ent.ArchetypeHash)
+            || game != null && Vector2.Distance(new Vector2(kv.Value.Ent.Position.X, kv.Value.Ent.Position.Y), new Vector2(p.X, p.Y)) <= MapInteriorRadius)).ToList();
         // the base game and a DLC can place two versions of one interior at the same spot: the game shows the DLC one
         static int Newer(string map) => (map.Contains("dlc", StringComparison.OrdinalIgnoreCase) ? 2 : 0) + (map.Length > 4 && map[3] == '_' || map.Length > 3 && map[2] == '_' ? 1 : 0);
         foreach (var (id, (doc, e)) in mlos)
