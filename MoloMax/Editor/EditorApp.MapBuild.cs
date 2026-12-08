@@ -252,6 +252,9 @@ public sealed partial class EditorApp
         sc.NextObjectId = Scene.NextObjectId;
         sc.GtaOrigin = anchor;
         var res = MapSafeName(Path.GetFileName(dir) + "_build");
+        // a build written before keeps its name (the resource renamed since, or named by hand): its .ytyp is already requested by the manifest
+        var prevYtyp = Directory.Exists(buildDir) ? Directory.GetFiles(buildDir, "*.ytyp", SearchOption.AllDirectories) : Array.Empty<string>();
+        if (prevYtyp.Length == 1) res = Path.GetFileNameWithoutExtension(prevYtyp[0]);
         sc.Gta = (modelScene?.Gta ?? new GtaProjectSettings()).Clone();
         sc.Gta.ResourceName = res; sc.Gta.Heading = heading;
         var bg = Scene.Gta?.OccluderCut != null || Scene.Gta?.EntranceCut != null ? Scene.Gta : modelScene?.Gta;
