@@ -249,6 +249,9 @@ public sealed partial class EditorApp
                 var rep = MoloMax.Core.Gta.Export.GtaExporter.Export(sc, tmp, LoadImageRgba, renderer.Textures.SearchFolders.ToList());
                 var made = Directory.Exists(tmp) ? Directory.GetFiles(tmp, name + ".ydr", SearchOption.AllDirectories).FirstOrDefault() : null;
                 if (made == null) { errors.Add($"{name}.ydr: {string.Join(" | ", rep.Errors.DefaultIfEmpty("not written"))}"); continue; }
+                // lights baked in the game model are not scene objects: keep them, or the room goes dark
+                try { MoloMax.Core.Gta.Export.YdrLights.KeepOriginal(path, made); }
+                catch (Exception e) { errors.Add($"{name}.ydr: lights not carried over ({e.Message})"); }
                 BackupBeforeSave(path);
                 File.Copy(made, path, true);
                 intModelEdited.Remove(h); n++;
