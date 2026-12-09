@@ -241,6 +241,7 @@ public sealed partial class EditorApp
             var c = o.Clone(); c.Mesh = o.Mesh.Clone(); c.Position = Vector3.Zero; c.Rotation = Quaternion.Identity; c.Scale = Vector3.One; c.ParentId = -1; c.Hidden = false;
             c.InstanceKey = null; c.Gta.MapArchetype = null; c.Gta.Role = GtaRole.Prop; c.Gta.ModelName = name; c.Folder = null;
             sc.Objects.Add(c); sc.NextObjectId = Scene.NextObjectId;
+            AddChildrenInModelSpace(sc, o);
             sc.Gta = (modelScene?.Gta ?? new GtaProjectSettings()).Clone(); sc.Gta.ResourceName = "pm_int_model"; sc.Gta.Heading = 0; sc.Gta.SharedPivot = false; sc.Gta.AutoCollision = false;
             var tmp = Path.Combine(Path.GetTempPath(), "polymorph_intmodel_" + Guid.NewGuid().ToString("N"));
             try

@@ -13,6 +13,21 @@ namespace MoloMax.Editor;
 /// </summary>
 public sealed partial class EditorApp
 {
+    /// <summary>The children of a model (lights, extra parts) go into its export scene, moved into the model's own space
+    /// (object transforms are world ones: the exporter reads o.World).</summary>
+    void AddChildrenInModelSpace(Scene sc, SceneObject o)
+    {
+        var kids = new List<SceneObject>(); var open = new Queue<int>(); open.Enqueue(o.Id);
+        while (open.Count > 0) { int pid = open.Dequeue(); foreach (var k in Scene.Objects.Where(k => k.ParentId == pid)) { kids.Add(k); open.Enqueue(k.Id); } }
+        Matrix4x4.Invert(o.World, out var toModel);
+        foreach (var k in kids)
+        {
+            var kc = k.Clone(); if (kc.Mesh != null) kc.Mesh = k.Mesh.Clone(); kc.Hidden = false; kc.InstanceKey = null; kc.Gta.MapArchetype = null; kc.Folder = null;
+            if (Matrix4x4.Decompose(k.World * toModel, out var ks, out var kr, out var kt)) { kc.Position = kt; kc.Rotation = Quaternion.Normalize(kr); kc.Scale = ks; }
+            sc.Objects.Add(kc);
+        }
+    }
+
     /// <summary>Interior folder the next objects made in MAP go into (set by the interior buttons, used by <see cref="MapAdopt"/>).</summary>
     string adoptInto;
 
@@ -137,17 +152,7 @@ public sealed partial class EditorApp
             var c = o.Clone(); c.Mesh = o.Mesh.Clone(); c.Position = Vector3.Zero; c.Rotation = Quaternion.Identity; c.Scale = Vector3.One; c.ParentId = -1; c.Hidden = false;
             c.InstanceKey = null; c.Gta.MapArchetype = null; c.Gta.Role = GtaRole.Prop; c.Gta.ModelName = name; c.Folder = null; c.Name = name;
             sc.Objects.Add(c); sc.NextObjectId = Scene.NextObjectId;
-            // its children (lights, extra geometry) go into the same model, placed relative to it
-            var kids = new List<SceneObject>(); var open = new Queue<int>(); open.Enqueue(o.Id);
-            while (open.Count > 0) { int pid = open.Dequeue(); foreach (var k in Scene.Objects.Where(k => k.ParentId == pid)) { kids.Add(k); open.Enqueue(k.Id); } }
-            // object transforms are world ones (the exporter reads o.World): the children are moved into the model's own space
-            Matrix4x4.Invert(o.World, out var toModel);
-            foreach (var k in kids)
-            {
-                var kc = k.Clone(); if (kc.Mesh != null) kc.Mesh = k.Mesh.Clone(); kc.Hidden = false; kc.InstanceKey = null; kc.Gta.MapArchetype = null; kc.Folder = null;
-                if (Matrix4x4.Decompose(k.World * toModel, out var ks, out var kr, out var kt)) { kc.Position = kt; kc.Rotation = Quaternion.Normalize(kr); kc.Scale = ks; }
-                sc.Objects.Add(kc);
-            }
+            AddChildrenInModelSpace(sc, o);
             sc.Gta = (modelScene?.Gta ?? new GtaProjectSettings()).Clone(); sc.Gta.ResourceName = name; sc.Gta.Heading = 0; sc.Gta.SharedPivot = false; sc.Gta.AutoCollision = false;
             var tmp = Path.Combine(Path.GetTempPath(), "polymorph_intnew_" + Guid.NewGuid().ToString("N"));
             try
