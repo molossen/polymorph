@@ -74,6 +74,8 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 - Saving the map keeps every model of `stream\build` (models of a previous save are no longer dropped), never runs from
   MODEL mode, and an old build folder is moved to `_polymorph_backup` instead of being deleted.
 - Polymorph quits completely when its window closes (a big map kept it running without a window).
+- Edit mode on a model of an open interior (MLO of your stream folder) shows the Edit, Modifiers, Material and Paint
+  tabs again, and the Edit tab opens by itself; changes made from these tabs are written back to the model's .ydr on save.
 
 **Interior AI**
 - Objects stand square: models drawn turned in their own file are straightened, a lone chair goes back to a wall.

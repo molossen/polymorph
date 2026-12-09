@@ -22,6 +22,9 @@ public sealed partial class EditorApp
     /// <summary>An object made here in MAP mode (not a game entity): every modeling tool works on it.</summary>
     public bool MapEditable(SceneObject o) => o != null && o.Id >= 0 && o.Gta.MapArchetype == null && !entOf.ContainsKey(o.Id) && !intEntOf.ContainsKey(o.Id) && o.Id != placeGhost;
 
+    /// <summary>MAP mode: the mesh can be edited here (own model, or a model of an interior of the open stream folder, written back to its .ydr).</summary>
+    public bool MapMeshEditable(SceneObject o) => MapEditable(o) || o != null && stream != null && intEntOf.TryGetValue(o.Id, out var ie) && stream.Models.ContainsKey(ie.Ent.ArchetypeHash);
+
     /// <summary>MAP: a model placed by a .ymap (read-only, shared by every placement) whose mesh is here: it can become your own copy.</summary>
     public bool MapGameModel(SceneObject o) => MapMode && o != null && entOf.ContainsKey(o.Id) && o.Mesh != null && o.Mesh.Faces.Count > 0 && !ReferenceEquals(o.Mesh, GpuOnlyStub);
 

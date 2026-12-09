@@ -58,7 +58,7 @@ public sealed partial class EditorApp
         foreach (var (tab, tip, col) in PropTabs)
         {
             if (tab == PropTab.Addons && !AnyAddonPanels) continue; // only when an add-on adds a panel
-            if (MapMode ? tab is PropTab.Weapon or PropTab.Vehicle or PropTab.Ped || !MapEditable(Current) && (tab is PropTab.Tripo || tab is PropTab.Modifiers or PropTab.Data or PropTab.Paint or PropTab.Material && !MapGameModel(Current)) : tab == PropTab.Map) continue;
+            if (MapMode ? tab is PropTab.Weapon or PropTab.Vehicle or PropTab.Ped || !MapMeshEditable(Current) && (tab is PropTab.Tripo || tab is PropTab.Modifiers or PropTab.Data or PropTab.Paint or PropTab.Material && !MapGameModel(Current)) : tab == PropTab.Map) continue;
             if (tab == PropTab.Object || tab == PropTab.Gta) ImGui.SetCursorPosY(ImGui.GetCursorPosY() + 6); // groups, like Blender
             var p = ImGui.GetCursorScreenPos() + new Vector2(3, 0);
             ImGui.SetCursorScreenPos(p);
@@ -93,7 +93,7 @@ public sealed partial class EditorApp
         // entering edit mode brings the edit tools (Data tab) to the front; leaving it goes back to where you were
         if (Level != propLastLevel)
         {
-            if (propLastLevel == SubObject.Object && Level != SubObject.Object && propTab is PropTab.Object or PropTab.Tool or PropTab.Scene or PropTab.Modifiers)
+            if (propLastLevel == SubObject.Object && Level != SubObject.Object && propTab is PropTab.Object or PropTab.Tool or PropTab.Scene or PropTab.Modifiers or PropTab.Map)
             { propTabBeforeEdit = propTab; propTab = PropTab.Data; }
             else if (Level == SubObject.Object && propTabBeforeEdit is { } back && propTab == PropTab.Data) propTab = back;
             if (Level == SubObject.Object) propTabBeforeEdit = null;
@@ -101,6 +101,8 @@ public sealed partial class EditorApp
         }
         ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, new Vector2(8, 6));
         ImGui.BeginChild("##pbody", Vector2.Zero, ImGuiChildFlags.AlwaysUseWindowPadding);
+        // MAP: a model of an interior of the stream folder changed from a panel (material, modifiers...) is written back to its .ydr on save
+        var pCur = MapMode ? Current : null; int pVer = pCur?.Version ?? 0;
         switch (propTab)
         {
             case PropTab.Map: MapProps(); break;
@@ -119,6 +121,7 @@ public sealed partial class EditorApp
             case PropTab.Tripo: HubTripo(); break;
             case PropTab.Addons: AddonProps(); break;
         }
+        if (pCur != null && pCur.Version != pVer && !MapEditable(pCur) && MapMeshEditable(pCur) && intEntOf.TryGetValue(pCur.Id, out var pie)) intModelEdited.Add(pie.Ent.ArchetypeHash);
         ImGui.EndChild();
         ImGui.PopStyleVar();
         ImGui.End();
