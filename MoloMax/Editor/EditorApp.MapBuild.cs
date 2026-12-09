@@ -26,7 +26,7 @@ public sealed partial class EditorApp
     public bool MapMeshEditable(SceneObject o) => MapEditable(o) || o != null && stream != null && intEntOf.TryGetValue(o.Id, out var ie) && stream.Models.ContainsKey(ie.Ent.ArchetypeHash);
 
     /// <summary>MAP: a model placed by a .ymap (read-only, shared by every placement) whose mesh is here: it can become your own copy.</summary>
-    public bool MapGameModel(SceneObject o) => MapMode && o != null && entOf.ContainsKey(o.Id) && o.Mesh != null && o.Mesh.Faces.Count > 0 && !ReferenceEquals(o.Mesh, GpuOnlyStub);
+    public bool MapGameModel(SceneObject o) => MapMode && o != null && (entOf.ContainsKey(o.Id) || intEntOf.ContainsKey(o.Id) && !IsStreamInteriorModel(o, out _)) && o.Mesh != null && o.Mesh.Faces.Count > 0 && !ReferenceEquals(o.Mesh, GpuOnlyStub);
 
     /// <summary>Panels of a .ymap model (Material, Paint): one button makes your own copy of it, then the full panel shows. True while the
     /// model is still the shared one (the caller draws nothing more).</summary>
@@ -40,7 +40,7 @@ public sealed partial class EditorApp
     }
 
     /// <summary>The objects that will be written as new models when the map is saved.</summary>
-    List<SceneObject> MapBuildObjects() => Scene.Objects.Where(o => MapEditable(o) && !(o.Folder != null && interiors.TryGetValue(o.Folder, out var bi) && bi.FilePath != null) && o.Gta.Role != GtaRole.Ignore && (o.Mesh.Faces.Count > 0 || o.GtaType is GtaObjectType.Light or GtaObjectType.Portal)).ToList();
+    List<SceneObject> MapBuildObjects() => Scene.Objects.Where(o => MapEditable(o) && !(stream != null && o.Folder != null && interiors.ContainsKey(o.Folder)) && o.Gta.Role != GtaRole.Ignore && (o.Mesh.Faces.Count > 0 || o.GtaType is GtaObjectType.Light or GtaObjectType.Portal)).ToList();
 
     /// <summary>Undo in MAP mode copies the meshes of what is modeled here (game meshes stay shared, they never change).</summary>
     void MapUndoSetup()
@@ -70,6 +70,8 @@ public sealed partial class EditorApp
             intModelEdited.Add(ie.Ent.ArchetypeHash); intModelMutable.Add(ie.Ent.ArchetypeHash);
             return true;
         }
+        // a game prop of an interior: your own copy, kept in the interior
+        if (o != null && intEntOf.ContainsKey(o.Id)) return EditInPlace(o);
         SetStatus(o == null ? "Select an object to edit it." : "This model belongs to a game interior: open it as a model to edit its mesh.");
         return false;
     }
@@ -80,6 +82,7 @@ public sealed partial class EditorApp
     /// </summary>
     public bool EditInPlace(SceneObject o)
     {
+        if (o != null && intEntOf.ContainsKey(o.Id)) return InteriorEditInPlace(o);
         if (o == null || !entOf.TryGetValue(o.Id, out var de)) return false;
         if (archSlots.TryGetValue(de.Ent.ArchetypeHash, out var slot) && slot.State != 2) { SetStatus("This model is still loading: try again in a moment."); return false; }
         string name = MapSafeName((de.Ent.Archetype ?? de.Ent.ArchetypeHash.ToString("x8")) + "_edit");
@@ -453,7 +456,8 @@ public sealed partial class EditorApp
     {
         if (!MapMode || PlayOn || paintMode || SculptMode || transforming || ModalActive) return;
         var o = Current; if (o == null) return;
-        bool game = MapGameModel(o), mine = MapEditable(o) && o.Mesh != null && o.Mesh.Faces.Count > 0;
+        bool game = MapGameModel(o), intModel = IsStreamInteriorModel(o, out _), mine = (MapEditable(o) || intModel) && o.Mesh != null && o.Mesh.Faces.Count > 0;
+        bool inInterior = intEntOf.ContainsKey(o.Id) || o.Folder != null && interiors.ContainsKey(o.Folder);
         if (!game && !mine) return;
         var vp = Viewports[ActiveViewport];
         var orange = new Vector4(0.95f, 0.42f, 0.11f, 1f); var green = new Vector4(0.36f, 0.78f, 0.36f, 1f);
@@ -466,19 +470,20 @@ public sealed partial class EditorApp
                    | ImGuiWindowFlags.NoFocusOnAppearing | ImGuiWindowFlags.NoNav | ImGuiWindowFlags.NoMove);
         if (game)
         {
-            Ui.TextColored(new Vector4(0.75f, 0.78f, 0.82f, 1), $"{o.Name}  ·  model of a map file (read only)");
+            Ui.TextColored(new Vector4(0.75f, 0.78f, 0.82f, 1), $"{o.Name}  ·  " + (inInterior ? "model of an interior (read only)" : "model of a map file (read only)"));
             ImGui.PushStyleColor(ImGuiCol.Button, orange); ImGui.PushStyleColor(ImGuiCol.ButtonHovered, new Vector4(1f, 0.52f, 0.2f, 1f));
             ImGui.PushStyleColor(ImGuiCol.ButtonActive, new Vector4(0.85f, 0.36f, 0.08f, 1f)); ImGui.PushStyleColor(ImGuiCol.Text, new Vector4(0.06f, 0.06f, 0.07f, 1f));
             ImGui.PushStyleVar(ImGuiStyleVar.FrameRounding, 6);
             bool add = ImGui.Button(label, new Vector2(bw, 34)); TutRect("map_add_model");
             ImGui.PopStyleVar(); ImGui.PopStyleColor(4);
             if (add) EditInPlace(o);
-            Ui.TextDisabled("Your own copy: every modeling tool, saved and exported with the map.");
+            Ui.TextDisabled(inInterior ? "Your own copy, kept in the interior: every modeling tool, saved as a model of the interior." : "Your own copy: every modeling tool, saved and exported with the map.");
         }
         else
         {
-            Ui.TextColored(green, $"{o.Name}  ·  MY MODEL");
-            ImGui.SameLine(); Ui.TextDisabled("every tool works on it  ·  saved and exported with the map (Ctrl+S)");
+            Ui.TextColored(green, $"{o.Name}  ·  MY MODEL" + (inInterior ? " (interior)" : ""));
+            ImGui.SameLine(); Ui.TextDisabled(intModel ? "every tool works on it  ·  written back to its .ydr on save (Ctrl+S)"
+                : inInterior ? "every tool works on it  ·  saved as a model of the interior (Ctrl+S)" : "every tool works on it  ·  saved and exported with the map (Ctrl+S)");
         }
         ImGui.End();
         ImGui.PopStyleVar(2);

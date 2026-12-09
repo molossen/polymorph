@@ -169,6 +169,13 @@ public sealed partial class EditorApp
         {
             if (!oi.ObjOf.TryGetValue(e, out var id)) continue;
             byId.TryGetValue(id, out var o);
+            // made your own copy (ADD THIS MODEL TO MY PROJECT): the interior's entity goes, the copy is placed as a new model
+            if (intReplaced.TryGetValue(id, out var rep) && rep.Ent == e && o != null && o.Gta.MapArchetype == null)
+            {
+                changed = true;
+                if (apply) { oi.Doc.Remove(e); oi.ObjOf.Remove(e); oi.Placed.Remove(id); intReplaced.Remove(id); }
+                continue;
+            }
             if (o == null || o.Folder != oi.Folder)
             {
                 if (o == null && !mapDeleted.Contains(id)) continue; // gone with an undo of the opening
@@ -274,6 +281,7 @@ public sealed partial class EditorApp
     void CloseInterior(OpenInterior oi)
     {
         var ids = new HashSet<int>(oi.ObjOf.Values);
+        foreach (var k in intReplaced.Where(x => x.Value.In == oi).Select(x => x.Key).ToList()) intReplaced.Remove(k);
         Scene.Objects.RemoveAll(o => ids.Contains(o.Id) || o.Folder == oi.Folder && o.Gta.MapArchetype != null);
         foreach (var id in ids) { intEntOf.Remove(id); Selected.Remove(id); }
         interiors.Remove(oi.Folder); Scene.Folders.Remove(oi.Folder);

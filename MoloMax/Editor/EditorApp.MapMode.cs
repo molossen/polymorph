@@ -401,7 +401,7 @@ public sealed partial class EditorApp
             oi.ObjOf.Clear(); oi.Placed.Clear();
             foreach (var e in oi.Doc.Entities) SpawnInteriorEntity(oi, e);
         }
-        CarSpotsAfterSceneSwap(); OccludersAfterSceneSwap();
+        CarSpotsAfterSceneSwap(); OccludersAfterSceneSwap(); InteriorReplacedAfterSwap();
         foreach (var o in Scene.Objects)
         {
             if (o.InstanceKey == null || !o.InstanceKey.StartsWith("map:") || !archSlots.TryGetValue(Convert.ToUInt32(o.InstanceKey[4..], 16), out var s)) continue;

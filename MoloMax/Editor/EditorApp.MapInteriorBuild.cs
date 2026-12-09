@@ -16,6 +16,19 @@ public sealed partial class EditorApp
     /// <summary>Interior folder the next objects made in MAP go into (set by the interior buttons, used by <see cref="MapAdopt"/>).</summary>
     string adoptInto;
 
+    /// <summary>Interior entities whose object became your own copy (removed from the interior at the save, given back by an undo).</summary>
+    readonly Dictionary<int, (OpenInterior In, MoloMax.Core.Gta.Map.MloEntity Ent)> intReplaced = new();
+
+    /// <summary>After an undo / redo: an own copy undone is the interior's model again.</summary>
+    void InteriorReplacedAfterSwap()
+    {
+        foreach (var (id, x) in intReplaced.ToList())
+        {
+            var o = Scene.Find(id);
+            if (o != null && o.Gta.MapArchetype != null && interiors.ContainsKey(x.In.Folder)) { intEntOf[id] = x; intReplaced.Remove(id); }
+        }
+    }
+
     /// <summary>Interior models whose mesh may be edited here: their meshes are copied by undo (others stay shared).</summary>
     readonly HashSet<uint> intModelMutable = new();
 
@@ -32,11 +45,36 @@ public sealed partial class EditorApp
     /// interiors read from the open stream folder (their .ytyp is written back there).</summary>
     OpenInterior InteriorTarget()
     {
+        if (stream == null) return null; // the new models are written into the open stream folder
         var cur = Current;
-        if (cur != null && intEntOf.TryGetValue(cur.Id, out var ie) && ie.In.FilePath != null) return ie.In;
-        if (cur != null && cur.Folder != null && interiors.TryGetValue(cur.Folder, out var byFolder) && byFolder.FilePath != null) return byFolder;
-        if (interiorActive != null && interiors.TryGetValue(interiorActive, out var act) && act.FilePath != null) return act;
+        if (cur != null && intEntOf.TryGetValue(cur.Id, out var ie)) return ie.In;
+        if (cur != null && cur.Folder != null && interiors.TryGetValue(cur.Folder, out var byFolder)) return byFolder;
+        if (interiorActive != null && interiors.TryGetValue(interiorActive, out var act)) return act;
         return null;
+    }
+
+    /// <summary>
+    /// A game prop / model of an interior becomes your own copy, right where it is and still in the interior: its entity leaves
+    /// the interior, the mesh is copied; on save it is written as a model of its own and placed by the interior again.
+    /// </summary>
+    bool InteriorEditInPlace(SceneObject o)
+    {
+        if (o == null || !intEntOf.TryGetValue(o.Id, out var ie)) return false;
+        if (stream == null) { SetStatus("Open your map's stream folder first: the copy is written into it."); return false; }
+        if (o.Mesh == null || o.Mesh.Faces.Count == 0 || ReferenceEquals(o.Mesh, GpuOnlyStub)) { SetStatus("This model is still loading: try again in a moment."); return false; }
+        if (IsStreamInteriorModel(o, out var sh)) { intModelEdited.Add(sh); intModelMutable.Add(sh); return true; } // already yours: edited as is
+        string name = MapSafeName((ie.Ent.Archetype ?? ie.Ent.ArchetypeHash.ToString("x8")) + "_edit");
+        var oi = ie.In;
+        Do("Edit interior model in place", () =>
+        {
+            // the interior keeps its entity until the save (an undo gives the model back as it was, entity included)
+            intEntOf.Remove(o.Id); intReplaced[o.Id] = (oi, ie.Ent);
+            o.Mesh = o.Mesh.Clone(); o.InstanceKey = null; o.Touch();
+            o.Gta.MapArchetype = null; o.Gta.Role = GtaRole.Auto;
+            o.Name = Scene.UniqueName(name); o.Folder = oi.Folder;
+        });
+        SetStatus($"{o.Name}: your own copy of this model, still in the interior. Saved as a model of the interior (Ctrl+S).");
+        return true;
     }
 
     /// <summary>Map panel part: model right into an open interior.</summary>
@@ -83,12 +121,13 @@ public sealed partial class EditorApp
     {
         if (stream == null) return 0;
         var objs = Scene.Objects.Where(o => MapEditable(o) && o.ParentId < 0 && o.Mesh != null && o.Mesh.Faces.Count > 0
-            && o.Folder != null && interiors.TryGetValue(o.Folder, out var oi) && oi.FilePath != null).ToList();
+            && o.Folder != null && interiors.ContainsKey(o.Folder)).ToList();
         int n = 0;
         foreach (var o in objs)
         {
             var oi = interiors[o.Folder];
-            var dir = Path.GetDirectoryName(oi.FilePath);
+            // next to the interior's .ytyp (a game interior's .ytyp is written into the stream folder)
+            var dir = oi.FilePath != null ? Path.GetDirectoryName(oi.FilePath) : stream.Folder;
             // a name of its own: never the name of a model the folder (or the game) already has
             var baseName = MapSafeName(o.Name);
             var name = baseName;
@@ -115,6 +154,8 @@ public sealed partial class EditorApp
                     var to = Path.Combine(dir, f == ytyp ? name + ".ytyp" : Path.GetFileName(f));
                     File.Copy(f, to, true); n++;
                 }
+                // the interior's model it was copied from leaves the interior (the copy takes its place)
+                if (intReplaced.TryGetValue(o.Id, out var was) && was.In == oi) { oi.Doc.Remove(was.Ent); oi.ObjOf.Remove(was.Ent); oi.Placed.Remove(o.Id); intReplaced.Remove(o.Id); }
                 // from now on an interior model: SyncInterior places it in the room it stands in, its mesh is written back to its .ydr
                 uint h = MoloMax.Core.Gta.Map.MapDocument.Hash(name);
                 stream.Models[h] = Path.Combine(dir, name + ".ydr");

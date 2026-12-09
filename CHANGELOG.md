@@ -81,6 +81,9 @@ Download the latest version from the [website](https://molossen.github.io/polymo
   and *Selection into it* put new models into the open interior of your stream folder (the one of the selected object, else
   the active one). On save each becomes a model of its own (.ydr + .ytyp next to the interior's .ytyp), placed by the
   interior in the room it stands in.
+- **ADD THIS MODEL TO MY PROJECT** also for the models and props of an open interior: the banner over the view turns the
+  selected one into your own copy, still in the interior (every modeling tool); on save it replaces the original as a model
+  of the interior. Ctrl+Z gives the original back. Your interior's own models (.ydr of the stream folder) show *MY MODEL*.
 - Ctrl+Z after editing the mesh of an interior model gives the mesh back (it stayed edited: the interior's meshes were
   shared with the history), and an edited interior model is no longer swapped back for its file's mesh (after an undo,
   or when the map reads the model again).
