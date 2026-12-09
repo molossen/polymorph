@@ -82,7 +82,8 @@ Download the latest version from the [website](https://molossen.github.io/polymo
   the active one). On save each becomes a model of its own (.ydr + .ytyp next to the interior's .ytyp), placed by the
   interior in the room it stands in.
 - Ctrl+Z after editing the mesh of an interior model gives the mesh back (it stayed edited: the interior's meshes were
-  shared with the history).
+  shared with the history), and an edited interior model is no longer swapped back for its file's mesh (after an undo,
+  or when the map reads the model again).
 
 **Interior AI**
 - Objects stand square: models drawn turned in their own file are straightened, a lone chair goes back to a wall.

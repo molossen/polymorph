@@ -402,7 +402,13 @@ public sealed partial class EditorApp
             foreach (var e in oi.Doc.Entities) SpawnInteriorEntity(oi, e);
         }
         CarSpotsAfterSceneSwap(); OccludersAfterSceneSwap();
-        foreach (var o in Scene.Objects) if (o.InstanceKey != null && o.InstanceKey.StartsWith("map:") && archSlots.TryGetValue(Convert.ToUInt32(o.InstanceKey[4..], 16), out var s) && s.Mesh != null) o.Mesh = s.Mesh;
+        foreach (var o in Scene.Objects)
+        {
+            if (o.InstanceKey == null || !o.InstanceKey.StartsWith("map:") || !archSlots.TryGetValue(Convert.ToUInt32(o.InstanceKey[4..], 16), out var s)) continue;
+            // an interior model edited here: the undo gave its mesh back, the model takes it (not the other way round)
+            if (intModelMutable.Contains(s.Hash) && intEntOf.ContainsKey(o.Id) && o.Mesh != null && o.Mesh.Faces.Count > 0) { s.Mesh = o.Mesh; continue; }
+            if (s.Mesh != null) o.Mesh = s.Mesh;
+        }
     }
 
     void UpdateMapCull()
@@ -573,6 +579,11 @@ public sealed partial class EditorApp
                 foreach (var o in backdrop) if (o.InstanceKey != null) { if (!byKey.TryGetValue(o.InstanceKey, out var l)) byKey[o.InstanceKey] = l = (new(), new()); l.Far.Add(o); }
             }
             byKey.TryGetValue(key, out var mine);
+            // an interior model edited here keeps its edited mesh (its file on disk is the old one until the map is saved):
+            // a model read again from disk (memory freed far away, then back) never puts the old mesh back over the edit
+            if (intModelMutable.Contains(s.Hash) && mine.Scene != null
+                && mine.Scene.FirstOrDefault(o => intEntOf.ContainsKey(o.Id) && o.Mesh != null && o.Mesh.Faces.Count > 0 && !ReferenceEquals(o.Mesh, GpuOnlyStub)) is { } edited)
+            { mesh = edited.Mesh; s.Mesh = mesh; }
             SceneObject lead = null;
             if (mine.Scene != null) foreach (var o in mine.Scene) { o.Mesh = mesh; lead ??= o; }
             lead?.Touch();
