@@ -409,6 +409,8 @@ public sealed partial class EditorApp
         ImGui.End();
     }
 
+    int tiTypeField = -1; bool tiUndoPending; Vector2? tiClickedAt;
+
     void TransformTypeIn(SceneObject o)
     {
         Vector3 v; string fmt; float speed;
@@ -422,14 +424,28 @@ public sealed partial class EditorApp
         {
             ImGui.SameLine(); Ui.Text(ax[i] + ":"); ImGui.SameLine(); ImGui.SetNextItemWidth(92);
             float c = i == 0 ? v.X : i == 1 ? v.Y : v.Z;
+            // a click without dragging opens the field for typing (Blender / 3ds Max): the frame after the click, focus it
+            if (tiTypeField == i) { ImGui.SetKeyboardFocusHere(); tiTypeField = -1; }
             if (ImGui.DragFloat(MoloMax.L.TL("##ti") + i, ref c, speed, 0, 0, fmt))
             {
                 if (i == 0) v.X = c; else if (i == 1) v.Y = c; else v.Z = c;
                 changed = true;
             }
-            if (ImGui.IsItemActivated()) Undo.Record("Transform Type-In", Scene);
+            if (ImGui.IsItemActivated())
+            {
+                // the undo step is taken at the first real change, not on the click: on a big map scene the copy takes
+                // long enough to break the double-click, and a plain click no longer costs one
+                tiUndoPending = true;
+                tiClickedAt = ImGui.IsMouseClicked(ImGuiMouseButton.Left) && !ImGui.GetIO().KeyCtrl ? ImGui.GetMousePos() : null;
+            }
+            if (ImGui.IsItemDeactivated())
+            {
+                if (tiClickedAt is Vector2 at && Vector2.Distance(at, ImGui.GetMousePos()) < 3 && !ImGui.IsItemDeactivatedAfterEdit()) tiTypeField = i;
+                tiClickedAt = null;
+            }
         }
         if (!changed) return;
+        if (tiUndoPending) { Undo.Record("Transform Type-In", Scene); tiUndoPending = false; }
         // the fields show the active object; with several objects selected the change is applied to all of them
         // as an offset (3ds Max): they move / turn / scale together and keep their spacing
         var oldPos = o.Position; var oldRot = o.Rotation; var oldScale = o.Scale;
