@@ -84,6 +84,7 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 - **ADD THIS MODEL TO MY PROJECT** also for the models and props of an open interior: the banner over the view turns the
   selected one into your own copy, still in the interior (every modeling tool); on save it replaces the original as a model
   of the interior. Ctrl+Z gives the original back. Your interior's own models (.ydr of the stream folder) show *MY MODEL*.
+- A model made into an interior takes its children with it (lights, extra parts), placed in the model's own space.
 - Ctrl+Z after editing the mesh of an interior model gives the mesh back (it stayed edited: the interior's meshes were
   shared with the history), and an edited interior model is no longer swapped back for its file's mesh (after an undo,
   or when the map reads the model again).
