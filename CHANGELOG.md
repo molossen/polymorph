@@ -76,6 +76,7 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 - Polymorph quits completely when its window closes (a big map kept it running without a window).
 - Edit mode on a model of an open interior (MLO of your stream folder) shows the Edit, Modifiers, Material and Paint
   tabs again, and the Edit tab opens by itself; changes made from these tabs are written back to the model's .ydr on save.
+- A prop or model deleted from an open interior stays deleted from its .ytyp even when a single .ymap was saved first.
 
 **Interior AI**
 - Objects stand square: models drawn turned in their own file are straightened, a lone chair goes back to a wall.

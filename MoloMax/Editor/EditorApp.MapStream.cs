@@ -119,7 +119,7 @@ public sealed partial class EditorApp
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             File.WriteAllBytes(path, bytes);
             d.FilePath = path; d.Modified = false;
-            foreach (var id in mapDeleted.Where(id => !entOf.ContainsKey(id)).ToList()) mapDeleted.Remove(id);
+            foreach (var id in mapDeleted.Where(id => !entOf.ContainsKey(id) && !intEntOf.ContainsKey(id)).ToList()) mapDeleted.Remove(id); // interior deletions wait for their .ytyp
             mapChanged.Remove(d.Name);
             SetStatus($"{Path.GetFileName(path)} saved ({d.Entities.Count} entities) in {Path.GetDirectoryName(path)}");
             return true;
