@@ -40,10 +40,14 @@ public sealed partial class EditorApp
     }
 
     /// <summary>The objects that will be written as new models when the map is saved.</summary>
-    List<SceneObject> MapBuildObjects() => Scene.Objects.Where(o => MapEditable(o) && o.Gta.Role != GtaRole.Ignore && (o.Mesh.Faces.Count > 0 || o.GtaType is GtaObjectType.Light or GtaObjectType.Portal)).ToList();
+    List<SceneObject> MapBuildObjects() => Scene.Objects.Where(o => MapEditable(o) && !(o.Folder != null && interiors.TryGetValue(o.Folder, out var bi) && bi.FilePath != null) && o.Gta.Role != GtaRole.Ignore && (o.Mesh.Faces.Count > 0 || o.GtaType is GtaObjectType.Light or GtaObjectType.Portal)).ToList();
 
     /// <summary>Undo in MAP mode copies the meshes of what is modeled here (game meshes stay shared, they never change).</summary>
-    void MapUndoSetup() { if (MapMode && Undo != null) Undo.MutableMesh = o => o.Id >= 0 && o.Gta.MapArchetype == null; }
+    void MapUndoSetup()
+    {
+        // what is modeled here, and the interior models being edited (their mesh is edited in place: undo keeps copies of it)
+        if (MapMode && Undo != null) Undo.MutableMesh = o => o.Id >= 0 && (o.Gta.MapArchetype == null || intModelMutable.Count > 0 && intEntOf.TryGetValue(o.Id, out var ie) && intModelMutable.Contains(ie.Ent.ArchetypeHash));
+    }
 
     /// <summary>Ground point at the middle of the view (where new objects and the room plan go).</summary>
     Vector3 MapGround()
@@ -63,7 +67,7 @@ public sealed partial class EditorApp
         // and written back into its .ydr when the map is saved
         if (o != null && intEntOf.TryGetValue(o.Id, out var ie) && stream != null && stream.Models.ContainsKey(ie.Ent.ArchetypeHash))
         {
-            intModelEdited.Add(ie.Ent.ArchetypeHash);
+            intModelEdited.Add(ie.Ent.ArchetypeHash); intModelMutable.Add(ie.Ent.ArchetypeHash);
             return true;
         }
         SetStatus(o == null ? "Select an object to edit it." : "This model belongs to a game interior: open it as a model to edit its mesh.");
@@ -209,6 +213,8 @@ public sealed partial class EditorApp
     void MapAdopt(SceneObject o)
     {
         if (!MapMode || o == null || o.Gta.MapArchetype != null) return;
+        // made with an interior button: into that interior (written as its own model on save)
+        if (adoptInto != null && interiors.ContainsKey(adoptInto)) { o.Folder = adoptInto; return; }
         if (string.IsNullOrEmpty(o.Folder)) { o.Folder = MapBuildFolder; if (!Scene.Folders.Contains(MapBuildFolder)) Scene.Folders.Add(MapBuildFolder); }
     }
 
@@ -349,6 +355,7 @@ public sealed partial class EditorApp
         Theme.Tip("A copy of what you modeled in MODEL mode, on the ground at the middle of the view.");
         var n = MapBuildObjects().Count;
         Ui.TextDisabled(n == 0 ? "Nothing modeled yet." : $"{n} object(s) modeled here, written to stream/build on save.");
+        InteriorBuildPanel();
     }
 
     void ImportSceneOnMapDialog()

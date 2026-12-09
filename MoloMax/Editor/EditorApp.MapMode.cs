@@ -873,6 +873,7 @@ public sealed partial class EditorApp
             }
             catch (Exception e) { errors.Add($"{d.Name}: {e.Message}"); }
         }
+        if (dirOverride == null) n += SaveNewInteriorModels(errors); // models made into an open interior: their own .ydr, then placed by it
         n += SaveInteriors(stream, errors, inPlace: dirOverride == null && this.stream != null); // edited interiors: their .ytyp under the same name
         n += SaveMapBuild(dir, errors);     // what was modeled on the map: new models, MLO, their entities
         if (n > 0 && !File.Exists(Path.Combine(dir, "fxmanifest.lua")) && !File.Exists(Path.Combine(dir, "__resource.lua")))

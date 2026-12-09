@@ -77,6 +77,12 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 - Edit mode on a model of an open interior (MLO of your stream folder) shows the Edit, Modifiers, Material and Paint
   tabs again, and the Edit tab opens by itself; changes made from these tabs are written back to the model's .ydr on save.
 - A prop or model deleted from an open interior stays deleted from its .ytyp even when a single .ymap was saved first.
+- **Model in the interior** (Map panel, under Model on the map): *Box in it*, *Import a 3D scene in it*, *My MODEL scene in it*
+  and *Selection into it* put new models into the open interior of your stream folder (the one of the selected object, else
+  the active one). On save each becomes a model of its own (.ydr + .ytyp next to the interior's .ytyp), placed by the
+  interior in the room it stands in.
+- Ctrl+Z after editing the mesh of an interior model gives the mesh back (it stayed edited: the interior's meshes were
+  shared with the history).
 
 **Interior AI**
 - Objects stand square: models drawn turned in their own file are straightened, a lone chair goes back to a wall.

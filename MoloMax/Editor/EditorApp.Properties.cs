@@ -103,6 +103,8 @@ public sealed partial class EditorApp
         ImGui.BeginChild("##pbody", Vector2.Zero, ImGuiChildFlags.AlwaysUseWindowPadding);
         // MAP: a model of an interior of the stream folder changed from a panel (material, modifiers...) is written back to its .ydr on save
         var pCur = MapMode ? Current : null; int pVer = pCur?.Version ?? 0;
+        // a modeling tab open on an interior model: undo keeps copies of its mesh from now on
+        if (pCur != null && propTab is PropTab.Modifiers or PropTab.Data or PropTab.Material or PropTab.Paint && IsStreamInteriorModel(pCur, out var mh)) intModelMutable.Add(mh);
         switch (propTab)
         {
             case PropTab.Map: MapProps(); break;
