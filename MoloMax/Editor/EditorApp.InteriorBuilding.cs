@@ -55,12 +55,17 @@ public sealed partial class EditorApp
         if (MapMode)
         {
             var cur = Current;
-            bool can = cur != null && !string.IsNullOrEmpty(cur.Gta.MapArchetype);
+            // a building of the game (read from the game files), or one of ours: a model of the person's own map / an
+            // edited copy ("MY MODEL"), read from its own mesh in the scene
+            bool gameModel = cur != null && !string.IsNullOrEmpty(cur.Gta.MapArchetype) && game?.FindModel(MapDocument.Hash(cur.Gta.MapArchetype)) != null;
+            bool ownMesh = cur != null && cur.Mesh?.Faces.Count > 50 && cur.Folder != BuildingFolder && cur.Folder != InteriorFolder && cur.Folder != PlanFolder;
+            bool can = gameModel || ownMesh;
             ImGui.BeginDisabled(!can || iaBldTask != null);
-            if (ImGui.Button(MoloMax.L.TL("Use the selected building"), new Vector2(220, 0))) PickBuildingFromMap(cur);
+            if (ImGui.Button(MoloMax.L.TL("Use the selected building"), new Vector2(220, 0))) { if (gameModel) PickBuildingFromMap(cur); else PickBuildingObject(cur); }
             ImGui.EndDisabled();
-            Theme.Tip("Click a building of the map, then this: it is read (walls, ground floor, doors, windows) and the interior goes inside it.");
-            if (!can) { ImGui.SameLine(); Ui.TextDisabled("select a building of the map first"); }
+            Theme.Tip("Click a building of the map (a game one or one of your own models, MY MODEL included), then this: it is read (walls, ground floor, doors, windows) and the interior goes inside it.");
+            if (!can) { ImGui.SameLine(); Ui.TextDisabled(cur == null ? "select a building of the map first" : $"{cur.Name}: not a building model (no mesh read)"); }
+            else if (!gameModel) { ImGui.SameLine(); Ui.TextDisabled($"{cur.Name} (your model)"); }
         }
         else
         {
