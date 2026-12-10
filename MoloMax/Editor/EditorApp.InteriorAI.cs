@@ -115,6 +115,7 @@ public sealed partial class EditorApp
         if (!ImGui.Begin("Interior AI (prompt → furnished MLO)###interiorai", ref interiorAiOpen, ImGuiWindowFlags.NoSavedSettings)) { ImGui.End(); return; }
         Ui.TextWrapped("Describe the place: kind, rooms, walls, floors, light. English or French.");
         ImGui.InputTextMultiline(MoloMax.L.TL("##prompt"), ref iaPrompt, 2000, new Vector2(-1, 80));
+        DrawUnderstoodBrief();
         if (ImGui.BeginCombo(MoloMax.L.TL("Examples"), "pick one")) {
             foreach (var p in ExamplePrompts) if (ImGui.Selectable(p)) iaPrompt = p;
             ImGui.EndCombo();
@@ -138,7 +139,9 @@ public sealed partial class EditorApp
         ImGui.Checkbox(MoloMax.L.TL("Game props"), ref iaProps); ImGui.SameLine(); ImGui.Checkbox(MoloMax.L.TL("Doors"), ref iaDoors); ImGui.SameLine(); ImGui.Checkbox(MoloMax.L.TL("Lights"), ref iaLights);
         DrawBuildingSection();
         if (iaBld?.An == null) Ui.TextDisabled(MapMode ? "Without a building the interior is built at the 3D cursor." : "Built at the scene origin (the export puts it at the GTA origin of the scene).");
-        if (ImGui.Button(MoloMax.L.TL("Show 4 layouts"))) { iaVariants = Enumerable.Range(0, 4).Select(i => (iaSeed + i, InteriorLayout.Build(PromptParser.Parse(iaPrompt), null, iaSeed + i))).ToList(); }
+        if (ImGui.Button(MoloMax.L.TL("Show 4 layouts"))) BuildVariants();
+        // the plans follow the prompt: written again (or a new brief from Claude), they are drawn again
+        else if (iaVariants != null && iaVariantsFor != IaBriefKey) BuildVariants();
         Theme.Tip("Four floor plans for this prompt side by side: click the one you want, it is built with its furniture.");
         if (iaVariants != null) DrawInteriorVariants();
         ImGui.Separator();
@@ -177,6 +180,94 @@ public sealed partial class EditorApp
     }
 
     List<(int Seed, InteriorLayoutResult Layout)> iaVariants;
+    string iaVariantsFor;
+
+    void BuildVariants()
+    {
+        var b = IaBriefFor(iaPrompt);
+        iaVariants = Enumerable.Range(0, 4).Select(i => (iaSeed + i, InteriorLayout.Build(b, null, iaSeed + i))).ToList();
+        iaVariantsFor = IaBriefKey;
+    }
+
+    // ---- the brief: what the prompt is read as, or the brief Claude wrote (through MCP / pasted), which then wins
+    /// <summary>A brief written by Claude (JSON: Kind, Rooms [{Name, Type, Area}], Style); empty = the prompt is read offline.</summary>
+    string iaClaudeBrief = "";
+    string iaUnderstoodFor; string iaUnderstood = "";
+    string IaBriefKey => iaPrompt + "\u0001" + iaClaudeBrief;
+
+    /// <summary>The brief used to build: Claude's when there is one (and it reads), else the prompt read by the offline parser.</summary>
+    InteriorBrief IaBriefFor(string prompt)
+    {
+        if (!string.IsNullOrWhiteSpace(iaClaudeBrief))
+        {
+            try
+            {
+                var b = InteriorBrief.FromJson(iaClaudeBrief);
+                if (b.Rooms.Count > 0) { if (string.IsNullOrWhiteSpace(b.Prompt)) b.Prompt = prompt; return b; }
+            }
+            catch { }
+        }
+        return PromptParser.Parse(prompt);
+    }
+
+    static string BriefLine(InteriorBrief b) => $"{b.Kind}: " + string.Join(", ", b.Rooms.Select(r => $"{r.Name} {r.EffectiveArea:0} m²"));
+
+    /// <summary>Under the prompt, live: what will be built (so a garage that reads as a flat shows before Generate).</summary>
+    void DrawUnderstoodBrief()
+    {
+        if (iaUnderstoodFor != IaBriefKey)
+        {
+            iaUnderstoodFor = IaBriefKey;
+            try { iaUnderstood = BriefLine(IaBriefFor(iaPrompt)); } catch (Exception e) { iaUnderstood = "?" + e.Message; }
+        }
+        bool claude = !string.IsNullOrWhiteSpace(iaClaudeBrief);
+        Ui.TextColored(claude ? Theme.Gold : Theme.TextDim, (claude ? "Claude's brief: " : "Understood: ") + iaUnderstood);
+        if (claude)
+        {
+            ImGui.SameLine(); if (ImGui.SmallButton(MoloMax.L.TL("Forget Claude's brief"))) iaClaudeBrief = "";
+            Theme.Tip("Go back to reading the prompt here, without Claude.");
+        }
+        if (ImGui.SmallButton(MoloMax.L.TL("Ask Claude"))) { ImGui.SetClipboardText(ClaudeBriefRequest(iaPrompt)); SetStatus("Request copied: paste it to Claude (connected through MCP), it sends the brief here"); }
+        Theme.Tip("Copies a request for Claude with your prompt. Paste it in your chat with Claude: through the Polymorph MCP it writes the rooms (kind, sizes, style) straight into this window, then Generate builds exactly that.");
+        ImGui.SameLine();
+        if (ImGui.SmallButton(MoloMax.L.TL("Paste brief")))
+        {
+            var clip = ImGui.GetClipboardText() ?? "";
+            int a = clip.IndexOf('{'), z = clip.LastIndexOf('}');
+            string err = a >= 0 && z > a ? InteriorAiSetBrief(clip[a..(z + 1)]) : "no JSON brief in the clipboard";
+            SetStatus(err);
+        }
+        Theme.Tip("Use a brief Claude wrote in the chat (JSON copied to the clipboard).");
+    }
+
+    static string ClaudeBriefRequest(string prompt) =>
+        "Polymorph Interior AI: write the brief for this interior and send it with the Polymorph MCP (script_run_cs: " +
+        "return app.InteriorAiSetBrief(json); then app.InteriorAiGenerateBrief(seed) if I want it built).\n" +
+        "What I want: " + prompt + "\n" +
+        "Brief JSON: {\"Kind\": \"garage|house|apartment|shop|office|nightclub|restaurant|gym|...\", \"Rooms\": [{\"Name\": \"workshop\", \"Type\": one of " +
+        string.Join("/", RoomTypes.All) + ", \"Area\": m²}], \"Style\": {\"Walls\": \"\", \"Floor\": \"\", \"Ceiling\": \"\", \"LightKelvin\": 4000, \"Dirt\": 0.3, \"Luxury\": 0.3, \"CeilingHeight\": 4, \"Windows\": 0}}. " +
+        "The first room is the main one (it gets the entrance). Only the rooms I asked for, sized to fit the building.";
+
+    /// <summary>Claude (MCP) or a paste sets the brief: rooms, sizes, style. Returns what will be built, or why it was refused.</summary>
+    public string InteriorAiSetBrief(string json)
+    {
+        try
+        {
+            var b = InteriorBrief.FromJson(json);
+            if (b.Rooms.Count == 0) return "The brief has no rooms.";
+            iaClaudeBrief = json;
+            interiorAiOpen = true;
+            return "Claude's brief: " + BriefLine(b);
+        }
+        catch (Exception e) { return "Brief not read: " + e.Message; }
+    }
+
+    /// <summary>The brief that will be built now (Claude's or the prompt read here), as JSON: for Claude to check and correct.</summary>
+    public string InteriorAiBriefJson => IaBriefFor(iaPrompt).ToJson();
+    public string InteriorAiPrompt { get => iaPrompt; set { iaPrompt = value ?? ""; } }
+    public void InteriorAiForgetBrief() => iaClaudeBrief = "";
+    /// <summary>Builds the current brief (Claude's if set) with a variation seed.</summary>
+    public string InteriorAiGenerateBrief(int seed = 1) { iaSeed = seed; return InteriorAiGenerate(string.IsNullOrWhiteSpace(iaPrompt) ? "interior" : iaPrompt, seed); }
 
     /// <summary>Four plans drawn small (rooms coloured by kind, doors and windows): a click builds that one.</summary>
     void DrawInteriorVariants()
@@ -261,7 +352,7 @@ public sealed partial class EditorApp
     {
         if (string.IsNullOrWhiteSpace(prompt)) return iaStatus = "Write what the place is first.";
         EnsureLibrary();
-        var brief = PromptParser.Parse(prompt);
+        var brief = IaBriefFor(prompt);
         // how kept the place is: dirt, worn corners, dark corners, shadows under the furniture, materials, junk, light
         iaCond = InteriorCondition.Resolve(iaCondition, brief.Style);
         iaCond.ApplyTo(brief.Style);
