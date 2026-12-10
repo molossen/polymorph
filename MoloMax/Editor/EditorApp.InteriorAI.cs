@@ -534,7 +534,15 @@ public sealed partial class EditorApp
             {
                 var op = lay.Plan.Openings[0]; var dd = main0.Doors[0];
                 bool alongY = side < 2;
-                float lo = (alongY ? main0.Min.Y : main0.Min.X) + op.Width / 2 + 0.5f, hi = (alongY ? main0.Max.Y : main0.Max.X) - op.Width / 2 - 0.5f;
+                // the doorway as wide and as high as the building's own (a garage door is 4 m, not a door's 1.6 m)
+                if (entOp0 != null && entOp0.Width > 0.5f)
+                {
+                    float wallLen = alongY ? main0.Max.Y - main0.Min.Y : main0.Max.X - main0.Min.X;
+                    op.Width = MathF.Min(entOp0.Width, wallLen - 0.4f);
+                    if (entOp0.Top > 1.8f) op.Height = MathF.Min(entOp0.Top, lay.Plan.Rooms[0].Height - 0.15f);
+                    dd = (dd.At, dd.Inward, op.Width);
+                }
+                float lo = (alongY ? main0.Min.Y : main0.Min.X) + op.Width / 2 + 0.2f, hi = (alongY ? main0.Max.Y : main0.Max.X) - op.Width / 2 - 0.2f;
                 if (hi > lo)
                 {
                     float t = Math.Clamp(along, lo, hi);

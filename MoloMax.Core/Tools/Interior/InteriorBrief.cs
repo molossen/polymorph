@@ -236,7 +236,7 @@ public static class PromptParser
         ("apartment", new[] { "apartment", "apartement", "appartement", "flat", "studio", "loft", "condo" }, new[] { RoomTypes.Living, RoomTypes.Kitchen, RoomTypes.Bedroom, RoomTypes.Bathroom }),
         ("shop", new[] { "clothing store", "clothes store", "clothing shop", "clothes shop", "boutique", "shop", "store", "magasin", "supermarket", "superette", "convenience", "épicerie", "epicerie", "liquor", "pharmacy", "pharmacie" }, new[] { RoomTypes.Shop, RoomTypes.Storage, RoomTypes.Office, RoomTypes.Toilet }),
         ("gym", new[] { "gym", "salle de sport", "fitness club" }, new[] { RoomTypes.Gym, RoomTypes.Reception, RoomTypes.Toilet, RoomTypes.Toilet, RoomTypes.Storage }),
-        ("garage", new[] { "workshop", "garage", "atelier", "mechanic" }, new[] { RoomTypes.Garage, RoomTypes.Office, RoomTypes.Toilet, RoomTypes.Storage }),
+        ("garage", new[] { "workshop", "garage", "atelier", "mechanic" }, new[] { RoomTypes.Garage }),
     };
 
     static readonly string[] Colours = { "black", "white", "grey", "gray", "beige", "cream", "brown", "red", "dark red", "burgundy", "blue", "navy", "dark blue", "green", "dark green", "emerald", "olive", "yellow", "gold", "orange", "pink", "purple", "violet", "teal",
