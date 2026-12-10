@@ -362,6 +362,14 @@ public sealed partial class EditorApp
         var origin = MapMode ? Cursor3D : Vector3.Zero; float headingDeg = 0;
         Vector2? footprint = null; Vector2 bsize = default; int side = 0; float along = -1;
         var bld = iaBld?.An != null && iaBld.An.Size.X > 2.5f && iaBld.An.Size.Y > 2.5f ? iaBld : null;
+        // a garage asked for: the cars come in through the garage door, the workshop on it
+        if (bld != null && brief.Rooms.Count > 0 && brief.Rooms[0].Type == RoomTypes.Garage)
+        {
+            var ops = bld.An.Openings;
+            bool entGarage = bld.Entrance >= 0 && bld.Entrance < ops.Count && ops[bld.Entrance].Garage;
+            int gi = ops.FindIndex(o => o.Garage);
+            if (!entGarage && gi >= 0) SetEntrance(gi);
+        }
         if (bld != null)
         {
             var an = bld.An;

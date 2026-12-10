@@ -114,7 +114,7 @@ public sealed partial class EditorApp
                 ImGui.PushID(i);
                 ImGui.TableNextRow();
                 ImGui.TableNextColumn();
-                if (o.Door && !o.Garage) { if (ImGui.RadioButton(MoloMax.L.TL("##ent"), iaBld.Entrance == i)) SetEntrance(i); } else ImGui.TextDisabled(MoloMax.L.T("-"));
+                if (o.Door || o.Garage) { if (ImGui.RadioButton(MoloMax.L.TL("##ent"), iaBld.Entrance == i)) SetEntrance(i); if (o.Garage && ImGui.IsItemHovered()) ImGui.SetTooltip("A garage: the garage door is the entrance, the workshop opens on it"); } else ImGui.TextDisabled(MoloMax.L.T("-"));
                 ImGui.TableNextColumn();
                 ImGui.Checkbox(MoloMax.L.TL("##use"), ref o.Use);
                 ImGui.TableNextColumn();
@@ -317,6 +317,10 @@ public sealed partial class EditorApp
             var o = b.An.Openings[i]; if (!o.Door || o.Garage) continue;
             if (o.Score > best) { best = o.Score; b.Entrance = i; }
         }
+        // no door but a garage door: the building is a garage, it opens through it
+        if (b.Entrance < 0)
+            for (int i = 0; i < b.An.Openings.Count; i++)
+                if (b.An.Openings[i].Garage && (b.Entrance < 0 || b.An.Openings[i].Width > b.An.Openings[b.Entrance].Width)) b.Entrance = i;
         if (b.Entrance >= 0) b.An.FitRect(b.An.Openings[b.Entrance]);
     }
 
