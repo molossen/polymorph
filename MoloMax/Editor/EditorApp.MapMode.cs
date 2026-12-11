@@ -146,6 +146,7 @@ public sealed partial class EditorApp
         ShowPanel = true;
         SetStatus(on ? "MAP mode: the GTA world around the camera, place props, save the .ymap files (Map tab on the right)." : "MODEL mode.");
         if (on && game == null && gameTask == null && GameFiles.LooksLikeGta(Settings.GtaFolder, out _)) StartGameLoad(Settings.GtaFolder);
+        if (!on) FlushModelQueue();
     }
 
     /// <summary>The MODEL / MAP tabs in the menu bar.</summary>

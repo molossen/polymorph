@@ -24,7 +24,7 @@ public sealed partial class EditorApp
     public void SendSelectedToModel() => SendToModel(SelectedMapModels());
 
     /// <summary>These map models (a .ymap's, or a prop / room of an interior, vanilla included) go to MODEL, laid out as on the map.</summary>
-    public void SendToModel(List<SceneObject> sel)
+    public void SendToModel(List<SceneObject> sel, bool stayOnMap = false)
     {
         if (sel.Count == 0 || game == null) { SetStatus("Select one or more models of the map first."); return; }
         var items = new List<(GameAsset Asset, Vector3 Pos, Quaternion Rot, Vector3 Scale)>();
@@ -42,17 +42,41 @@ public sealed partial class EditorApp
             items.Add((asset, pos, rot, sc));
         }
         if (items.Count == 0) { SetStatus("Their models were not found in the game files: " + string.Join(", ", missing)); return; }
-        var p0 = items[0].Pos;
+        if (stayOnMap)
+        {
+            // stays in MAP (many models picked one after the other): they wait, and come into MODEL when it is opened
+            foreach (var it in items) if (!modelQueue.Any(q => q.Asset.Name == it.Asset.Name && Vector3.DistanceSquared(q.Pos, it.Pos) < 0.0001f)) modelQueue.Add(it);
+            SetStatus($"{string.Join(", ", items.Select(i => i.Asset.Name).Take(3))} added to your project: {modelQueue.Count} model(s) waiting, they come into MODEL when you open it." + (missing.Count > 0 ? $" ({missing.Count} not found)" : ""));
+            return;
+        }
         SetMapMode(false);
-        bool empty = Scene.Objects.Count == 0;
-        if (empty) Do("Set GTA origin", () => Scene.GtaOrigin = p0);
-        var origin = empty ? p0 : p0; // the first model lands at the origin either way
+        if (modelQueue.Count == 0) ImportIntoModel(items);
+        SetStatus($"{items.Count} model(s) from the map coming into MODEL" + (missing.Count > 0 ? $" ({missing.Count} not found: {string.Join(", ", missing.Take(3))})" : "") + ".");
+    }
+
+    /// <summary>Models added from MAP while staying there: brought into MODEL the next time it opens.</summary>
+    readonly List<(GameAsset Asset, Vector3 Pos, Quaternion Rot, Vector3 Scale)> modelQueue = new();
+
+    /// <summary>Called when MODEL opens: the waiting models come in.</summary>
+    void FlushModelQueue()
+    {
+        if (MapMode || modelQueue.Count == 0 || game == null) return;
+        var items = modelQueue.ToList(); modelQueue.Clear();
+        ImportIntoModel(items);
+        SetStatus($"{items.Count} model(s) added from the map coming into MODEL.");
+    }
+
+    /// <summary>Game models into the MODEL scene, laid out as on the map (the first one at the origin; on an empty scene the
+    /// GTA origin is set to its map position, so the export puts it back there).</summary>
+    void ImportIntoModel(List<(GameAsset Asset, Vector3 Pos, Quaternion Rot, Vector3 Scale)> items)
+    {
+        var p0 = items[0].Pos;
+        if (Scene.Objects.Count == 0) Do("Set GTA origin", () => Scene.GtaOrigin = p0);
         foreach (var (asset, pos, rot, sc) in items)
         {
             var dir = Path.Combine(GameExtractDir, asset.Name);
             var g = game; var a = asset;
-            ImportFilesAsync(new[] { Path.Combine(dir, a.Name + a.Ext) }, pos - origin, rot, sc, _ => g.Extract(a, dir));
+            ImportFilesAsync(new[] { Path.Combine(dir, a.Name + a.Ext) }, pos - p0, rot, sc, _ => g.Extract(a, dir));
         }
-        SetStatus($"{items.Count} model(s) from the map coming into MODEL" + (missing.Count > 0 ? $" ({missing.Count} not found: {string.Join(", ", missing.Take(3))})" : "") + (empty ? "; GTA origin set to their map position." : "."));
     }
 }
