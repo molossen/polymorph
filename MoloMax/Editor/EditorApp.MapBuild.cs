@@ -476,8 +476,16 @@ public sealed partial class EditorApp
             ImGui.PushStyleVar(ImGuiStyleVar.FrameRounding, 6);
             bool add = ImGui.Button(label, new Vector2(bw, 34)); TutRect("map_add_model");
             ImGui.PopStyleVar(); ImGui.PopStyleColor(4);
-            if (add) EditInPlace(o);
-            Ui.TextDisabled(inInterior ? "Your own copy, kept in the interior: every modeling tool, saved as a model of the interior." : "Your own copy: every modeling tool, saved and exported with the map.");
+            // a vanilla model (GTA's own map or interior) goes to MODEL; a model of the stream folder you opened stays your copy here
+            bool mineFolder = stream != null && entOf.TryGetValue(o.Id, out var bde) && bde.Doc.FilePath != null && stream.Contains(bde.Doc.FilePath);
+            if (add) { if (mineFolder) EditInPlace(o); else SendToModel(new List<SceneObject> { o }); }
+            if (mineFolder)
+                Ui.TextDisabled(inInterior ? "Your own copy, kept in the interior: every modeling tool, saved as a model of the interior." : "Your own copy: every modeling tool, saved and exported with the map.");
+            else
+            {
+                Ui.TextDisabled("Opens it in MODEL with its textures: every modeling tool, exported as your own model.");
+                if (ImGui.SmallButton(MoloMax.L.TL(inInterior ? "Or edit it here (own copy kept in the interior)" : "Or edit it here (own copy saved with the map)"))) EditInPlace(o);
+            }
         }
         else
         {
