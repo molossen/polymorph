@@ -51,6 +51,8 @@ public sealed partial class EditorApp
             if (ImGui.MenuItem(MoloMax.L.TL("Import model (GLB, glTF, OBJ)..."), "Ctrl+Shift+O")) ImportDialog();
             if (ImGui.MenuItem(MoloMax.L.TL("Import map folder (FiveM resource / stream)..."))) OpenStreamFolderDialog();
             if (ImGui.IsItemHovered()) ImGui.SetTooltip(MoloMax.L.T("A map resource or its stream folder (.ymap, .ytyp, .ydr, .ytd...): opens it in MAP mode, at its place on the GTA map, to edit and save in place."));
+            if (ImGui.MenuItem(MoloMax.L.TL("Open a folder of models (stream)..."))) OpenModelFolderDialog();
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip(MoloMax.L.T("Every model of a folder (.ydr, .yft, .ydd) in MODEL mode, at their own origin so they line up, with the textures of their .ytd (the one the .ytyp names, else the one with their name) and their lights."));
             if (ImGui.MenuItem(MoloMax.L.TL("Export models (.ydr / .yft)..."))) OpenModelExport();
             if (ImGui.MenuItem(MoloMax.L.TL("Export OBJ (all)..."))) ExportObj(false);
             if (ImGui.MenuItem(MoloMax.L.TL("Export OBJ (selected)..."), null, false, Selected.Count > 0)) ExportObj(true);

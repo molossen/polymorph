@@ -266,6 +266,19 @@ public sealed partial class EditorApp
                 var q = rotation ?? Quaternion.Identity; var sc = scale ?? Vector3.One;
                 foreach (var o in created) { o.Position = target + Vector3.Transform((o.Position - target) * sc, q); o.Rotation = q * o.Rotation; o.Scale *= sc; }
             }
+            // the lights the GTA model carries (LightAttributes): light objects at their place, under the model like GIMS shows them
+            foreach (var il in r.Lights)
+            {
+                if (il.L == null || !Matrix4x4.Decompose(il.Matrix, out _, out var lq, out var lp)) continue;
+                var lo = Scene.Add(il.L.Kind == GtaLightKind.Spot ? "spot_light" : "light", new PolyMesh(), target + lp, GtaObjectType.Light);
+                lo.Rotation = lq; lo.Gta.Light = il.L; lo.WireColour = new Vector3(1f, 0.85f, 0.4f);
+                if (rotation.HasValue || scale.HasValue)
+                {
+                    var q = rotation ?? Quaternion.Identity; var sc = scale ?? Vector3.One;
+                    lo.Position = target + Vector3.Transform((lo.Position - target) * sc, q); lo.Rotation = q * lo.Rotation;
+                }
+                created.Add(lo);
+            }
             // one GTA model (ydr / yft) arrives like in GIMS: a Drawable named after the file, game mesh(es) and collision under it
             var ext = Path.GetExtension(path).ToLowerInvariant();
             SceneObject node = null;

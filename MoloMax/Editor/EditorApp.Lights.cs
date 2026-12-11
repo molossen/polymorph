@@ -80,6 +80,36 @@ public sealed partial class EditorApp
                     Kind = L.Kind == GtaLightKind.Spot ? 1 : L.Kind == GtaLightKind.Capsule ? 2 : 0,
                 });
             }
+            // MAP mode: the lights carried by the models of the open stream folder (MLO lights, lamps of props), at each entity
+            if (mapSlotOf.Count > 0)
+            {
+                foreach (var o in Scene.Objects)
+                {
+                    if (o.Hidden || o.InstanceKey == null || !mapSlotOf.TryGetValue(o.InstanceKey, out var slot) || slot.Lights == null) continue;
+                    var w = o.World;
+                    var at = Vector3.Transform(Vector3.Zero, w);
+                    if (Vector3.DistanceSquared(at, eye) > 250f * 250f) continue; // far away: never among the lights that matter
+                    float scale = MathF.Max(o.Scale.X, MathF.Max(o.Scale.Y, o.Scale.Z));
+                    foreach (var il in slot.Lights)
+                    {
+                        var L = il.L;
+                        if (L == null || (L.TimeFlags & (1u << hour)) == 0) continue; // an MLO light shows inside or out: the room is what is looked at
+                        var lw = il.Matrix * w;
+                        var dir = Vector3.TransformNormal(-Vector3.UnitZ, lw);
+                        dir = dir.LengthSquared() > 1e-12f ? Vector3.Normalize(dir) : -Vector3.UnitZ;
+                        viewLights.Add(new ViewLight
+                        {
+                            Position = Vector3.Transform(Vector3.Zero, lw), Direction = dir,
+                            Colour = L.EffectiveColour * L.Intensity * 2.0f,
+                            Range = L.Range * scale, HalfLength = L.CapsuleLength * 0.5f * scale,
+                            CosInner = MathF.Cos(MathF.Min(L.ConeInner, L.ConeOuter) * MathF.PI / 180f), CosOuter = MathF.Cos(MathF.Max(L.ConeInner, L.ConeOuter) * MathF.PI / 180f),
+                            FalloffExponent = L.FalloffExponent, Radius = L.Radius,
+                            Diffuse = L.DiffuseFactor, Specular = L.NoSpecular ? 0 : L.SpecularFactor,
+                            Kind = L.Kind == GtaLightKind.Spot ? 1 : L.Kind == GtaLightKind.Capsule ? 2 : 0,
+                        });
+                    }
+                }
+            }
             if (viewLights.Count > SceneRenderer.MaxLights)
             {
                 // the ones that matter most on screen: bright, far-reaching and close (RAGE's score), not just the nearest

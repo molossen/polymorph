@@ -117,6 +117,7 @@ public static class GtaImporter
         if (f?.Drawable == null) throw new InvalidDataException("No drawable in this file.");
         AddDrawable(c, f.Drawable, c.Name, null);
         if (f.Drawable.Bound != null) AddBounds(c, f.Drawable.Bound, c.Name + "_col", Matrix4x4.Identity);
+        AddLights(c, f.Drawable.LightAttributes?.data_items, 0);
     }
 
     static void DoYdd(Ctx c, Cw.YddFile f)
@@ -133,6 +134,7 @@ public static class GtaImporter
             if (d.Bound != null) AddBounds(c, d.Bound, n + "_col", Matrix4x4.Identity);
             uint h = hashOf.TryGetValue(d, out var hv) ? hv : 0;
             for (int i = first; i < c.Res.Meshes.Count; i++) c.Res.Meshes[i].DrawableHash = h;
+            AddLights(c, d.LightAttributes?.data_items, h);
         }
     }
 
@@ -140,6 +142,7 @@ public static class GtaImporter
     {
         var frag = f?.Fragment ?? throw new InvalidDataException("No fragment in this file.");
         if (frag.Drawable != null) AddDrawable(c, frag.Drawable, c.Name, frag.Drawable.Skeleton);
+        AddLights(c, frag.LightAttributes?.data_items, 0);
         var lod = frag.PhysicsLODGroup?.PhysicsLOD1;
         if (lod?.Bound != null) AddBounds(c, lod.Bound, c.Name + "_col", Matrix4x4.Identity);
         int glass = frag.GlassWindows?.data_items?.Length ?? 0;
@@ -334,6 +337,49 @@ public static class GtaImporter
 
     static Matrix4x4 M(SDX.Matrix m) => new(m.M11, m.M12, m.M13, m.M14, m.M21, m.M22, m.M23, m.M24, m.M31, m.M32, m.M33, m.M34, m.M41, m.M42, m.M43, m.M44);
     static Vector3 V(SDX.Vector3 v) => new(v.X, v.Y, v.Z);
+
+    // ------------------------------------------------------------------------------------------ lights
+
+    /// <summary>The lights of a drawable (LightAttributes), kept in model space with every game setting.</summary>
+    static void AddLights(Ctx c, Cw.LightAttributes[] items, uint drawableHash)
+    {
+        if (items == null) return;
+        foreach (var a in items)
+        {
+            if (a == null) continue;
+            try { c.Res.Lights.Add(new ImportedLight { Position = V(a.Position), Direction = V(a.Direction), Tangent = V(a.Tangent), L = LightFrom(a), DrawableHash = drawableHash }); }
+            catch (Exception e) { c.Res.Warnings.Add($"Light: {e.Message}"); }
+        }
+    }
+
+    /// <summary>A game light as Polymorph's light settings: the reverse of what the export writes (CwXml.Lights).</summary>
+    public static GtaLight LightFrom(Cw.LightAttributes a)
+    {
+        uint fl = a.Flags;
+        return new GtaLight
+        {
+            Kind = a.Type == Cw.LightType.Spot ? GtaLightKind.Spot : a.Type == Cw.LightType.Capsule ? GtaLightKind.Capsule : GtaLightKind.Point,
+            Colour = new Vector3(a.ColorR, a.ColorG, a.ColorB) / 255f,
+            Intensity = a.Intensity,
+            Range = a.Falloff,
+            FalloffExponent = a.FalloffExponent,
+            ConeInner = a.ConeInnerAngle, ConeOuter = a.ConeOuterAngle,
+            CapsuleLength = a.Extent.X,
+            InteriorOnly = (fl & 1u) != 0, ExteriorOnly = (fl & 2u) != 0,
+            CastShadows = (fl & (64u | 128u)) != 0, DrawVolume = (fl & 4096u) != 0, NoSpecular = (fl & 8192u) != 0,
+            ExtraFlags = fl & ~GtaLight.MainFlagBits & ~(1u << 19),
+            VolumeIntensity = a.VolumeIntensity, VolumeSize = a.VolumeSizeScale,
+            VolumeOuterColour = new Vector3(a.VolumeOuterColorR, a.VolumeOuterColorG, a.VolumeOuterColorB) / 255f,
+            VolumeOuterIntensity = a.VolumeOuterIntensity, VolumeOuterExponent = a.VolumeOuterExponent,
+            CoronaSize = a.CoronaSize, CoronaIntensity = a.CoronaIntensity, CoronaZBias = a.CoronaZBias,
+            Flashiness = a.Flashiness, TimeFlags = a.TimeFlags == 0 ? 0xFFFFFFu : a.TimeFlags,
+            GroupId = a.GroupId, LightHash = a.LightHash, ShadowBlur = a.ShadowBlur,
+            LightFadeDistance = a.LightFadeDistance, ShadowFadeDistance = a.ShadowFadeDistance,
+            SpecularFadeDistance = a.SpecularFadeDistance, VolumetricFadeDistance = a.VolumetricFadeDistance,
+            ShadowNearClip = a.ShadowNearClip,
+            CullingPlaneNormal = V(a.CullingPlaneNormal), CullingPlaneOffset = a.CullingPlaneOffset,
+        };
+    }
 
     static void AddDrawable(Ctx c, Cw.DrawableBase d, string name, Cw.Skeleton skel)
     {

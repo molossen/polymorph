@@ -64,9 +64,11 @@ public sealed partial class EditorApp
         public bool Seen; // went through a priority scan (until then nobody knows if it is wanted)
         public int Ver;   // GPU mesh version shared by every object of this model
         public bool GpuOnly; public double LastUsed; // level-of-detail world: only on the graphics card (the CPU copy let go), last frame drawn
+        /// <summary>Lights the model of the open stream folder carries (model space), lit around every entity of it.</summary>
+        public List<MoloMax.Core.IO.ImportedLight> Lights;
     }
     /// <summary>A model read in the background: merged mesh (materials still numbered as in the file) and its GPU triangles.</summary>
-    sealed class ArchLoad { public string Why; public MoloMax.Core.IO.ImportResult R; public PolyMesh Mesh; public List<MoloMax.Core.Mesh.RenderGroup> Groups; public List<(SharpDX.Direct3D11.Buffer Vb, SharpDX.Direct3D11.Buffer Ib, int Count)> Gpu; public Vector3 Min, Max; }
+    sealed class ArchLoad { public List<MoloMax.Core.IO.ImportedLight> Lights; public string Why; public MoloMax.Core.IO.ImportResult R; public PolyMesh Mesh; public List<MoloMax.Core.Mesh.RenderGroup> Groups; public List<(SharpDX.Direct3D11.Buffer Vb, SharpDX.Direct3D11.Buffer Ib, int Count)> Gpu; public Vector3 Min, Max; }
     readonly Dictionary<uint, ArchSlot> archSlots = new();
     readonly List<ArchSlot> archQueue = new(); int archQueuePos;
     readonly List<ArchSlot> archInFlight = new();
@@ -570,6 +572,7 @@ public sealed partial class EditorApp
             renderer.Prebuilt.AddOrUpdate(mesh, ld.Groups);
             if (ld.Gpu != null) renderer.PrebuiltGpu.AddOrUpdate(mesh, ld.Gpu);
             s.Mesh = mesh; s.Min = ld.Min; s.Max = ld.Max; s.State = 2; archReady++;
+            s.Lights = ld.Lights is { Count: > 0 } ? ld.Lights : null;
             string key = "map:" + s.Hash.ToString("X8");
             if (byKey == null)
             {
@@ -656,6 +659,7 @@ public sealed partial class EditorApp
             bool dict = local.EndsWith(".ydd", StringComparison.OrdinalIgnoreCase);
             var lp = lr.Meshes.Where(m => m.GtaType != GtaObjectType.Collision && (!dict || m.DrawableHash == hash)).ToList();
             var lld = Merge(lr, lp);
+            lld.Lights = lr.Lights.Where(l => !dict || l.DrawableHash == hash).ToList();
             if (lld.Mesh.Faces.Count > 0) { (lld.Min, lld.Max) = lld.Mesh.Bounds(); lld.Groups = MoloMax.Core.Mesh.RenderMeshBuilder.Build(lld.Mesh); return lld; }
             // not in the folder's file after all (a .ydd of the folder that does not hold this model): the game's model
             if (g == null) { lld.Why = "no geometry in " + Path.GetFileName(local); return lld; }

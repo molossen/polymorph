@@ -31,6 +31,53 @@ public sealed partial class EditorApp
         if (dir != null) OpenStreamFolder(dir);
     }
 
+    void OpenModelFolderDialog()
+    {
+        var dir = PickFolder("Folder of models: a FiveM resource, its stream folder or any folder of .ydr / .yft / .ydd");
+        Input.ReleaseAllKeys();
+        if (dir != null) OpenModelFolder(dir);
+    }
+
+    /// <summary>MODEL mode: every model of a folder imported at its own origin (they share the map's pivot, so they line up),
+    /// each with the textures its .ytyp names (textureDictionary), a .ytd named like it, the folder's other .ytd, then the game's.</summary>
+    public void OpenModelFolder(string dir)
+    {
+        if (!Directory.Exists(dir)) { SetStatus("Folder not found: " + dir); return; }
+        StreamFolder sf;
+        try { sf = StreamFolder.Read(dir); }
+        catch (Exception e) { SetStatus("Could not read the folder: " + e.Message); return; }
+        var files = sf.Models.Select(kv => (Hash: kv.Key, File: kv.Value))
+            .Concat(sf.Dictionaries.Select(kv => (Hash: kv.Key, File: kv.Value)))
+            .GroupBy(x => x.File, StringComparer.OrdinalIgnoreCase).Select(g => g.First())
+            .OrderBy(x => x.File, StringComparer.OrdinalIgnoreCase).ToList();
+        if (files.Count == 0) { SetStatus("No model (.ydr, .yft, .ydd) in " + dir); return; }
+        if (MapMode) SetMapMode(false);
+        var g = game; var baseOpt = ImportOpts();
+        foreach (var (hash, file) in files)
+        {
+            var path = file; uint h = hash;
+            pendingImports.Add(new PendingImport
+            {
+                Path = path, At = Vector3.Zero, Sw = System.Diagnostics.Stopwatch.StartNew(),
+                Task = System.Threading.Tasks.Task.Run(() =>
+                {
+                    var opt = new MoloMax.Core.IO.ImportOptions
+                    {
+                        YUpToZUp = baseOpt.YUpToZUp, Scale = baseOpt.Scale, AutoSmoothAngle = baseOpt.AutoSmoothAngle, MergeIntoOne = baseOpt.MergeIntoOne,
+                        OnlyUsedTextures = true,
+                        // textures go to Polymorph's own folder, never a "_textures" folder inside the resource
+                        TextureFolder = Path.Combine(MapModelsDir, "stream", Path.GetFileNameWithoutExtension(path) + "_" + ((uint)Path.GetDirectoryName(Path.GetFullPath(path)).ToLowerInvariant().GetHashCode(StringComparison.Ordinal)).ToString("X8") + "_textures"),
+                    };
+                    try { opt.ExtraDictionaries = sf.TexturesFor(g, h); } catch { }
+                    try { return MoloMax.Core.IO.ModelImporter.Import(path, opt); }
+                    catch when (opt.ExtraDictionaries != null) { opt.ExtraDictionaries = null; return MoloMax.Core.IO.ModelImporter.Import(path, opt); }
+                }),
+            });
+            importTotal++;
+        }
+        SetStatus($"Opening {files.Count} model(s) of {Path.GetFileName(dir.TrimEnd('\\', '/'))}...");
+    }
+
     public void OpenStreamFolder(string dir)
     {
         if (!Directory.Exists(dir)) { SetStatus("Folder not found: " + dir); return; }

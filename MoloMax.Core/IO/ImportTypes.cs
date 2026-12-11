@@ -30,6 +30,30 @@ public sealed class ImportOptions
     public System.Collections.Generic.IList<object> ExtraDictionaries;
 }
 
+/// <summary>A light read from a GTA drawable (model space): position, the way it shines (-Z of the light object), its
+/// tangent (X) and the game's settings.</summary>
+public sealed class ImportedLight
+{
+    public Vector3 Position, Direction = -Vector3.UnitZ, Tangent = Vector3.UnitX;
+    public Scenes.GtaLight L;
+    /// <summary>Drawable dictionaries (.ydd): name hash of the drawable carrying the light (0 for a .ydr / .yft).</summary>
+    public uint DrawableHash;
+
+    /// <summary>The light object's matrix in model space: X = tangent, Z = against the direction (as <c>ModelLight.From</c> reads it back).</summary>
+    public Matrix4x4 Matrix
+    {
+        get
+        {
+            var z = Direction.LengthSquared() > 1e-12f ? -Vector3.Normalize(Direction) : Vector3.UnitZ;
+            var x = Tangent - Vector3.Dot(Tangent, z) * z;
+            if (x.LengthSquared() < 1e-8f) x = MathF.Abs(z.X) < 0.9f ? Vector3.Cross(Vector3.UnitX, z) : Vector3.Cross(Vector3.UnitY, z);
+            x = Vector3.Normalize(x);
+            var y = Vector3.Cross(z, x);
+            return new Matrix4x4(x.X, x.Y, x.Z, 0, y.X, y.Y, y.Z, 0, z.X, z.Y, z.Z, 0, Position.X, Position.Y, Position.Z, 1);
+        }
+    }
+}
+
 /// <summary>A mesh read from a file. Face MatId values index <see cref="ImportResult.Materials"/>.</summary>
 public sealed class ImportedMesh
 {
@@ -51,6 +75,8 @@ public sealed class ImportResult
     public readonly List<GtaMaterial> Materials = new();
     public readonly List<string> Warnings = new();
     public readonly List<string> TexturesWritten = new();
+    /// <summary>GTA files: the lights the drawables carry (LightAttributes), in model space.</summary>
+    public readonly List<ImportedLight> Lights = new();
     /// <summary>GTA files: keep the file origin as the object origin (no pivot to base).</summary>
     public bool KeepFileOrigin;
 }
