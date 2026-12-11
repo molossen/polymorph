@@ -52,7 +52,11 @@ public sealed partial class EditorApp
             .OrderBy(x => x.File, StringComparer.OrdinalIgnoreCase).ToList();
         if (files.Count == 0) { SetStatus("No model (.ydr, .yft, .ydd) in " + dir); return; }
         if (MapMode) SetMapMode(false);
-        var g = game; var baseOpt = ImportOpts();
+        // the game's own textures (vanilla textures your models name, the parents of their dictionaries) need the GTA files:
+        // loaded now when they are not yet, every model waits for them before it is read
+        if (game == null && MoloMax.Core.Gta.Game.GameFiles.LooksLikeGta(Settings.GtaFolder ?? "", out _) && (gameTask == null || gameTask.IsCompleted)) StartGameLoad(Settings.GtaFolder);
+        var gt = game == null ? gameTask : null;
+        var baseOpt = ImportOpts();
         foreach (var (hash, file) in files)
         {
             var path = file; uint h = hash;
@@ -61,6 +65,8 @@ public sealed partial class EditorApp
                 Path = path, At = Vector3.Zero, Sw = System.Diagnostics.Stopwatch.StartNew(),
                 Task = System.Threading.Tasks.Task.Run(() =>
                 {
+                    if (game == null && gt != null) try { gt.Wait(); } catch { }
+                    var g = game;
                     var opt = new MoloMax.Core.IO.ImportOptions
                     {
                         YUpToZUp = baseOpt.YUpToZUp, Scale = baseOpt.Scale, AutoSmoothAngle = baseOpt.AutoSmoothAngle, MergeIntoOne = baseOpt.MergeIntoOne,
