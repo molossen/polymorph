@@ -200,6 +200,26 @@ public sealed partial class EditorApp
     readonly List<PendingImport> pendingImports = new();
     int importTotal, importDone;
 
+    readonly Dictionary<string, MoloMax.Core.Gta.Map.StreamFolder> streamFolderCache = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The resource a model file belongs to (the folder holding fxmanifest.lua, else the one above "stream", else
+    /// the model's own folder), read once: its .ytyp say which texture dictionary each model uses, like in game.</summary>
+    MoloMax.Core.Gta.Map.StreamFolder StreamFolderOf(string model)
+    {
+        var dir = Path.GetDirectoryName(Path.GetFullPath(model));
+        string root = null;
+        for (var d = dir; d != null && root == null; d = Path.GetDirectoryName(d))
+        {
+            if (File.Exists(Path.Combine(d, "fxmanifest.lua")) || File.Exists(Path.Combine(d, "__resource.lua"))) root = d;
+            else if (string.Equals(Path.GetFileName(d), "stream", StringComparison.OrdinalIgnoreCase)) root = d;
+        }
+        root ??= dir;
+        if (root == null) return null;
+        if (streamFolderCache.TryGetValue(root, out var sf)) return sf;
+        try { sf = MoloMax.Core.Gta.Map.StreamFolder.Read(root); } catch { sf = null; }
+        return streamFolderCache[root] = sf;
+    }
+
     static bool IsGtaModelFile(string p) =>
         p.EndsWith(".ydr", StringComparison.OrdinalIgnoreCase) || p.EndsWith(".yft", StringComparison.OrdinalIgnoreCase) || p.EndsWith(".ydd", StringComparison.OrdinalIgnoreCase);
 
@@ -223,6 +243,34 @@ public sealed partial class EditorApp
         {
             var path = p;
             if (prepare == null && TryImportSplat(path, at)) continue;
+            if (prepare == null && IsGtaModelFile(path))
+            {
+                // a GTA model of a resource: its textures come like in game, from the .ytyp's textureDictionary of its
+                // archetype, the resource's .ytd, then the game's dictionaries (vanilla textures named by the model)
+                var sf = StreamFolderOf(path);
+                if (game == null && MoloMax.Core.Gta.Game.GameFiles.LooksLikeGta(Settings.GtaFolder ?? "", out _) && (gameTask == null || gameTask.IsCompleted)) StartGameLoad(Settings.GtaFolder);
+                var gt = game == null ? gameTask : null;
+                uint h = MoloMax.Core.Gta.Map.MapDocument.Hash(Path.GetFileNameWithoutExtension(path).ToLowerInvariant());
+                pendingImports.Add(new PendingImport
+                {
+                    Path = path, At = at, Rot = rot, Scale = scale, Sw = System.Diagnostics.Stopwatch.StartNew(),
+                    Task = System.Threading.Tasks.Task.Run(() =>
+                    {
+                        try { ytdFirst?.Wait(); } catch { }
+                        if (game == null && gt != null) try { gt.Wait(); } catch { }
+                        var o = new MoloMax.Core.IO.ImportOptions
+                        {
+                            YUpToZUp = opt.YUpToZUp, Scale = opt.Scale, AutoSmoothAngle = opt.AutoSmoothAngle, MergeIntoOne = opt.MergeIntoOne, OnlyUsedTextures = true,
+                            TextureFolder = Path.Combine(MapModelsDir, "stream", Path.GetFileNameWithoutExtension(path) + "_" + ((uint)Path.GetDirectoryName(Path.GetFullPath(path)).ToLowerInvariant().GetHashCode(StringComparison.Ordinal)).ToString("X8") + "_textures"),
+                        };
+                        try { o.ExtraDictionaries = sf?.TexturesFor(game, h); } catch { }
+                        try { return MoloMax.Core.IO.ModelImporter.Import(path, o); }
+                        catch when (o.ExtraDictionaries != null) { o.ExtraDictionaries = null; return MoloMax.Core.IO.ModelImporter.Import(path, o); }
+                    }),
+                });
+                importTotal++;
+                continue;
+            }
             pendingImports.Add(new PendingImport
             {
                 Path = path, At = at, Rot = rot, Scale = scale, Sw = System.Diagnostics.Stopwatch.StartNew(),
