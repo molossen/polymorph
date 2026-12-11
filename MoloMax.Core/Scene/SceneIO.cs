@@ -49,7 +49,7 @@ public static class SceneIO
         public float[] SpecMask { get; set; } public float Emissive { get; set; } public float[] DetailSettings { get; set; } public float[] Colour { get; set; }
         // terrain blend mask, tint palette, parallax heights (a terrain lost its mask after a save / reopen without them)
         public string Lookup { get; set; } public string Tint { get; set; } public string Height { get; set; } public float[] HeightSB { get; set; }
-        public string[] LayerHeights { get; set; } public float[] LayerHeightScale { get; set; } public float[] LayerHeightBias { get; set; } public bool ShadowOnly { get; set; }
+        public string[] LayerHeights { get; set; } public float[] LayerHeightScale { get; set; } public float[] LayerHeightBias { get; set; } public bool ShadowOnly { get; set; } public bool External { get; set; }
     }
     sealed class SceneDto
     {
@@ -86,7 +86,7 @@ public static class SceneIO
                 Layers = m.Layers?.Any(x => x != null) == true ? m.Layers : null, LayerBumps = m.LayerBumps?.Any(x => x != null) == true ? m.LayerBumps : null,
                 Lookup = m.LookupTexture, Tint = m.TintTexture, Height = m.HeightTexture, HeightSB = m.HeightTexture != null ? new[] { m.HeightScale, m.HeightBias } : null,
                 LayerHeights = m.LayerHeights?.Any(x => x != null) == true ? m.LayerHeights : null,
-                LayerHeightScale = m.LayerHeights != null ? A(m.LayerHeightScale) : null, LayerHeightBias = m.LayerHeights != null ? A(m.LayerHeightBias) : null, ShadowOnly = m.ShadowOnly,
+                LayerHeightScale = m.LayerHeights != null ? A(m.LayerHeightScale) : null, LayerHeightBias = m.LayerHeights != null ? A(m.LayerHeightBias) : null, ShadowOnly = m.ShadowOnly, External = m.ExternalTextures,
             }).ToList(),
             Objects = s.Objects.Select(o => ObjOut(o, firstOfInst)).ToList(),
         };
@@ -129,7 +129,7 @@ public static class SceneIO
                 Bumpiness = m.Bumpiness, SpecularIntensity = m.SpecIntensity, SpecularFalloff = m.SpecFalloff, SpecularFresnel = m.SpecFresnel,
                 SpecMapIntMask = V3(m.SpecMask), EmissiveMultiplier = m.Emissive, DetailSettings = V4(m.DetailSettings), ViewportColour = V3(m.Colour),
                 Layers = m.Layers, LayerBumps = m.LayerBumps,
-                LookupTexture = m.Lookup, TintTexture = m.Tint, HeightTexture = m.Height, LayerHeights = m.LayerHeights, ShadowOnly = m.ShadowOnly,
+                LookupTexture = m.Lookup, TintTexture = m.Tint, HeightTexture = m.Height, LayerHeights = m.LayerHeights, ShadowOnly = m.ShadowOnly, ExternalTextures = m.External,
             };
             if (m.HeightSB is { Length: 2 }) { gm.HeightScale = m.HeightSB[0]; gm.HeightBias = m.HeightSB[1]; }
             if (m.LayerHeightScale is { Length: 4 }) gm.LayerHeightScale = V4(m.LayerHeightScale);

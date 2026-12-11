@@ -98,8 +98,7 @@ public sealed partial class EditorApp
     {
         if (!panel)
         {
-            if (ImGui.MenuItem(MoloMax.L.TL("Import files..."), "one or many, .ytd first")) ImportDialog();
-            if (ImGui.MenuItem(MoloMax.L.TL("Import a folder..."))) OpenModelFolderDialog();
+            if (ImGui.MenuItem(MoloMax.L.TL("Import..."), "file(s) or folder, .ytd first")) ImportDialog();
             if (ImGui.BeginMenu(MoloMax.L.TL("Texture folders")))
             {
                 for (int i = 0; i < Settings.TextureFolders.Count; i++)
@@ -110,10 +109,8 @@ public sealed partial class EditorApp
             if (texSourcesStatus != null) Ui.TextDisabled(texSourcesStatus);
             return;
         }
-        if (ImGui.Button(MoloMax.L.TL("Import files..."), new Vector2(-1, 26))) ImportDialog();
-        Theme.Tip("One file or many at once (.ydr .yft .ydd .ybn .ytd, CodeWalker .xml, GLB, OBJ...). The .ytd you pick are unpacked first, so the models find their textures.");
-        if (ImGui.Button(MoloMax.L.TL("Import a folder..."), new Vector2(-1, 26))) OpenModelFolderDialog();
-        Theme.Tip("Every model of a folder (a resource, its stream folder...), at its own origin, with the textures its .ytyp names and its lights.");
+        if (ImGui.Button(MoloMax.L.TL("Import..."), new Vector2(-1, 26))) ImportDialog();
+        Theme.Tip("One window for everything: pick one file or many (.ydr .yft .ydd .ybn .ytd, CodeWalker .xml, GLB, OBJ...), or go into a folder and click Open with nothing picked to import the whole folder. The .ytd are always unpacked first.");
         Ui.TextDisabled("Or drop the files on the window.");
         ImGui.Spacing();
         Ui.Text("Texture folders");

@@ -102,6 +102,9 @@ public sealed class GtaMaterial
     public string LookupTexture;
     /// <summary>A plain shape inside a tree (cpv_only next to the tree's leaves): the game only uses it for the shadow.</summary>
     public bool ShadowOnly;
+    /// <summary>Textures left out of the model: only their names are written (found in game or another .ytd at run time).
+    /// False (default): embedded in the .ydr / .yft, or in the model's own .ytd.</summary>
+    public bool ExternalTextures;
     /// <summary>How a terrain blends its 4 layers: 0 vertex colour only (_lod), 1 mask only (_cm), 2 mask and vertex colour mixed by the
     /// vertex alpha, -1 not a terrain or no mask.</summary>
     public int TerrainBlend => !IsTerrain ? -1 : Shader.Contains("_lod", StringComparison.OrdinalIgnoreCase) || LookupTexture == null ? 0

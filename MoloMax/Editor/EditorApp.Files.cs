@@ -134,20 +134,35 @@ public sealed partial class EditorApp
     readonly List<string> importReport = new();
     bool importReportOpen;
 
+    const string FolderPick = "Import this folder";
+
     public void ImportDialog()
     {
         using var d = new OpenFileDialog
         {
             Filter = "All supported|*.fbx;*.glb;*.gltf;*.obj;*.ydr;*.ydd;*.yft;*.ybn;*.ytd;*.xml;*.ply;*.spz;*.splat|Gaussian splat scans (*.ply;*.spz;*.splat)|*.ply;*.spz;*.splat|GTA V (*.ydr;*.ydd;*.yft;*.ybn;*.ytd)|*.ydr;*.ydd;*.yft;*.ybn;*.ytd|CodeWalker XML (*.ydr.xml, *.yft.xml...)|*.xml|FBX (*.fbx)|*.fbx|glTF binary (*.glb)|*.glb|glTF (*.gltf)|*.gltf|Wavefront OBJ (*.obj)|*.obj|All files (*.*)|*.*",
-            Title = "Import model",
+            Title = "Import: pick one or more files, or go into a folder and click Open to import the whole folder",
             Multiselect = true,
+            // a file or a folder from the same window: with nothing picked, Open takes the folder being shown
+            ValidateNames = false, CheckFileExists = false, CheckPathExists = true, FileName = FolderPick,
             InitialDirectory = Settings.LastFolder != null && Directory.Exists(Settings.LastFolder) ? Settings.LastFolder : "",
         };
         var ok = ShowFileDialog(d) == DialogResult.OK;
         Input.ReleaseAllKeys();
         if (!ok) return;
-        Settings.LastFolder = Path.GetDirectoryName(d.FileNames[0]); Settings.Save();
-        ImportFilesAsync(d.FileNames);
+        var picked = d.FileNames.ToList();
+        if (picked.Count == 1 && (Directory.Exists(picked[0]) || string.Equals(Path.GetFileName(picked[0]), FolderPick, StringComparison.OrdinalIgnoreCase)))
+        {
+            var dir = Directory.Exists(picked[0]) ? picked[0] : Path.GetDirectoryName(picked[0]);
+            if (dir == null || !Directory.Exists(dir)) return;
+            Settings.LastFolder = dir; Settings.Save();
+            OpenModelFolder(dir);
+            return;
+        }
+        picked.RemoveAll(f => !File.Exists(f));
+        if (picked.Count == 0) return;
+        Settings.LastFolder = Path.GetDirectoryName(picked[0]); Settings.Save();
+        ImportFilesAsync(picked);
     }
 
     MoloMax.Core.IO.ImportOptions ImportOpts() => new()

@@ -804,6 +804,21 @@ public sealed partial class EditorApp
         Ui.TextWrapped(p.Notes);
         if (Ui.Header("Textures", Open))
         {
+            bool emb = !mat.ExternalTextures;
+            if (ImGui.Checkbox(MoloMax.L.TL("Embedded textures"), ref emb)) { Undo.Record("Embedded textures", Scene); mat.ExternalTextures = !emb; Dirty = true; }
+            MoloMax.UI.Theme.Tip("Ticked: the textures go inside the model (.ydr / .yft) at export. Unticked: only their names are written, the game takes them from GTA or another .ytd.");
+            var selMats = SelectedMaterials().Where(m => !m.FromGame).ToList();
+            if (selMats.Count > 1)
+            {
+                ImGui.SameLine();
+                if (ImGui.SmallButton(MoloMax.L.TL(emb ? "Embed all of the selection" : "Unembed all of the selection") + $" ({selMats.Count})"))
+                {
+                    Undo.Record("Embedded textures", Scene);
+                    foreach (var m in selMats) m.ExternalTextures = !emb;
+                    Dirty = true;
+                }
+                MoloMax.UI.Theme.Tip("The same choice for every material of the selected objects.");
+            }
             if (mat.IsTerrain) TerrainLayerSlots(mat);
             else
             {

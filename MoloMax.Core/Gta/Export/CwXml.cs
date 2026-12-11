@@ -29,6 +29,9 @@ public static class CwXml
 
         ExportTexture Tex(string path, TexKind kind)
         {
+            // not embedded: only the name goes in the shader; the game finds it in another dictionary
+            if (m.ExternalTextures && !string.IsNullOrEmpty(path))
+                return new ExportTexture { Name = Path.GetFileNameWithoutExtension(path) is { Length: > 0 } n ? n : path };
             var t = bank.FromFile(path, kind) ?? bank.Placeholder(kind, m.ViewportColour);
             if (!used.Contains(t)) used.Add(t);
             return t;
