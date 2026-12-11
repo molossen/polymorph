@@ -86,6 +86,9 @@ public sealed class AppSettings
     public List<string> Bookmarks { get; set; } = new();
     /// <summary>Folders of your own models shown in the Asset Browser.</summary>
     public List<string> AssetFolders { get; set; } = new();
+    /// <summary>Shared texture folders (like Sollumz's): searched with their sub-folders for .dds and .ytd when a model names
+    /// a texture it does not carry.</summary>
+    public List<string> TextureFolders { get; set; } = new();
     /// <summary>The Asset Browser docked along the bottom of the views (instead of a floating window), and its height.</summary>
     public bool AssetsDocked { get; set; }
     public float AssetsDockHeight { get; set; } = 300;

@@ -138,7 +138,7 @@ public sealed partial class EditorApp
     {
         using var d = new OpenFileDialog
         {
-            Filter = "All supported|*.fbx;*.glb;*.gltf;*.obj;*.ydr;*.ydd;*.yft;*.ybn;*.xml;*.ply;*.spz;*.splat|Gaussian splat scans (*.ply;*.spz;*.splat)|*.ply;*.spz;*.splat|GTA V (*.ydr;*.ydd;*.yft;*.ybn)|*.ydr;*.ydd;*.yft;*.ybn|CodeWalker XML (*.ydr.xml, *.yft.xml...)|*.xml|FBX (*.fbx)|*.fbx|glTF binary (*.glb)|*.glb|glTF (*.gltf)|*.gltf|Wavefront OBJ (*.obj)|*.obj|All files (*.*)|*.*",
+            Filter = "All supported|*.fbx;*.glb;*.gltf;*.obj;*.ydr;*.ydd;*.yft;*.ybn;*.ytd;*.xml;*.ply;*.spz;*.splat|Gaussian splat scans (*.ply;*.spz;*.splat)|*.ply;*.spz;*.splat|GTA V (*.ydr;*.ydd;*.yft;*.ybn;*.ytd)|*.ydr;*.ydd;*.yft;*.ybn;*.ytd|CodeWalker XML (*.ydr.xml, *.yft.xml...)|*.xml|FBX (*.fbx)|*.fbx|glTF binary (*.glb)|*.glb|glTF (*.gltf)|*.gltf|Wavefront OBJ (*.obj)|*.obj|All files (*.*)|*.*",
             Title = "Import model",
             Multiselect = true,
             InitialDirectory = Settings.LastFolder != null && Directory.Exists(Settings.LastFolder) ? Settings.LastFolder : "",
@@ -187,6 +187,14 @@ public sealed partial class EditorApp
 
     public void ImportFilesAsync(IEnumerable<string> paths, Vector3? at = null, Quaternion? rot = null, Vector3? scale = null, Func<string, string> prepare = null)
     {
+        // texture dictionaries picked with the models: unpacked first (like Sollumz), their textures serve every model
+        var all = paths.ToList();
+        if (prepare == null)
+        {
+            QueueYtds(all.Where(p => p.EndsWith(".ytd", StringComparison.OrdinalIgnoreCase)));
+            all.RemoveAll(p => p.EndsWith(".ytd", StringComparison.OrdinalIgnoreCase));
+        }
+        paths = all;
         var opt = ImportOpts();
         foreach (var p in paths)
         {
@@ -205,6 +213,7 @@ public sealed partial class EditorApp
     /// <summary>Adds finished imports (in the order they were asked) and shows the progress window.</summary>
     void PumpImports()
     {
+        PumpTextureSources();
         while (pendingImports.Count > 0 && pendingImports[0].Task.IsCompleted)
         {
             var pi = pendingImports[0]; pendingImports.RemoveAt(0); importDone++;

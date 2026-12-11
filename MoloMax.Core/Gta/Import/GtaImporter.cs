@@ -210,6 +210,30 @@ public static class GtaImporter
 
     // ------------------------------------------------------------------------------------------ textures
 
+    /// <summary>Every texture of a .ytd written as .dds into <paramref name="folder"/> (a texture already there with the same
+    /// size is kept), like Sollumz unpacks a .ytd before the models that name its textures. Returns the files.</summary>
+    public static List<string> ExtractYtd(string ytdPath, string folder)
+    {
+        var res = new List<string>();
+        var ytd = new Cw.YtdFile(); ytd.Load(File.ReadAllBytes(ytdPath));
+        var items = ytd.TextureDict?.Textures?.data_items;
+        if (items == null) return res;
+        Directory.CreateDirectory(folder);
+        foreach (var t in items)
+        {
+            if (t?.Name == null) continue;
+            try
+            {
+                var file = Path.Combine(folder, ModelImporter.SafeName(t.Name, "texture") + ".dds");
+                var dds = CodeWalker.Utils.DDSIO.GetDDSFile(t);
+                if (!File.Exists(file) || new FileInfo(file).Length != dds.Length) File.WriteAllBytes(file, dds);
+                res.Add(file);
+            }
+            catch { }
+        }
+        return res;
+    }
+
     static void SaveTextures(Ctx c, Cw.TextureDictionary td)
     {
         var items = td?.Textures?.data_items;

@@ -78,8 +78,7 @@ public sealed partial class EditorApp
         }
         if (Ui.Header("Import", Open))
         {
-            if (ImGui.Button(MoloMax.L.TL("Import model..."), new Vector2(-1, 26))) ImportDialog();
-            Ui.TextDisabled("GTA: .ydr .yft .ydd .ybn (and CodeWalker .xml). Also GLB, glTF, OBJ. Or drop the file on the window.");
+            ImportPanel();
         }
         var k = lastCreateKind;
         if (Ui.Header($"Parameters - {KindLabel(k)}", Open))
