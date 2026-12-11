@@ -92,5 +92,8 @@
     <Reference Include="NodeRunner.Editor"><HintPath>$(EngineLibs)/NodeRunner.Editor.dll</HintPath></Reference>
     <Reference Include="NodeRunner.Render"><HintPath>$(EngineLibs)/NodeRunner.Render.dll</HintPath></Reference>
     <Reference Include="NodeRunner.World"><HintPath>$(EngineLibs)/NodeRunner.World.dll</HintPath></Reference>
+    <!-- what the engine itself uses (Direct3D through Vortice), when the folder has it, and its native part -->
+    <Reference Include="$(EngineLibs)/Vortice.*.dll" />
+    <None Include="$(EngineLibs)/NodeRunner.Data.Native.dll" Condition="Exists('$(EngineLibs)/NodeRunner.Data.Native.dll')" CopyToOutputDirectory="PreserveNewest" Link="NodeRunner.Data.Native.dll" />
   </ItemGroup>
 </Project>
