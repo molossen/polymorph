@@ -97,7 +97,7 @@ public sealed partial class EditorApp
         foreach (var n in an.Notes) Ui.TextDisabled(n);
         if (!an.EntranceInRect && iaBld.Entrance >= 0) Ui.TextColored(new Vector4(1, 0.7f, 0.3f, 1), "The entrance opens on a small part of the building: the rooms take the largest part, their street door on its nearest side.");
         ImGui.SameLine();
-        if (ImGui.SmallButton(MoloMax.L.TL("Forget it"))) ClearBuilding();
+        if (ImGui.SmallButton(MoloMax.L.TL("Forget it"))) { ClearBuilding(); return; } // the rest of the panel reads the building: nothing more this frame
         float gnd = an.GroundZ;
         ImGui.SetNextItemWidth(160);
         if (ImGui.DragFloat(MoloMax.L.TL("Ground floor height"), ref gnd, 0.05f, an.GroundZ - 20, an.GroundZ + 40, "%.2f m") ) iaGroundEdit = gnd;
@@ -370,13 +370,43 @@ public sealed partial class EditorApp
     {
         if (MapMode || iaBld?.Shown == null || Scene.Find(iaBld.ObjectId) is not { } o) return;
         var boxes = iaOpenEntrance && Scene.Gta != null ? DoorBox.FromArray(Scene.Gta.EntranceCut).Concat(DoorBox.FromArray(Scene.Gta.WindowCut)).ToList() : new List<DoorBox>();
-        var mesh = iaBld.Shown.Clone();
+        var src = iaBld.Shown;
         var w = o.World;
-        var wv = mesh.Verts.Select(v => IaSceneToWorld(Vector3.Transform(v, w))).ToArray();
-        var cut = new HashSet<int>();
-        for (int f = 0; f < mesh.Faces.Count && boxes.Count > 0; f++)
-            if (boxes.Any(b => mesh.Faces[f].V.All(v => b.Inside(wv[v], 0.15f)))) cut.Add(f);
-        if (cut.Count > 0) MeshOps.DeleteFaces(mesh, cut);
+        var wv = src.Verts.Select(v => IaSceneToWorld(Vector3.Transform(v, w))).ToArray();
+        // like the export: faces wholly in an opening go, faces across one (a window painted on a big wall) are cut round it
+        var mesh = new MoloMax.Core.Mesh.PolyMesh(); mesh.Verts.AddRange(src.Verts);
+        foreach (var f in src.Faces)
+        {
+            if (boxes.Count == 0 || f.Count < 3) { mesh.Faces.Add(f.Clone()); continue; }
+            bool touched = false; var parts = new List<MoloMax.Core.Mesh.Face>();
+            for (int k = 1; k + 1 < f.Count; k++)
+            {
+                int[] c = { 0, k, k + 1 };
+                var pieces = MoloMax.Core.Gta.Map.EntranceCut.CutTriangle(boxes, wv[f.V[0]], wv[f.V[k]], wv[f.V[k + 1]]);
+                if (pieces == null)
+                {
+                    parts.Add(MoloMax.Core.Mesh.Face.FromArrays(c.Select(i => f.V[i]).ToArray(), c.Select(i => f.UV[i]).ToArray(), c.Select(i => f.Col[i]).ToArray(), f.Col1 == null ? null : c.Select(i => f.Col1[i]).ToArray(), f.MatId, f.Smooth));
+                    if (f.UV1 != null) parts[^1].UV1 = c.Select(i => f.UV1[i]).ToArray();
+                    continue;
+                }
+                touched = true;
+                foreach (var piece in pieces)
+                {
+                    var vi = new int[3]; var uv = new Vector2[3]; var col = new Vector4[3]; var col1 = f.Col1 == null ? null : new Vector4[3]; var uv1 = f.UV1 == null ? null : new Vector2[3];
+                    for (int q = 0; q < 3; q++)
+                    {
+                        var (pw, bw) = piece[q];
+                        vi[q] = mesh.Verts.Count; mesh.Verts.Add(src.Verts[f.V[0]] * bw.X + src.Verts[f.V[k]] * bw.Y + src.Verts[f.V[k + 1]] * bw.Z);
+                        uv[q] = f.UV[0] * bw.X + f.UV[k] * bw.Y + f.UV[k + 1] * bw.Z;
+                        col[q] = f.Col[0] * bw.X + f.Col[k] * bw.Y + f.Col[k + 1] * bw.Z;
+                        if (col1 != null) col1[q] = f.Col1[0] * bw.X + f.Col1[k] * bw.Y + f.Col1[k + 1] * bw.Z;
+                        if (uv1 != null) uv1[q] = f.UV1[0] * bw.X + f.UV1[k] * bw.Y + f.UV1[k + 1] * bw.Z;
+                    }
+                    var nf = MoloMax.Core.Mesh.Face.FromArrays(vi, uv, col, col1, f.MatId, f.Smooth); nf.UV1 = uv1; parts.Add(nf);
+                }
+            }
+            if (touched) mesh.Faces.AddRange(parts); else mesh.Faces.Add(f.Clone());
+        }
         o.Mesh = mesh; o.Touch();
     }
 

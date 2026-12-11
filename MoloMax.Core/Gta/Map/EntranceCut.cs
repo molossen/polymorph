@@ -176,35 +176,122 @@ public static class EntranceCut
     public static (Vector3 Min, Vector3 Max) Box(Cw.Bounds b) => (N(b.BoxMin), N(b.BoxMax));
 
     /// <summary>
-    /// The building's model: the faces of the door (all their corners in the doorway) go, in every level of detail.
-    /// <paramref name="world"/> places the model in the world. Returns the triangles taken out.
+    /// The pieces of a triangle left once every opening is taken out of it (a door, a window, a garage door painted on a big
+    /// facade triangle is cut out of it, not only the faces lying wholly inside it), each corner with its barycentric
+    /// weights on the original triangle (to carry its UVs, colours and normal). Null: the triangle is not touched.
+    /// An empty list: it lies wholly in an opening and goes. Floors and ceilings (nearly flat triangles) are never cut.
     /// </summary>
-    public static int CutModel(Cw.Drawable d, Matrix4x4 world, IList<DoorBox> doors)
+    public static List<(Vector3 P, Vector3 W)[]> CutTriangle(IList<DoorBox> boxes, Vector3 a, Vector3 b, Vector3 c)
     {
-        if (d?.AllModels == null) return 0;
-        int cut = 0;
-        foreach (var m in d.AllModels)
+        if (boxes == null || boxes.Count == 0) return null;
+        if (boxes.Any(x => x.Inside(a, 0.15f) && x.Inside(b, 0.15f) && x.Inside(c, 0.15f))) return new();
+        var nn = Vector3.Cross(b - a, c - a);
+        if (nn.LengthSquared() < 1e-12f || MathF.Abs(Vector3.Normalize(nn).Z) > 0.7f) return null;
+        if (!boxes.Any(x => Overlaps(x, a, b, c))) return null;
+        var pieces = new List<Vector3[]> { new[] { a, b, c } };
+        foreach (var box in boxes)
         {
-            if (m?.Geometries == null) continue;
-            foreach (var geom in m.Geometries)
+            var next = new List<Vector3[]>();
+            foreach (var t in pieces)
             {
-                var vd = geom?.VertexData; var ib = geom?.IndexBuffer;
-                if (vd == null || ib?.Indices == null) continue;
-                var keep = new List<ushort>(ib.Indices.Length);
-                for (int i = 0; i + 2 < ib.Indices.Length; i += 3)
-                {
-                    var w0 = Vector3.Transform(N(vd.GetVector3(ib.Indices[i], 0)), world);
-                    var w1 = Vector3.Transform(N(vd.GetVector3(ib.Indices[i + 1], 0)), world);
-                    var w2 = Vector3.Transform(N(vd.GetVector3(ib.Indices[i + 2], 0)), world);
-                    if (doors.Any(b => b.Inside(w0, 0.15f) && b.Inside(w1, 0.15f) && b.Inside(w2, 0.15f))) { cut++; continue; }
-                    keep.Add(ib.Indices[i]); keep.Add(ib.Indices[i + 1]); keep.Add(ib.Indices[i + 2]);
-                }
-                if (keep.Count == ib.Indices.Length) continue;
-                ib.Indices = keep.ToArray(); ib.IndicesCount = (uint)keep.Count;
-                geom.IndicesCount = ib.IndicesCount; geom.TrianglesCount = ib.IndicesCount / 3;
+                if (!Overlaps(box, t[0], t[1], t[2])) { next.Add(t); continue; }
+                if (box.Inside(t[0], 0.02f) && box.Inside(t[1], 0.02f) && box.Inside(t[2], 0.02f)) continue;
+                next.AddRange(Subtract(box, t[0], t[1], t[2]));
             }
+            pieces = next;
+            if (pieces.Count > 64) break;
         }
-        return cut;
+        return pieces.Select(t => t.Select(p => (p, Bary(p, a, b, c))).ToArray()).ToList();
+    }
+
+    /// <summary>Barycentric weights of p on the triangle (a, b, c).</summary>
+    public static Vector3 Bary(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
+    {
+        Vector3 v0 = b - a, v1 = c - a, v2 = p - a;
+        float d00 = Vector3.Dot(v0, v0), d01 = Vector3.Dot(v0, v1), d11 = Vector3.Dot(v1, v1), d20 = Vector3.Dot(v2, v0), d21 = Vector3.Dot(v2, v1);
+        float den = d00 * d11 - d01 * d01;
+        if (MathF.Abs(den) < 1e-12f) return new Vector3(1, 0, 0);
+        float v = (d11 * d20 - d01 * d21) / den, w = (d00 * d21 - d01 * d20) / den;
+        return new Vector3(1 - v - w, v, w);
+    }
+
+    /// <summary>
+    /// The building's model with its doors and windows cut out, in every level of detail: the triangles across an opening
+    /// are split round it (new corners carry the UVs, colours and normals of the triangle), those inside it go. Done on the
+    /// model's CodeWalker XML so every vertex layout is carried. <paramref name="world"/> places the model in the world.
+    /// Returns the new file (null when nothing was cut) and the triangles cut.
+    /// </summary>
+    public static (byte[] Bytes, int Cut) CutModel(Cw.YdrFile ydr, Matrix4x4 world, IList<DoorBox> doors)
+    {
+        if (ydr?.Drawable == null) return (null, 0);
+        var tmp = Path.Combine(Path.GetTempPath(), "polymorph_cut_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tmp);
+        try
+        {
+            var doc = new System.Xml.XmlDocument(); doc.LoadXml(Cw.YdrXml.GetXml(ydr, tmp));
+            var ci = System.Globalization.CultureInfo.InvariantCulture;
+            int cut = 0;
+            foreach (System.Xml.XmlElement g in doc.SelectNodes("//Geometries/Item"))
+            {
+                var layout = g.SelectSingleNode("VertexBuffer/Layout")?.ChildNodes.OfType<System.Xml.XmlElement>().Select(e => e.Name).ToList();
+                var dataNode = g.SelectSingleNode("VertexBuffer/Data") ?? g.SelectSingleNode("VertexBuffer/Data2");
+                var ibNode = g.SelectSingleNode("IndexBuffer/Data");
+                if (layout == null || dataNode == null || ibNode == null) continue;
+                int iPos = layout.IndexOf("Position"); if (iPos < 0) continue;
+                // vertices: one line each, components split by three spaces, values by one
+                var verts = new List<float[][]>();
+                foreach (var raw in dataNode.InnerText.Split('\n'))
+                {
+                    var line = raw.Trim(); if (line.Length == 0) continue;
+                    var parts = line.Split("   ");
+                    if (parts.Length < layout.Count) { verts = null; break; }
+                    verts.Add(parts.Select(pp => pp.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(x => float.Parse(x, ci)).ToArray()).ToArray());
+                }
+                if (verts == null || verts.Count == 0) continue;
+                var idx = ibNode.InnerText.Split(new[] { ' ', '\n', '\r', '\t' }, StringSplitOptions.RemoveEmptyEntries).Select(x => int.Parse(x, ci)).ToList();
+                // integer components (colours, blend indices) stay whole numbers
+                var whole = new bool[layout.Count];
+                for (int k = 0; k < layout.Count; k++) whole[k] = verts.Take(64).All(v => v[k].All(x => x == MathF.Round(x)));
+                Vector3 W(int i) { var p = verts[i][iPos]; return Vector3.Transform(new Vector3(p[0], p[1], p[2]), world); }
+                var outIdx = new List<int>(idx.Count); int before = cut;
+                for (int i = 0; i + 2 < idx.Count; i += 3)
+                {
+                    int i0 = idx[i], i1 = idx[i + 1], i2 = idx[i + 2];
+                    if (i0 >= verts.Count || i1 >= verts.Count || i2 >= verts.Count) { outIdx.Add(i0); outIdx.Add(i1); outIdx.Add(i2); continue; }
+                    var pieces = CutTriangle(doors, W(i0), W(i1), W(i2));
+                    if (pieces == null || verts.Count + pieces.Count * 3 > 65000) { outIdx.Add(i0); outIdx.Add(i1); outIdx.Add(i2); continue; }
+                    cut++;
+                    foreach (var piece in pieces)
+                        foreach (var (_, bw) in piece)
+                        {
+                            var nv = new float[layout.Count][];
+                            for (int k = 0; k < layout.Count; k++)
+                            {
+                                var a0 = verts[i0][k]; var a1 = verts[i1][k]; var a2 = verts[i2][k];
+                                var r = new float[a0.Length];
+                                for (int q = 0; q < r.Length; q++)
+                                {
+                                    float v = a0[q] * bw.X + (q < a1.Length ? a1[q] : a0[q]) * bw.Y + (q < a2.Length ? a2[q] : a0[q]) * bw.Z;
+                                    r[q] = whole[k] ? MathF.Round(v) : v;
+                                }
+                                // blend indices are names, not amounts: those of the nearest corner
+                                if (layout[k] == "BlendIndices") r = (bw.X >= bw.Y && bw.X >= bw.Z ? a0 : bw.Y >= bw.Z ? a1 : a2).ToArray();
+                                nv[k] = r;
+                            }
+                            outIdx.Add(verts.Count); verts.Add(nv);
+                        }
+                }
+                if (cut == before) continue;
+                string F(float x) => x.ToString("0.#######", ci);
+                dataNode.InnerText = "\n" + string.Join("\n", verts.Select(v => string.Join("   ", v.Select(cc => string.Join(" ", cc.Select(F)))))) + "\n";
+                var sb = new System.Text.StringBuilder("\n");
+                for (int i = 0; i < outIdx.Count; i++) { sb.Append(outIdx[i].ToString(ci)); sb.Append(i % 24 == 23 ? '\n' : ' '); }
+                ibNode.InnerText = sb.ToString();
+            }
+            if (cut == 0) return (null, 0);
+            return (Cw.XmlYdr.GetYdr(doc, tmp).Save(), cut);
+        }
+        finally { try { Directory.Delete(tmp, true); } catch { } }
     }
 
     /// <summary>
@@ -224,8 +311,8 @@ public static class EntranceCut
             if (a != null && a.Ext == ".ydr")
             {
                 byte[] bytes = null; int n = 0;
-                try { var y = g.LoadYdr(a); n = CutModel(y?.Drawable, world, openings); if (n > 0) bytes = y.Save(); } catch { }
-                if (bytes != null) yield return (a.Name + ".ydr", bytes, $"{a.Name}.ydr: {n} triangle(s) of its doors and windows taken out of the building's model (this copy replaces the game's).");
+                try { var y = g.LoadYdr(a); (bytes, n) = CutModel(y, world, openings); } catch { }
+                if (bytes != null) yield return (a.Name + ".ydr", bytes, $"{a.Name}.ydr: {n} triangle(s) of the building's model cut round its doors and windows (this copy replaces the game's).");
             }
         }
         var area = AreaPrefix(st.EntranceModel ?? "");
