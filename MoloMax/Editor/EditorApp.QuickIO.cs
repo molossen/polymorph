@@ -16,7 +16,7 @@ public sealed partial class EditorApp
     void QuickIoMenu()
     {
         Ui.TextDisabled("Import / Export   (V)");
-        if (ImGui.MenuItem(MoloMax.L.TL("Import..."), "ydr yft ybn ydd glb obj")) ImportDialog();
+        ImportButtons(false);
         if (ImGui.MenuItem(MoloMax.L.TL("From the game files (GTA V)..."))) OpenGameBrowser();
         if (ImGui.MenuItem(MoloMax.L.TL("MLO from a .ytyp..."))) ImportMloDialog();
         ImGui.Separator();

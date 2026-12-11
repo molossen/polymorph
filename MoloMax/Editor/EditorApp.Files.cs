@@ -185,14 +185,22 @@ public sealed partial class EditorApp
     readonly List<PendingImport> pendingImports = new();
     int importTotal, importDone;
 
+    static bool IsGtaModelFile(string p) =>
+        p.EndsWith(".ydr", StringComparison.OrdinalIgnoreCase) || p.EndsWith(".yft", StringComparison.OrdinalIgnoreCase) || p.EndsWith(".ydd", StringComparison.OrdinalIgnoreCase);
+
     public void ImportFilesAsync(IEnumerable<string> paths, Vector3? at = null, Quaternion? rot = null, Vector3? scale = null, Func<string, string> prepare = null)
     {
-        // texture dictionaries picked with the models: unpacked first (like Sollumz), their textures serve every model
+        // texture dictionaries first, always (like Sollumz): the .ytd picked with the models, plus every .ytd lying next to
+        // a GTA model, are unpacked before any model loads, so each model finds its textures instead of depending on timing
         var all = paths.ToList();
+        System.Threading.Tasks.Task<List<string>> ytdFirst = null;
         if (prepare == null)
         {
-            QueueYtds(all.Where(p => p.EndsWith(".ytd", StringComparison.OrdinalIgnoreCase)));
+            var ytds = all.Where(p => p.EndsWith(".ytd", StringComparison.OrdinalIgnoreCase)).ToList();
             all.RemoveAll(p => p.EndsWith(".ytd", StringComparison.OrdinalIgnoreCase));
+            foreach (var dir in all.Where(IsGtaModelFile).Select(Path.GetDirectoryName).Where(d => d != null).Distinct(StringComparer.OrdinalIgnoreCase))
+                try { ytds.AddRange(Directory.EnumerateFiles(dir, "*.ytd")); } catch { }
+            ytdFirst = QueueYtds(ytds.Distinct(StringComparer.OrdinalIgnoreCase));
         }
         paths = all;
         var opt = ImportOpts();
@@ -204,7 +212,7 @@ public sealed partial class EditorApp
             {
                 Path = path, At = at, Rot = rot, Scale = scale, Sw = System.Diagnostics.Stopwatch.StartNew(),
                 // prepare (optional) runs on the worker too, e.g. extracting the file from the game archives first
-                Task = System.Threading.Tasks.Task.Run(() => MoloMax.Core.IO.ModelImporter.Import(prepare != null ? prepare(path) : path, opt)),
+                Task = System.Threading.Tasks.Task.Run(() => { try { ytdFirst?.Wait(); } catch { } return MoloMax.Core.IO.ModelImporter.Import(prepare != null ? prepare(path) : path, opt); }),
             });
             importTotal++;
         }

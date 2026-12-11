@@ -23,12 +23,12 @@ public sealed partial class EditorApp
         Path.Combine(YtdCacheDir, Path.GetFileNameWithoutExtension(ytd) + "_" + ((uint)Path.GetFullPath(ytd).ToLowerInvariant().GetHashCode(StringComparison.Ordinal)).ToString("X8"));
 
     /// <summary>Unpacks these .ytd in the background; their textures are found by every model from then on.</summary>
-    void QueueYtds(IEnumerable<string> ytds)
+    System.Threading.Tasks.Task<List<string>> QueueYtds(IEnumerable<string> ytds)
     {
         var list = ytds.ToList();
-        if (list.Count == 0) return;
+        if (list.Count == 0) return null;
         texSourcesStatus = $"Unpacking {list.Count} .ytd...";
-        texSourceTasks.Add(System.Threading.Tasks.Task.Run(() =>
+        var task = System.Threading.Tasks.Task.Run(() =>
         {
             var dirs = new List<string>();
             foreach (var y in list)
@@ -37,7 +37,9 @@ public sealed partial class EditorApp
                 catch { }
             }
             return dirs;
-        }));
+        });
+        texSourceTasks.Add(task);
+        return task;
     }
 
     /// <summary>Scans the shared texture folders again (sub-folders included): folders holding .dds, and every .ytd unpacked.</summary>
@@ -88,6 +90,26 @@ public sealed partial class EditorApp
     /// <summary>The Import panel: one place to bring in a file, several, a whole folder, and say where textures are.</summary>
     void ImportPanel()
     {
+        ImportButtons(true);
+    }
+
+    /// <summary>The import entries, shared by the Import panel and the V menu.</summary>
+    void ImportButtons(bool panel)
+    {
+        if (!panel)
+        {
+            if (ImGui.MenuItem(MoloMax.L.TL("Import files..."), "one or many, .ytd first")) ImportDialog();
+            if (ImGui.MenuItem(MoloMax.L.TL("Import a folder..."))) OpenModelFolderDialog();
+            if (ImGui.BeginMenu(MoloMax.L.TL("Texture folders")))
+            {
+                for (int i = 0; i < Settings.TextureFolders.Count; i++)
+                    if (ImGui.MenuItem($"x  {Settings.TextureFolders[i]}##tfm{i}")) { Settings.TextureFolders.RemoveAt(i); Settings.Save(); break; }
+                if (ImGui.MenuItem(MoloMax.L.TL("Add a texture folder..."))) AddTextureFolder();
+                ImGui.EndMenu();
+            }
+            if (texSourcesStatus != null) Ui.TextDisabled(texSourcesStatus);
+            return;
+        }
         if (ImGui.Button(MoloMax.L.TL("Import files..."), new Vector2(-1, 26))) ImportDialog();
         Theme.Tip("One file or many at once (.ydr .yft .ydd .ybn .ytd, CodeWalker .xml, GLB, OBJ...). The .ytd you pick are unpacked first, so the models find their textures.");
         if (ImGui.Button(MoloMax.L.TL("Import a folder..."), new Vector2(-1, 26))) OpenModelFolderDialog();
@@ -102,12 +124,14 @@ public sealed partial class EditorApp
             if (ImGui.SmallButton($"x##tf{i}")) { Settings.TextureFolders.RemoveAt(i); Settings.Save(); break; }
             ImGui.SameLine(); Ui.TextDisabled(f);
         }
-        if (ImGui.Button(MoloMax.L.TL("Add a texture folder..."), new Vector2(-1, 0)))
-        {
-            var dir = PickFolder("Texture folder: .ytd and .dds (its sub-folders are searched too)");
-            Input.ReleaseAllKeys();
-            if (dir != null && !Settings.TextureFolders.Contains(dir, StringComparer.OrdinalIgnoreCase)) { Settings.TextureFolders.Add(dir); Settings.Save(); RefreshTextureFolders(); }
-        }
+        if (ImGui.Button(MoloMax.L.TL("Add a texture folder..."), new Vector2(-1, 0))) AddTextureFolder();
         if (texSourcesStatus != null) Ui.TextDisabled(texSourcesStatus);
+    }
+
+    void AddTextureFolder()
+    {
+        var dir = PickFolder("Texture folder: .ytd and .dds (its sub-folders are searched too)");
+        Input.ReleaseAllKeys();
+        if (dir != null && !Settings.TextureFolders.Contains(dir, StringComparer.OrdinalIgnoreCase)) { Settings.TextureFolders.Add(dir); Settings.Save(); RefreshTextureFolders(); }
     }
 }
