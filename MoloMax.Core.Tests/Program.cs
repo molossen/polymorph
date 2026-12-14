@@ -906,7 +906,9 @@ Console.WriteLine("GTA export (CodeWalker)");
         if (mlo == null) return false;
         Console.WriteLine($"       rooms {mlo.rooms?.Length}, portals {mlo.portals?.Length}, entities {mlo.entities?.Length}, archetypes {y.AllArchetypes.Length}");
         bool doorInPortal = mlo.portals.Any(p => p.AttachedObjects != null && p.AttachedObjects.Length == 1);
-        return mlo.rooms.Length == 3 && mlo.portals.Length == 2 && mlo.entities.Length == 4 && y.AllArchetypes.Length == 5 && doorInPortal;
+        return mlo._BaseArchetypeDef.physicsDictionary.Hash == mlo.Hash.Hash
+            && y.AllArchetypes.Single(a => a.Hash == MoloMax.Core.Gta.Export.MetaXml.Jenkins("molo_test_mlo_shell"))._BaseArchetypeDef.physicsDictionary.Hash == 0
+            && mlo.rooms.Length == 3 && mlo.portals.Length == 2 && mlo.entities.Length == 4 && y.AllArchetypes.Length == 5 && doorInPortal;
     });
     {
         // interior editing (MAP mode): move one object, remove one, add one, save the .ytyp, read it mback
@@ -1393,6 +1395,48 @@ Console.WriteLine("GTA import (ydr / ybn through CodeWalker)");
     });
 }
 
+Console.WriteLine("Embedded prop collision (.ydr + .ytyp)");
+{
+    var scene = new Scene();
+    scene.Gta.ResourceName = "pm_bounds";
+    foreach (var mode in new[] { GtaPropCollision.Box, GtaPropCollision.Mesh, GtaPropCollision.None })
+    {
+        var ob = scene.Add("Object", Primitives.Box(1, 1, 1), Vector3.Zero);
+        ob.Gta.Role = GtaRole.Prop;
+        ob.Gta.ModelName = "pm_" + mode.ToString().ToLowerInvariant();
+        ob.Gta.PropCollision = mode;
+    }
+    // Game Browser imports a Drawable with meshes and a nested collision group.
+    var model = scene.Add("Table", new PolyMesh(), Vector3.Zero, GtaObjectType.Model);
+    model.Gta.ModelName = "pm_table";
+    model.Gta.PropCollision = GtaPropCollision.None;
+    scene.SetParent(scene.Add("High", Primitives.Box(1, 1, 1), Vector3.Zero), model);
+    var group = scene.Add("Bounds", new PolyMesh(), Vector3.Zero, GtaObjectType.CollisionGroup);
+    scene.SetParent(group, model);
+    scene.SetParent(scene.Add("Collision", Primitives.Box(1, 1, 0.1f), Vector3.Zero, GtaObjectType.Collision), group);
+    var reference = scene.Add("Reference", Primitives.Box(1, 1, 1), Vector3.Zero);
+    reference.Gta.GameArchetype = "prop_table_04";
+    var rep = MoloMax.Core.Gta.Export.GtaExporter.Export(scene, Path.Combine(tmpDir, "embedded_props"), null);
+    var dir = Path.Combine(rep.ResourceFolder, "stream", "exterior");
+    var types = new CodeWalker.GameFiles.YtypFile();
+    types.Load(File.ReadAllBytes(Path.Combine(dir, "pm_bounds.ytyp")));
+    foreach (var name in new[] { "pm_box", "pm_mesh", "pm_table", "pm_none" })
+    {
+        Check($"{name}: YTYP physics dictionary matches the actual YDR bounds", () =>
+        {
+            var ydr = new CodeWalker.GameFiles.YdrFile();
+            ydr.Load(File.ReadAllBytes(Path.Combine(dir, name + ".ydr")));
+            var hash = MoloMax.Core.Gta.Export.MetaXml.Jenkins(name);
+            var def = types.AllArchetypes.Single(a => a.Hash == hash)._BaseArchetypeDef;
+            bool embedded = ydr.Drawable.Bound != null;
+            return rep.Ok && embedded == (name != "pm_none") && def.assetName.Hash == hash
+                && def.physicsDictionary.Hash == (embedded ? hash : 0u) && def.flags == 0;
+        });
+    }
+    Check("game references do not get replacement archetypes or drawables", () =>
+        types.AllArchetypes.Length == 4 && Directory.GetFiles(dir, "*.ydr").Length == 4);
+}
+
 Console.WriteLine("Fragment export (.yft)");
 {
     var scene = new Scene();
@@ -1417,7 +1461,8 @@ Console.WriteLine("Fragment export (.yft)");
     {
         var t = new CodeWalker.GameFiles.YtypFile(); t.Load(File.ReadAllBytes(Path.Combine(dir, "molo_frag_test.ytyp")));
         var a = t.AllArchetypes.First();
-        return a._BaseArchetypeDef.assetType == CodeWalker.GameFiles.rage__fwArchetypeDef__eAssetType.ASSET_TYPE_FRAGMENT;
+        return a._BaseArchetypeDef.assetType == CodeWalker.GameFiles.rage__fwArchetypeDef__eAssetType.ASSET_TYPE_FRAGMENT
+            && a._BaseArchetypeDef.physicsDictionary.Hash == 0;
     });
     Check("the exported .yft imports back (round trip): mesh and collision", () =>
     {

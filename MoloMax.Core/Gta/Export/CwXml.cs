@@ -162,7 +162,7 @@ public static class CwXml
         string[] lodTags = { "DrawableModelsMedium", "DrawableModelsLow", "DrawableModelsVeryLow" };
         for (int i = 0; i < model.Lods.Count && i < 3; i++) if (model.Lods[i].Parts.Count > 0) Level(lodTags[i], model.Lods[i].Parts);
 
-        if (model.EmbeddedCollision != null && !model.EmbeddedCollision.IsEmpty)
+        if (model.HasEmbeddedCollision)
             BoundsComposite(x, model.EmbeddedCollision, "Bounds");
         Lights(x, model.Lights);
         x.Close("Drawable");

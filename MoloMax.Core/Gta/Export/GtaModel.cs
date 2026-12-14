@@ -41,6 +41,7 @@ public sealed class GtaModel
     public Vector3 Min = new(float.MaxValue), Max = new(float.MinValue);
     public float LodDist = 100;
     public CollisionMesh EmbeddedCollision;
+    public bool HasEmbeddedCollision => EmbeddedCollision is { IsEmpty: false };
     /// <summary>Lower detail versions (Med, Low, Very low) in the same drawable.</summary>
     public List<GtaModel> Lods = new();
     /// <summary>Where High, Med, Low, Very low stop (metres).</summary>

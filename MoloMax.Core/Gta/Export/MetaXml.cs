@@ -11,6 +11,7 @@ public sealed class ArchetypeDef
     public uint Flags;
     public Vector3 Min, Max;
     public string TextureDictionary = "";
+    public string PhysicsDictionary = "";
     public string ClipDictionary = "";
     public string AssetType = "ASSET_TYPE_DRAWABLE";
     public float HdTextureDist = 40;
@@ -101,7 +102,7 @@ public static class MetaXml
         foreach (var a in archetypes)
         {
             x.Open("Item", "type=\"CBaseArchetypeDef\"");
-            ArchetypeCommon(x, a.LodDist, a.Flags, a.Min, a.Max, a.HdTextureDist, a.Name, a.TextureDictionary, "", a.AssetType, a.ClipDictionary);
+            ArchetypeCommon(x, a.LodDist, a.Flags, a.Min, a.Max, a.HdTextureDist, a.Name, a.TextureDictionary, a.PhysicsDictionary, a.AssetType, a.ClipDictionary);
             x.Close("Item");
         }
         if (mloName != null && layout != null)

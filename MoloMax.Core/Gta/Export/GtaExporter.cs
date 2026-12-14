@@ -647,6 +647,8 @@ public static class GtaExporter
         {
             Name = model.Name, LodDist = model.LodDist, Min = model.Min, Max = model.Max,
             TextureDictionary = st.SeparateYtd && tex.Count > 0 ? model.Name : "",
+            // The physics dictionary for a self-contained YDR is its exported name, even after renaming.
+            PhysicsDictionary = model.HasEmbeddedCollision ? model.Name : "",
             HdTextureDist = MathF.Min(100, model.LodDist),
         });
         rep.Models++;
@@ -656,7 +658,7 @@ public static class GtaExporter
     static void WriteFragment(GtaModel model, SceneObject o, string dir, List<(string, string, string, string, List<ExportTexture>)> written, TextureBank bank, GtaProjectSettings st, List<ArchetypeDef> archetypes, ExportReport rep)
     {
         int colType = Math.Clamp(o.Gta.CollisionMaterial, 0, CollisionMaterials.Names.Length - 1);
-        var col = model.EmbeddedCollision != null && !model.EmbeddedCollision.IsEmpty ? model.EmbeddedCollision : CollisionMesh.Box(model.Min, model.Max, colType);
+        var col = model.HasEmbeddedCollision ? model.EmbeddedCollision : CollisionMesh.Box(model.Min, model.Max, colType);
         var xml = CwXml.Fragment(model, bank, !st.SeparateYtd, col, o.Gta.FragMass, out var tex);
         written.Add((dir, model.Name, xml, "yft", tex));
         if (st.SeparateYtd && tex.Count > 0) written.Add((dir, model.Name, CwXml.TextureDictionary(tex), "ytd", tex));
