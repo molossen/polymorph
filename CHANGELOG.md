@@ -6,6 +6,7 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 
 | Version | Highlights |
 |---|---|
+| [2.2.5](#225) | Red triangles for empty Drawables in the Scene Explorer |
 | [2.2.4](#224) | Safer saves, mesh fixes and verified FiveM resource copies |
 | [2.2.3](#223) | **Languages**: Polymorph in Français, Español, Deutsch, Italiano, Português, Português (Brasil), Polski, 日本語, 中文. Vertex Color Illum 1 / Illum 2, smooth map with open interiors, safer map save |
 | [2.2.2](#222) | Interior AI in a game building: garage doors found, doors and windows marked by selecting the building's faces, opened windows shown cut in the editor |
@@ -58,6 +59,11 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 | [1.0.0](#100) | First public release |
 
 ---
+
+## 2.2.5
+
+- In the Scene Explorer, the triangle turns red when a Drawable has no model mesh with faces. A collision alone leaves the triangle red.
+- Restoring a model turns the triangle yellow again. Hidden and nested meshes count even when the tree is collapsed or filtered.
 
 ## 2.2.4
 
