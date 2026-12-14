@@ -1,9 +1,9 @@
 # Polymorph · Timecycles MLO
-L’installation automatique est disponible dans la version de test 2.2.5.2. Le module FiveM est facultatif. L’export fonctionne hors connexion.
+L’installation automatique est disponible à partir de Polymorph 2.2.6. Le module FiveM est facultatif. L’export fonctionne hors connexion.
 
 ## Créer une ambiance
 
-1. Ouvre Polymorph.exe depuis une compilation de la branche principale ou une archive de test incluant les timecycles. Travaille sur une copie de ton projet.
+1. Ouvre Polymorph 2.2.6 ou une version plus récente. Travaille sur une copie de ton projet.
 2. Dans GTA → MLO → Ambiance personnalisée, choisis la pièce puis « Créer un timecycle ».
 3. Pars de Clair, Équilibré ou Sombre. Les cinq curseurs indiquent la position dans la plage proposée. Par exemple, 50 % de lumière intérieure correspond à un multiplicateur de 1. Les préréglages sont des points de départ.
 4. Ajuste la lumière naturelle et intérieure, les ombres de contact, les bords sombres et la désaturation. « Rétablir » abandonne le profil personnalisé de cette pièce. Enregistre le projet .mmx pour garder tes réglages.

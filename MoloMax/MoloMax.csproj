@@ -15,7 +15,7 @@
     <Product>Polymorph</Product>
     <Company>Molo Modding</Company>
     <ApplicationIcon>Assets\polymorph.ico</ApplicationIcon>
-    <Version>2.2.5</Version>
+    <Version>2.2.6</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <InformationalVersion>$(Version)</InformationalVersion>
     <NoWarn>$(NoWarn);CS0618;CA1416</NoWarn>
@@ -48,6 +48,7 @@
     <!-- brand assets and fonts (Unbounded, IBM Plex Mono: SIL Open Font License) -->
     <None Include="Assets\**\*" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\LICENSE;..\THIRD-PARTY-NOTICES.txt;..\CHANGELOG.md;..\LISEZ-MOI.txt" CopyToOutputDirectory="PreserveNewest" Link="%(Filename)%(Extension)" />
+    <None Include="..\docs\TIMECYCLE-FR.md" Link="TIMECYCLE-FR.md" CopyToOutputDirectory="PreserveNewest" />
     <!-- Python API + MCP server, shipped next to the exe -->
     <!-- the embedded Python (python.org "embeddable package", 3.12 x64): scripts and add-ons run inside Polymorph -->
     <None Include="..\pyembed\**\*" Exclude="..\pyembed\_ok.txt" Link="pyembed\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

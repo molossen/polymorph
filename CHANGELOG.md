@@ -6,6 +6,7 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 
 | Version | Highlights |
 |---|---|
+| [2.2.6](#226) | Custom MLO room timecycles, optional FiveM preview setup and faster Asset Browser reopening |
 | [2.2.5](#225) | Red triangles for empty Drawables in the Scene Explorer |
 | [2.2.4](#224) | Safer saves, mesh fixes and verified FiveM resource copies |
 | [2.2.3](#223) | **Languages**: Polymorph in Français, Español, Deutsch, Italiano, Português, Português (Brasil), Polski, 日本語, 中文. Vertex Color Illum 1 / Illum 2, smooth map with open interiors, safer map save |
@@ -60,11 +61,10 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 
 ---
 
-## Unreleased
+## 2.2.6
 
 - Set up the optional FiveM timecycle preview from Preferences or the MLO panel. Confirm the configuration file to install the resource and save a dated backup before changes.
 - The Asset Browser remembers the last game category and shows cached pictures while the game files open. Local models keep their thumbnail keys across launches.
-
 - Create a custom timecycle for each MLO room with three presets and five sliders. Export writes the YTYP reference, the XML under `stream/mlo` and the matching `fxmanifest.lua` entries.
 - Reimport a YTYP alongside its generated XML to recover the settings and the previous timecycle.
 - Try the optional [FiveM preview module](docs/TIMECYCLE-FR.md) on a development server. The bridge has passed simulated tests. In-game rendering still needs validation.
