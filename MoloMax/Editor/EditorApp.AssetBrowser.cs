@@ -22,20 +22,91 @@ public sealed partial class EditorApp
     float assetCell = 112;
     List<AssetItem> assetItems = new(); string assetKey;
     AssetItem assetSel;
+    bool assetRestored;
+    Task<List<AssetItem>> cachedProps;
+    bool PropsReady => game != null && gameClassified && ReferenceEquals(gameClassifiedFor, game);
 
     sealed class AssetItem
     {
         public string Name, File; public GameAsset Game;
-        public string Key => Game != null ? "game_" + Game.Name + Game.Ext : "file_" + File.GetHashCode().ToString("X8") + "_" + System.IO.Path.GetFileName(File);
+        public string CachedPath;
+        public long CachedFamilies;
+        string key;
+        public string Key => key ??= Game != null ? "game_" + Game.Name + Game.Ext : LocalKey(File);
+
+        // String.GetHashCode is randomized per process. Keep a stable key until the model changes.
+        static string LocalKey(string file)
+        {
+            string stamp = file + "|" + System.IO.File.GetLastWriteTimeUtc(file).Ticks;
+            return "file_" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(stamp)));
+        }
     }
 
-    static string AssetThumbDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Polymorph", "Thumbnails", "v2");
-    static string DefaultAssetFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Polymorph", "Assets");
+    static string AssetThumbDir => SelfTestDir != null ? Path.Combine(SelfTestDir, "Thumbnails", "v2") :
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Polymorph", "Thumbnails", "v2");
+    static string DefaultAssetFolder => SelfTestDir != null ? Path.Combine(SelfTestDir, "Assets") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Polymorph", "Assets");
     static readonly string[] AssetExts = { ".mmx", ".fbx", ".glb", ".gltf", ".obj", ".ydr", ".yft", ".ydd" };
 
-    public void OpenAssetBrowser() { assetsOpen = true; if (Settings.AssetFolders.Count == 0) { Directory.CreateDirectory(DefaultAssetFolder); Settings.AssetFolders.Add(DefaultAssetFolder); Settings.Save(); } }
+    public void OpenAssetBrowser()
+    {
+        assetsOpen = true;
+        if (Settings.AssetFolders.Count == 0)
+        {
+            Directory.CreateDirectory(DefaultAssetFolder);
+            Settings.AssetFolders.Add(DefaultAssetFolder);
+            Settings.Save();
+        }
+        if (!assetRestored)
+        {
+            assetRestored = true;
+            int index = Array.FindIndex(GameCategories.All, c => c.Name == Settings.AssetGameFamily);
+            if (index >= 0) { assetSource = 1; assetFamily = index; }
+        }
+        if (assetSource == 1) LoadAssetProps();
+    }
 
-    string ThumbPath(AssetItem a) => Path.Combine(AssetThumbDir, string.Concat(a.Key.Select(c => char.IsLetterOrDigit(c) || c is '_' or '.' ? c : '_')) + ".png");
+    void SelectAssetSource(int source, int index)
+    {
+        assetSource = source;
+        assetFamily = index;
+        assetSel = null;
+        assetKey = null;
+        Settings.AssetGameFamily = source == 1 ? GameCategories.All[index].Name : null;
+        Settings.Save();
+        if (source == 1) LoadAssetProps();
+    }
+
+    void LoadAssetProps()
+    {
+        if (game != null) { StartClassify(); return; }
+        if (!GameFiles.LooksLikeGta(Settings.GtaFolder, out _)) { OpenGameBrowser(); return; }
+        if (gameTask == null || gameTask.IsCompleted) StartGameLoad(Settings.GtaFolder);
+        if (cachedProps != null) return;
+        var overrides = new Dictionary<string, long>(Settings.FamilyOverrides);
+        string dir = AssetThumbDir;
+        // The PNG names are already an index. Show them read-only while GTA opens.
+        cachedProps = Task.Run(() =>
+        {
+            var list = new List<AssetItem>();
+            var classifier = new GameCategories.BatchClassifier();
+            try
+            {
+                foreach (string path in Directory.EnumerateFiles(dir, "game_*.png"))
+                {
+                    string id = Path.GetFileNameWithoutExtension(path)[5..];
+                    if (Path.GetExtension(id) is not (".ydr" or ".yft")) continue;
+                    string name = Path.GetFileNameWithoutExtension(id);
+                    if (name.Length == 0) continue;
+                    long mask = overrides.TryGetValue(id.ToLowerInvariant(), out var custom) ? custom : classifier.Classify(name);
+                    list.Add(new AssetItem { Name = name, CachedPath = path, CachedFamilies = mask });
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            return list;
+        });
+    }
+
+    string ThumbPath(AssetItem a) => a.CachedPath ?? Path.Combine(AssetThumbDir, string.Concat(a.Key.Select(c => char.IsLetterOrDigit(c) || c is '_' or '.' ? c : '_')) + ".png");
 
     void DrawAssetBrowser()
     {
@@ -73,8 +144,8 @@ public sealed partial class EditorApp
         for (int i = 0; i < Settings.AssetFolders.Count; i++)
         {
             var f = Settings.AssetFolders[i];
-            if (ImGui.Selectable(Path.GetFileName(f.TrimEnd('\\', '/')) + "##af" + i, assetSource == 0 && assetFamily == i)) { assetSource = 0; assetFamily = i; assetSel = null; }
-            if (ImGui.IsItemHovered()) ImGui.SetTooltip(f);
+            if (ImGui.Selectable(Path.GetFileName(f.TrimEnd('\\', '/')) + "##af" + i, assetSource == 0 && assetFamily == i)) SelectAssetSource(0, i);
+            if (ImGui.IsItemHovered()) Ui.SetTooltip(f);
             if (ImGui.BeginPopupContextItem("##afctx" + i))
             {
                 if (ImGui.MenuItem(MoloMax.L.TL("Show in Explorer"))) { try { System.Diagnostics.Process.Start("explorer.exe", "\"" + f + "\""); } catch { } }
@@ -85,22 +156,24 @@ public sealed partial class EditorApp
         if (ImGui.SmallButton(MoloMax.L.TL("+ Add a folder")))
         {
             using var d = new System.Windows.Forms.FolderBrowserDialog { Description = "A folder of your models (.mmx, .glb, .obj, .ydr, .yft)", UseDescriptionForTitle = true };
-            if (d.ShowDialog(form) == System.Windows.Forms.DialogResult.OK && !Settings.AssetFolders.Contains(d.SelectedPath)) { Settings.AssetFolders.Add(d.SelectedPath); Settings.Save(); assetSource = 0; assetFamily = Settings.AssetFolders.Count - 1; assetKey = null; }
+            if (d.ShowDialog(form) == System.Windows.Forms.DialogResult.OK && !Settings.AssetFolders.Contains(d.SelectedPath)) { Settings.AssetFolders.Add(d.SelectedPath); SelectAssetSource(0, Settings.AssetFolders.Count - 1); }
             Input.ReleaseAllKeys();
         }
         Theme.Tip("Add a folder of your models: they show here as thumbnails, ready to drop in the scene.");
         ImGui.Spacing();
         Ui.Label("GAME PROPS", Theme.TextDim);
-        if (game == null)
+        if (game != null) StartClassify();
+        if (PropsReady) cachedProps = null;
+        if (game == null && (gameError != null || string.IsNullOrEmpty(Settings.GtaFolder) || (assetSource == 1 && gameTask == null)))
         {
-            Ui.TextDisabled("Load the game files first.");
+            Ui.TextWrapped(gameError ?? "Load the game files first.");
             if (ImGui.SmallButton(MoloMax.L.TL("Open the game files"))) OpenGameBrowser();
         }
         else
         {
-            StartClassify();
+            if (assetSource == 1 && !PropsReady) Ui.TextWrapped("Opening GTA in the background. Cached previews are read-only.");
             for (int i = 0; i < GameCategories.All.Length; i++)
-                if (ImGui.Selectable(GameCategories.All[i].Name + "##gf" + i, assetSource == 1 && assetFamily == i)) { assetSource = 1; assetFamily = i; assetSel = null; }
+                if (ImGui.Selectable(GameCategories.All[i].Name + "##gf" + i, assetSource == 1 && assetFamily == i)) SelectAssetSource(1, i);
         }
         ImGui.EndChild();
         ImGui.SameLine();
@@ -110,7 +183,10 @@ public sealed partial class EditorApp
         ImGui.SetNextItemWidth(260);
         ImGui.InputTextWithHint(MoloMax.L.TL("##asearch"), assetSource == 1 ? "search a prop (bench, chair, prop_bin...)" : "search my assets", ref assetSearch, 80);
         ImGui.SameLine(); ImGui.SetNextItemWidth(120); ImGui.SliderFloat(MoloMax.L.TL("##acell"), ref assetCell, 72, 200, "size %.0f");
-        ImGui.SameLine(); if (ImGui.SmallButton(MoloMax.L.TL("Refresh"))) RefreshAssetThumbs();
+        ImGui.SameLine();
+        ImGui.BeginDisabled(assetSource == 1 && !PropsReady);
+        if (ImGui.SmallButton(MoloMax.L.TL("Refresh"))) RefreshAssetThumbs();
+        ImGui.EndDisabled();
         Theme.Tip("Read the folder again and make the pictures of this list again");
         ImGui.SameLine(); if (ImGui.SmallButton(docked ? "Float" : "Dock at the bottom")) { Settings.AssetsDocked = !docked; Settings.Save(); }
         Theme.Tip(docked ? "Make the Asset Browser a free window again" : "Attach the Asset Browser along the bottom of the views (drag its top edge to resize)");
@@ -136,24 +212,24 @@ public sealed partial class EditorApp
                 if (c > 0) ImGui.SameLine(0, 6);
                 ImGui.BeginGroup(); ImGui.PushID(i);
                 var p = ImGui.GetCursorScreenPos();
-                if (ImGui.InvisibleButton("##t", new Vector2(cell, cell))) assetSel = a;
+                if (ImGui.InvisibleButton("##t", new Vector2(cell, cell)) && a.CachedPath == null) assetSel = a;
                 bool hov = ImGui.IsItemHovered();
-                if (hov && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left)) PlaceAsset(a, null);
+                if (a.CachedPath == null && hov && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left)) PlaceAsset(a, null);
                 if (a.Game != null && ImGui.BeginPopupContextItem("##actx")) { assetSel = a; FamilyMenu(a.Game); ImGui.EndPopup(); }
-                if (ImGui.BeginDragDropSource(ImGuiDragDropFlags.SourceNoPreviewTooltip)) { assetDrag = a; assetSel = a; ImGui.SetDragDropPayload("POLY_ASSET", IntPtr.Zero, 0); ImGui.TextUnformatted(a.Name); ImGui.EndDragDropSource(); }
+                if (a.CachedPath == null && ImGui.BeginDragDropSource(ImGuiDragDropFlags.SourceNoPreviewTooltip)) { assetDrag = a; assetSel = a; ImGui.SetDragDropPayload("POLY_ASSET", IntPtr.Zero, 0); ImGui.TextUnformatted(a.Name); ImGui.EndDragDropSource(); }
                 var tp = ThumbPath(a);
                 var srv = File.Exists(tp) ? renderer.Textures.Thumb(tp) : null;
-                if (srv == null) { dl.AddRectFilled(p, p + new Vector2(cell), 0xFF2A2A2E); dl.AddText(p + new Vector2(8, cell / 2 - 7), 0xFF808080, "..."); RequestThumb(a); }
+                if (srv == null) { dl.AddRectFilled(p, p + new Vector2(cell), 0xFF2A2A2E); dl.AddText(p + new Vector2(8, cell / 2 - 7), 0xFF808080, "..."); if (a.CachedPath == null) RequestThumb(a); }
                 else dl.AddImage(imgui.IdOf(srv), p, p + new Vector2(cell));
                 dl.AddRect(p, p + new Vector2(cell), assetSel == a ? 0xFF30B0FF : hov ? 0xFF707070 : 0xFF202020, 3, ImDrawFlags.None, assetSel == a ? 2.5f : 1);
                 var label = a.Name.Length * 7 > cell ? a.Name[..Math.Max(4, (int)(cell / 7) - 1)] + "…" : a.Name;
                 Ui.TextDisabled(label);
-                if (hov) ImGui.SetTooltip(a.Game != null ? a.Game.Name + a.Game.Ext + "  (game)" : a.File);
+                if (hov) Ui.SetTooltip(a.CachedPath != null ? a.Name : a.Game != null ? a.Game.Name + a.Game.Ext + "  (game)" : a.File);
                 ImGui.PopID(); ImGui.EndGroup();
             }
         }
         ImGui.Dummy(new Vector2(0, Math.Max(0, rows - last - 1) * rowH));
-        if (assetItems.Count == 0) Ui.TextDisabled(assetSource == 0 ? "No model in this folder yet: save .mmx scenes or put .glb / .obj / .ydr files in it." : "Type a few letters or pick another family.");
+        if (assetItems.Count == 0 && (assetSource == 0 || PropsReady)) Ui.TextDisabled(assetSource == 0 ? "No model in this folder yet: save .mmx scenes or put .glb / .obj / .ydr files in it." : "Type a few letters or pick another family.");
         ImGui.EndChild();
         ImGui.EndChild();
         ImGui.End();
@@ -161,7 +237,7 @@ public sealed partial class EditorApp
 
     void RefreshAssetItems()
     {
-        var key = $"{assetSource}|{assetFamily}|{assetSearch}|{Settings.AssetFolders.Count}|{game != null}|{gameClassified}|{familyRev}";
+        var key = $"{assetSource}|{assetFamily}|{assetSearch}|{Settings.AssetFolders.Count}|{PropsReady}|{cachedProps?.IsCompletedSuccessfully}|{familyRev}";
         if (key == assetKey) return;
         assetKey = key;
         var text = assetSearch.Trim();
@@ -181,7 +257,13 @@ public sealed partial class EditorApp
             }
             catch { }
         }
-        else if (assetSource == 1 && game != null && gameClassified)
+        else if (assetSource == 1 && !PropsReady && cachedProps?.IsCompletedSuccessfully == true)
+        {
+            long bit = 1L << assetFamily;
+            list.AddRange(cachedProps.Result.Where(a => (a.CachedFamilies & bit) != 0 &&
+                (text.Length < 2 || a.Name.Contains(text, StringComparison.OrdinalIgnoreCase))).Take(3000));
+        }
+        else if (assetSource == 1 && PropsReady)
         {
             long bit = 1L << assetFamily;
             IEnumerable<GameAsset> q = text.Length >= 2 ? game.Search(text, true, true, false, false) : game.Models.Where(m => m.Ext is ".ydr" or ".yft");
@@ -287,7 +369,7 @@ public sealed partial class EditorApp
 
     void RequestThumb(AssetItem a)
     {
-        if (thumbDone.Contains(a.Key)) return;
+        if (a.CachedPath != null || thumbDone.Contains(a.Key) || thumbJobs.Any(j => j.Item.Key == a.Key)) return;
         thumbWant[a.Key] = (a, thumbFrame);
     }
 
@@ -349,7 +431,7 @@ public sealed partial class EditorApp
             return s;
         }
         string file = a.File;
-        if (a.Game != null) file = g.Extract(a.Game, Path.Combine(GameExtractDir, a.Game.Name));
+        if (a.Game != null) file = g.Extract(a.Game, Path.Combine(SelfTestDir == null ? GameExtractDir : Path.Combine(SelfTestDir, "GameFiles"), a.Game.Name));
         var r = MoloMax.Core.IO.ModelImporter.Import(file, opt);
         var sc = new Scene(); sc.Materials.Clear();
         for (int i = 0; i < r.Materials.Count; i++) { var m = r.Materials[i].Clone(); m.Id = i; sc.Materials.Add(m); }

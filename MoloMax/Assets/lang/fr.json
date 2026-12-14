@@ -1,4 +1,13 @@
 {
+"Opening GTA in the background. Cached previews are read-only.": "Ouverture de GTA en arrière-plan. Les aperçus en cache sont en lecture seule.",
+"Install FiveM preview (pm_tc_preview)": "Installer l’aperçu FiveM (pm_tc_preview)",
+"Install pm_tc_preview under resources and back up the selected config before editing it. Existing /pmtc permissions take priority. Otherwise group.admin gets access.": "Polymorph installe pm_tc_preview dans resources et sauvegarde le fichier choisi avant de le modifier. Il conserve les droits /pmtc existants ou autorise group.admin si aucun droit n’est défini.",
+"Choose .cfg": "Choisir le .cfg",
+"Install and configure": "Installer et configurer",
+"Ready for the next server start. No restart was triggered.": "Prêt au prochain démarrage du serveur. Aucun redémarrage déclenché.",
+"Already installed and configured.": "Module déjà installé et configuré.",
+"Use an existing pm_tc_preview folder": "Choisir un dossier pm_tc_preview déjà installé",
+"Backup": "Sauvegarde",
 "Custom ambience": "Ambiance personnalisée",
 "Create a timecycle": "Créer un timecycle",
 "Bright room": "Clair",

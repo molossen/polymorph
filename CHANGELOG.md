@@ -62,6 +62,9 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 
 ## Unreleased
 
+- Set up the optional FiveM timecycle preview from Preferences or the MLO panel. Confirm the configuration file to install the resource and save a dated backup before changes.
+- The Asset Browser remembers the last game category and shows cached pictures while the game files open. Local models keep their thumbnail keys across launches.
+
 - Create a custom timecycle for each MLO room with three presets and five sliders. Export writes the YTYP reference, the XML under `stream/mlo` and the matching `fxmanifest.lua` entries.
 - Reimport a YTYP alongside its generated XML to recover the settings and the previous timecycle.
 - Try the optional [FiveM preview module](docs/TIMECYCLE-FR.md) on a development server. The bridge has passed simulated tests. In-game rendering still needs validation.

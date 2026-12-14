@@ -34,6 +34,51 @@ public static class GameCategories
         new("LOD / far models", Array.Empty<string>(), new Regex(@"(_lod|lod_|_slod|_hd$)", RegexOptions.Compiled)),
     };
 
+    /// <summary>Reuse token matches across one archive scan. One classifier per worker.</summary>
+    public sealed class BatchClassifier
+    {
+        readonly Dictionary<string, long> masks = new(StringComparer.Ordinal);
+        readonly List<(long Bit, string Word)> compound = new();
+        readonly List<(long Bit, Regex Pattern)> patterns = new();
+
+        public BatchClassifier()
+        {
+            for (int i = 0; i < All.Length; i++)
+            {
+                if (All[i].Pattern is { } pattern) patterns.Add((1L << i, pattern));
+                else foreach (string word in All[i].Words)
+                    if (word.Contains('_')) compound.Add((1L << i, word));
+            }
+        }
+
+        public long Classify(string name)
+        {
+            string n = name.ToLowerInvariant();
+            long mask = 0;
+            foreach (var token in n.Split('_', '-', '.'))
+            {
+                if (!masks.TryGetValue(token, out var bits))
+                {
+                    for (int i = 0; i < All.Length; i++)
+                    {
+                        if (All[i].Pattern != null) continue;
+                        foreach (var word in All[i].Words)
+                            if (Matches(token, word)) { bits |= 1L << i; break; }
+                    }
+                    masks.Add(token, bits);
+                }
+                mask |= bits;
+            }
+            foreach (var (bit, word) in compound) if (n.Contains(word)) mask |= bit;
+            foreach (var (bit, pattern) in patterns) if (pattern.IsMatch(n)) mask |= bit;
+            return mask;
+        }
+    }
+
+    static bool Matches(string token, string word) => token == word ||
+        (word.Length >= 4 && token.Contains(word)) ||
+        (word.Length >= 3 && token.Length <= word.Length + 3 && token.StartsWith(word, StringComparison.Ordinal));
+
     /// <summary>Bit i set = the model belongs to <see cref="All"/>[i] (a model can be in several families).</summary>
     public static long Classify(string name)
     {
@@ -46,7 +91,7 @@ public static class GameCategories
             if (c.Pattern != null) { if (c.Pattern.IsMatch(n)) mask |= 1L << i; continue; }
             foreach (var w in c.Words)
             {
-                bool hit = w.Contains('_') ? n.Contains(w) : tokens.Any(t => t == w || (w.Length >= 4 && t.Contains(w)) || (w.Length >= 3 && t.StartsWith(w) && t.Length <= w.Length + 3));
+                bool hit = w.Contains('_') ? n.Contains(w) : tokens.Any(t => Matches(t, w));
                 if (hit) { mask |= 1L << i; break; }
             }
         }

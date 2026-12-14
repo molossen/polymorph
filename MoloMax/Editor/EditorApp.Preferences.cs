@@ -258,14 +258,16 @@ public sealed partial class EditorApp : IAddonHost
         Ui.Heading("Local FiveM server (Send to server)");
         string r = Settings.ServerResourcesFolder ?? "";
         ImGui.SetNextItemWidth(-90);
-        if (ImGui.InputTextWithHint(MoloMax.L.TL("##srvf"), @"C:\FXServer\server-data\resources\[molo]", ref r, 400)) { Settings.ServerResourcesFolder = r; Settings.Save(); }
-        ImGui.SameLine(); if (ImGui.Button(MoloMax.L.TL("Browse##s"), new Vector2(80, 0)) && PickFolder("Server resources folder") is { } ps) { Settings.ServerResourcesFolder = ps; Settings.Save(); }
+        if (ImGui.InputTextWithHint(MoloMax.L.TL("##srvf"), @"C:\FXServer\server-data\resources\[molo]", ref r, 400)) ChangeServerResources(r);
+        ImGui.SameLine(); if (ImGui.Button(MoloMax.L.TL("Browse##s"), new Vector2(80, 0)) && PickFolder("Server resources folder") is { } ps) ChangeServerResources(ps);
         string u = Settings.ServerRestartUrl ?? "";
         ImGui.SetNextItemWidth(-90);
         if (ImGui.InputTextWithHint(MoloMax.L.TL("##srvu"), "optional: http://127.0.0.1:30120/molomax/ensure (from the molomax_bridge resource)", ref u, 400)) { Settings.ServerRestartUrl = u; Settings.Save(); }
         Ui.TextDisabled("Previous versions are kept in .polymorph-backups. Activate maps manually on an empty server.");
         if (ImGui.Button(MoloMax.L.TL("Install the bridge resource in my server"), new Vector2(-1, 0))) InstallBridge();
         Theme.Tip("Writes molomax_bridge (a tiny server script) and gives the 3 lines to add to server.cfg.");
+        ImGui.Separator();
+        TimecycleSetup("prefs");
     }
 
     string PickFolder(string title)

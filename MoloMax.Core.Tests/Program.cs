@@ -270,6 +270,15 @@ void Check(string name, Func<bool> test)
     catch (Exception e) { fail++; Console.WriteLine($"  FAIL {name}: {e.GetType().Name} {e.Message}"); }
 }
 Regression224.Run(Check);
+TimecycleInstallerTests.Run(Check);
+Check("cached category masks agree with individual classification", () =>
+{
+    var batch = new MoloMax.Core.Gta.Game.GameCategories.BatchClassifier();
+    var names = MoloMax.Core.Gta.Game.GameCategories.All.SelectMany(c => c.Words)
+        .SelectMany(word => new[] { word, "prop_" + word + "01", "v_int_" + word.ToUpperInvariant() + "_lod", "hei_12." + word + "-chair" })
+        .Concat(new[] { "prop_chair_01a", "v_int_plant_pot_3", "dt1_03_slod", "apa_prop_tv_01", "test__no_match" });
+    return names.All(n => batch.Classify(n) == MoloMax.Core.Gta.Game.GameCategories.Classify(n));
+});
 bool Closed(PolyMesh m) { m.Validate(); if (!m.IsClosedManifold(out var p)) { Console.WriteLine("       " + p); return false; } return true; }
 bool Outward(PolyMesh m)
 {

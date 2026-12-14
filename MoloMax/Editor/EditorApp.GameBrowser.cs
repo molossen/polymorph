@@ -203,9 +203,10 @@ public sealed partial class EditorApp
         gameClassify = System.Threading.Tasks.Task.Factory.StartNew(() =>
         {
             var sw = System.Diagnostics.Stopwatch.StartNew();
+            var classifier = new GameCategories.BatchClassifier();
             foreach (var m in g.Models)
             {
-                try { m.Categories = overrides.TryGetValue(FamilyKey(m), out var o) ? o : GameCategories.Classify(m.Name); }
+                try { m.Categories = overrides.TryGetValue(FamilyKey(m), out var o) ? o : classifier.Classify(m.Name); }
                 catch { m.Categories = 0; }
             }
             if (ReferenceEquals(g, game)) gameClassified = true;

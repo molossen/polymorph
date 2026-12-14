@@ -206,6 +206,8 @@ public sealed partial class EditorApp
         if (ytyp != null && File.Exists(ytyp)) T("MLO import from a real .ytyp", () => MloReal(ytyp));
         if (gtaFolder != null && Directory.Exists(gtaFolder))
         {
+            if ((Environment.GetEnvironmentVariable("POLYMORPH_ST_ONLY") ?? "").Contains("ASSET REOPEN"))
+                T("ASSET REOPEN", () => AssetReopenTest(gtaFolder));
             T("game files browser (real install)", () => GameBrowserTest(gtaFolder));
             T("MAP mode: stream Legion Square, place a bench, edit + save .ymap", () => MapModeTest(gtaFolder));
             T("MAP LOOK: the reference view (Tataviam, 13:00)", () => MapLookTest(gtaFolder));
@@ -933,6 +935,49 @@ public sealed partial class EditorApp
         checkOpen = false;
     }
 
+    IEnumerable<object> AssetReopenTest(string folder)
+    {
+        Fresh();
+        var marker = StPath("asset-restart.txt");
+        bool warm = File.Exists(marker);
+        var local = StPath("model.mmx");
+        if (!File.Exists(local)) File.WriteAllText(local, SceneIO.ToJson(Scene));
+        var localKey = new AssetItem { File = local }.Key;
+        Settings.GtaFolder = folder;
+        var timer = Stopwatch.StartNew();
+        OpenAssetBrowser();
+        if (!warm) SelectAssetSource(1, 0);
+        assetSearch = "prop_chair_";
+        Expect(assetSource == 1 && assetFamily == 0 && gameTask != null, "automatic load on game category or reopen");
+        if (warm)
+        {
+            var previous = File.ReadAllLines(marker);
+            Expect(localKey == previous[0], "local thumbnail key survived process restart");
+            yield return Until(() => assetItems.Any(a => a.CachedPath != null) || PropsReady || gameError != null, 30);
+            yield return Frames(2);
+            var preview = assetItems.FirstOrDefault(a => a.CachedPath != null);
+            Expect(preview != null && renderer.Textures.Thumb(preview.CachedPath) != null && !PropsReady,
+                $"cached preview visible before game classification after {timer.ElapsedMilliseconds} ms");
+            yield return Shot("cached_props");
+            Expect(File.GetLastWriteTimeUtc(previous[1]).Ticks.ToString() == previous[2], "cached picture was not regenerated");
+        }
+        yield return Until(() => PropsReady || gameError != null, 180);
+        yield return Frames(3);
+        Expect(PropsReady && assetItems.Count > 0 && assetItems.All(a => a.Game != null && a.CachedPath == null),
+            $"real GTA props ready in {timer.ElapsedMilliseconds} ms {gameError}");
+        if (assetItems.Count > 0 && PropsReady)
+        {
+            var first = assetItems[0];
+            var path = ThumbPath(first);
+            yield return Until(() => File.Exists(path) && new FileInfo(path).Length > 2000, 60);
+            Expect(new FileInfo(path).Length > 2000, "real GTA preview rendered");
+            if (!warm) File.WriteAllLines(marker, [localKey, path, File.GetLastWriteTimeUtc(path).Ticks.ToString()]);
+            else Expect(File.GetLastWriteTimeUtc(path).Ticks.ToString() == File.ReadAllLines(marker)[2], "full index reused the same thumbnail");
+            yield return Shot("game_props");
+        }
+        assetsOpen = false;
+    }
+
     IEnumerable<object> TimecycleTest()
     {
         Fresh();
@@ -950,6 +995,21 @@ public sealed partial class EditorApp
         OpenHub((int)HubPage.Mlo);
         yield return Frames(6);
         yield return Shot("timecycle");
+        var root = StPath("preview-test-" + Guid.NewGuid().ToString("N"));
+        Settings.ServerResourcesFolder = Directory.CreateDirectory(Path.Combine(root, "resources", "[map]", "hotel")).FullName;
+        var cfg = Path.Combine(root, "server.cfg");
+        File.WriteAllText(cfg, "# test server");
+        Settings.TimecycleServerConfig = null;
+        BeginTimecycleSetup("room");
+        Expect(tcConfig == cfg, "detect the config from the active server resources folder");
+        yield return Frames(3);
+        yield return Shot("timecycle_setup");
+        InstallTimecyclePreview(tcConfig);
+        Expect(CurrentPreviewFolder() == Path.Combine(root, "resources", "pm_tc_preview"), "installed preview is selected");
+        InstallTimecyclePreview(cfg);
+        Expect(File.ReadAllText(cfg).Split("ensure pm_tc_preview").Length == 2 && Directory.GetFiles(root, "*.bak").Length == 1, "idempotent server setup with a backup");
+        yield return Frames(3);
+        yield return Shot("timecycle_installed");
         L.Load(language);
         HubOpen = false;
         var rep = Core.Gta.Export.GtaExporter.Export(Scene, StPath("tc-export"), null);
@@ -959,11 +1019,14 @@ public sealed partial class EditorApp
         ImportMlo(path);
         var imported = Scene.Objects.Single(o => o.GtaType == GtaObjectType.MloRoom);
         Expect(imported.Gta.CustomTimecycle == Core.Gta.RoomAmbience.Dark && imported.Gta.RoomTimecycle == "int_hospital", "reimported custom room and original timecycle");
-        tcFolder = StPath("tc-bridge");
-        Directory.CreateDirectory(tcFolder);
+        tcFolder = CurrentPreviewFolder();
         SendTimecycle("hall", Core.Gta.RoomAmbience.Dark);
         Expect(File.Exists(Path.Combine(tcFolder, "pm-live.json")), "wrote preview data");
-        tcFolder = null;
+        tcLiveRoom = imported;
+        ChangeServerResources(StPath("other-server"));
+        BeginTimecycleSetup("room");
+        Expect(tcLiveRoom == null && tcConfig == null && CurrentPreviewFolder() == null, "switching servers drops the old preview target");
+        ChangeServerResources(null);
     }
 
     IEnumerable<object> RoomBuilderTest()

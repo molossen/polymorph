@@ -86,6 +86,7 @@ public sealed class AppSettings
     public List<string> Bookmarks { get; set; } = new();
     /// <summary>Folders of your own models shown in the Asset Browser.</summary>
     public List<string> AssetFolders { get; set; } = new();
+    public string AssetGameFamily { get; set; }
     /// <summary>Shared texture folders (like Sollumz's): searched with their sub-folders for .dds and .ytd when a model names
     /// a texture it does not carry.</summary>
     public List<string> TextureFolders { get; set; } = new();
@@ -147,6 +148,8 @@ public sealed class AppSettings
     public string GtaKey { get; set; }
     /// <summary>FiveM server "resources" folder (Send to server).</summary>
     public string ServerResourcesFolder { get; set; }
+    public string TimecycleResourceFolder { get; set; }
+    public string TimecycleServerConfig { get; set; }
     /// <summary>Optional txAdmin / server console URL used to restart the resource.</summary>
     public string ServerRestartUrl { get; set; }
     /// <summary>Shared secret of the molomax_bridge resource (only this app may restart resources).</summary>
