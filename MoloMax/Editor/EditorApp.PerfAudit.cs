@@ -143,7 +143,7 @@ public sealed partial class EditorApp
     {
         perfLines.Clear();
         var file = Environment.GetEnvironmentVariable("POLYMORPH_PERF_FILE");
-        if (string.IsNullOrEmpty(file) || !File.Exists(file)) { Note("POLYMORPH_PERF_FILE not set: skipped"); yield break; }
+        if (string.IsNullOrEmpty(file) || !File.Exists(file)) { SkipTest("POLYMORPH_PERF_FILE not set: skipped"); yield break; }
         UI.ImGuiBackend.SyntheticInput = true;
         PerfTime("open the scene", () => OpenFile(file));
         yield return Frames(20);

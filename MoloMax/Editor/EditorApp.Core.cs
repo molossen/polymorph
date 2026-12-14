@@ -847,20 +847,29 @@ public sealed partial class EditorApp : IDisposable
             vertexTicksDrawn = drawn;
             return;
         }
-        const int Cell = 3;
-        int gw = (int)vp.W / Cell + 1, gh = (int)vp.H / Cell + 1;
-        if (tickCells == null || tickCells.Length < gw * gh) tickCells = new int[gw * gh];
-        int stamp = ++tickStamp;
-        for (int i = 0; i < n; i++)
+        var visible = sc.VisibleTicks ??= new List<int>();
+        if (visible.Count == 0)
         {
-            if (!Ok[i]) continue;
-            int cx = (int)(P[i].X / Cell), cy = (int)(P[i].Y / Cell);
-            if (cx < 0 || cy < 0 || cx >= gw || cy >= gh) continue;
-            int k = cx + cy * gw;
-            if (tickCells[k] == stamp) continue;
-            tickCells[k] = stamp;
-            var p = org + P[i]; dl.AddRectFilled(p - r2, p + r2, blue); drawn++;
+            const int Cell = 3;
+            int gw = (int)vp.W / Cell + 1, gh = (int)vp.H / Cell + 1;
+            if (tickCells == null || tickCells.Length < gw * gh) tickCells = new int[gw * gh];
+            int stamp = ++tickStamp;
+            for (int i = 0; i < n; i++)
+            {
+                if (!Ok[i]) continue;
+                int cx = (int)(P[i].X / Cell), cy = (int)(P[i].Y / Cell);
+                if (cx < 0 || cy < 0 || cx >= gw || cy >= gh) continue;
+                int k = cx + cy * gw;
+                if (tickCells[k] == stamp) continue;
+                tickCells[k] = stamp;
+                visible.Add(i);
+            }
         }
+        foreach (int i in visible)
+        {
+            var p = org + P[i]; dl.AddRectFilled(p - r2, p + r2, blue);
+        }
+        drawn = visible.Count;
         Prof("ov ticks cells");
         foreach (var i in s.Verts)
         {

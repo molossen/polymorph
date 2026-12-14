@@ -22,7 +22,7 @@ public sealed partial class EditorApp
     public static string[] SelfTestArgs = Array.Empty<string>();
     public static volatile int SelfTestHeartbeat;
 
-    sealed class StTest { public string Name; public Func<IEnumerable<object>> Body; public List<string> Lines = new(); public bool Failed, Done; public long Ms; }
+    sealed class StTest { public string Name; public Func<IEnumerable<object>> Body; public List<string> Lines = new(); public bool Failed, Done, Skipped; public long Ms; }
     List<StTest> stTests;
     int stIndex = -1;
     IEnumerator<object> stCur;
@@ -35,6 +35,7 @@ public sealed partial class EditorApp
 
     void Expect(bool ok, string what) { St.Lines.Add((ok ? "  ok   " : "  FAIL ") + what); if (!ok) St.Failed = true; }
     void Note(string s) => St.Lines.Add("       " + s);
+    void SkipTest(string reason) { St.Skipped = true; Note(reason); }
     static object Frames(int n) => n;
     static object Shot(string name) => "shot:" + name;
     static object Until(Func<bool> c, double seconds = 180) => (c, seconds);
@@ -115,19 +116,21 @@ public sealed partial class EditorApp
     void WriteSelfTestReport(bool final)
     {
         var sb = new StringBuilder();
-        int pass = stTests.Count(t => t.Done && !t.Failed), fail = stTests.Count(t => t.Done && t.Failed);
+        int pass = stTests.Count(t => t.Done && !t.Failed && !t.Skipped), fail = stTests.Count(t => t.Done && t.Failed);
         sb.AppendLine($"Polymorph self test  {DateTime.Now:yyyy-MM-dd HH:mm}  GPU {gpu.Width}x{gpu.Height} MSAA {gpu.SampleCount}");
         foreach (var t in stTests.Where(t => t.Done || t == stTests.ElementAtOrDefault(stIndex)))
         {
-            sb.AppendLine($"{(t.Done ? (t.Failed ? "FAIL" : "PASS") : "....")} {t.Name}  ({t.Ms} ms)");
+            sb.AppendLine($"{(t.Done ? (t.Failed ? "FAIL" : t.Skipped ? "SKIP" : "PASS") : "....")} {t.Name}  ({t.Ms} ms)");
             foreach (var l in t.Lines) sb.AppendLine(l);
         }
+        sb.AppendLine($"Skipped: {stTests.Count(t => t.Done && t.Skipped && !t.Failed)}");
         sb.AppendLine(final ? $"\n{pass} passed, {fail} failed" : $"\n(running) {pass} passed, {fail} failed");
         try { File.WriteAllText(StPath("report.txt"), sb.ToString()); } catch { }
     }
 
     void FinishSelfTest()
     {
+        Environment.ExitCode = stTests.Any(t => !t.Done || t.Failed) ? 1 : 0;
         WriteSelfTestReport(true);
         File.WriteAllText(StPath("done.txt"), "done");
         SelfTestDir = null;
@@ -241,7 +244,11 @@ public sealed partial class EditorApp
         if (string.IsNullOrEmpty(only) || !only.Contains("TUTO", StringComparison.OrdinalIgnoreCase)) list.RemoveAll(t => t.Name.StartsWith("TUTO"));
         if (!string.IsNullOrEmpty(only))
         {
-            list = list.Where(t => only.Split('|', ';').Any(o => t.Name.Contains(o, StringComparison.OrdinalIgnoreCase))).ToList();
+            var filters = only.Split('|', ';');
+            bool SelectedTest(StTest t) => filters.Any(o => t.Name.Contains(o, StringComparison.OrdinalIgnoreCase));
+            // Paint cases build on the same document. Even a filtered run needs earlier setup and strokes.
+            int paintEnd = list.FindLastIndex(t => t.Name.StartsWith("Molo Paint:") && SelectedTest(t));
+            list = list.Where((t, i) => SelectedTest(t) || (i <= paintEnd && t.Name.StartsWith("Molo Paint:"))).ToList();
             list.Insert(0, new StTest { Name = "close the recovery prompt", Body = () => SkipRecovery() });
         }
         return list;
@@ -915,7 +922,7 @@ public sealed partial class EditorApp
         RunGtaChecks();
         yield return Frames(3);
         yield return Shot("gta_check");
-        Do("Fix all", () => GtaChecker.FixAll(Scene));
+        Do("Fix all", () => GtaChecker.FixAll(Scene), anyObject: true);
         var after = GtaChecker.Run(Scene);
         Note(string.Join(" | ", after.Select(i => i.Level + ": " + i.Message).Take(6)));
         Expect(after.Count(i => i.Level == CheckLevel.Error) == 0, $"no errors left after Fix all ({after.Count} notes)");
@@ -975,8 +982,10 @@ public sealed partial class EditorApp
         if (Scene.Objects.Count == 0) Prim(CreateKind.Box, Vector3.Zero);
         SendToServer();
         yield return Until(() => sendTask == null, 60);
+        Expect(lastReport?.Ok == true && lastReport.Info.Any(s => s.StartsWith("Manual activation required")),
+            "self-test uses the local folder only, without contacting the bridge");
         yield return Frames(2);
-        var copied = Directory.GetDirectories(server).Where(d => !d.EndsWith("molomax_bridge")).ToList();
+        var copied = Directory.GetDirectories(server).Where(d => Path.GetFileName(d) is not ("molomax_bridge" or ".polymorph-backups")).ToList();
         Expect(copied.Count == 1 && Directory.GetFiles(copied[0], "*.ydr", SearchOption.AllDirectories).Length > 0, "resource copied into the server: " + string.Join(", ", copied.Select(Path.GetFileName)));
         Note("status: " + sendStatus);
         yield return Shot("sent");
@@ -989,7 +998,7 @@ public sealed partial class EditorApp
         var p = StPath("scene", "test.mmx"); Directory.CreateDirectory(Path.GetDirectoryName(p));
         CurrentFile = p;
         Expect(Save(false) && File.Exists(p), "saved");
-        Expect(Save(false) && File.Exists(p + ".bak") || Directory.GetFiles(Path.GetDirectoryName(p), "*.bak").Length > 0, "second save keeps a .bak");
+        Expect(Save(false) && File.Exists(p + ".bak"), "second save keeps a .bak");
         int n = Scene.Objects.Count;
         Fresh();
         OpenFile(p);

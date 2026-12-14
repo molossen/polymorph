@@ -58,7 +58,7 @@ if (args.Length > 0 && args[0] == "skin") {
     var sk = new MoloMax.Core.Modifiers.SkinModifier();
     sk.Bind(tube.Mesh, tube.World, new[] { (b1.Id, b1.World, 1f), (b2.Id, b2.World, 1f) });
     sk.OwnerId = tube.Id; tube.Modifiers.Add(sk);
-    var path = "/tmp/skin_test/tube_skin.ydr";
+    var path = Path.Combine(Directory.CreateTempSubdirectory("poly-skin-").FullName, "tube_skin.ydr");
     Console.WriteLine(MoloMax.Core.Gta.Export.GtaExporter.ExportModelFile(sc, new[] { tube }, path, _ => null));
     var data = File.ReadAllBytes(path);
     var e = CodeWalker.GameFiles.RpfFile.CreateResourceFileEntry(ref data, 0);
@@ -70,14 +70,14 @@ if (args.Length > 0 && args[0] == "skin") {
     var m0 = d.DrawableModels.High[0];
     Console.WriteLine($"model HasSkin {m0.HasSkin} BoneIndex {m0.BoneIndex} geoms {m0.Geometries.Length} decl {m0.Geometries[0].VertexBuffer.Info.Flags:X} stride {m0.Geometries[0].VertexBuffer.VertexStride} boneids {m0.Geometries[0].BoneIds?.Length}");
     var xml = CodeWalker.GameFiles.YdrXml.GetXml(y, "");
-    File.WriteAllText("/tmp/skin_test/back.xml", xml);
+    File.WriteAllText(Path.ChangeExtension(path,".xml"), xml);
     // weights: points at the bottom on bone 1, top on bone 2
     var lines = xml.Split('\n').SkipWhile(l => !l.Contains("<Data>")).Skip(1).TakeWhile(l => !l.Contains("</Data>")).ToList();
     int lowOk = 0, low = 0, highOk = 0, high = 0;
     foreach (var l in lines)
     {
         var parts = l.Trim().Split("   ");
-        var pos = parts[0].Split(' ').Select(float.Parse).ToArray(); var w = parts[1].Split(' ').Select(int.Parse).ToArray(); var ix = parts[2].Split(' ').Select(int.Parse).ToArray();
+        var pos = parts[0].Split(' ').Select(v => float.Parse(v, System.Globalization.CultureInfo.InvariantCulture)).ToArray(); var w = parts[1].Split(' ').Select(int.Parse).ToArray(); var ix = parts[2].Split(' ').Select(int.Parse).ToArray();
         int top = Enumerable.Range(0, 4).OrderByDescending(k => w[k]).First();
         if (pos[2] < 0.3f) { low++; if (ix[top] == 1 && w.Sum() == 255) lowOk++; }
         if (pos[2] > 1.7f) { high++; if (ix[top] == 2 && w.Sum() == 255) highOk++; }
@@ -133,7 +133,7 @@ if (args.Length > 2 && args[0] == "chaosrep") {
     if (Chaos.ReplayBefore != null)
     {
         var sc = new Scene(); sc.Add("before", Chaos.ReplayBefore, Vector3.Zero); sc.Add("after", Chaos.ReplayAfter, new Vector3(6, 0, 0));
-        SceneIO.Save(sc, "/tmp/chaos_replay.mmx");
+        SceneIO.Save(sc, Path.Combine(Path.GetTempPath(), $"chaos_{args[1]}_{args[2]}.mmx"));
         var A = Chaos.ReplayAfter; var B = Chaos.ReplayBefore;
         var dir = new Dictionary<(int, int), List<int>>();
         for (int i = 0; i < A.Faces.Count; i++) { var fv = A.Faces[i].V; for (int k = 0; k < fv.Length; k++) { var key = (fv[k], fv[(k + 1) % fv.Length]); if (!dir.TryGetValue(key, out var l)) dir[key] = l = new(); l.Add(i); } }
@@ -170,6 +170,7 @@ if (args.Length > 0 && args[0] == "chamfercases") {
     cases.Add(("chain with a turn on a grid", m => NearE(m, (a, b) => Top(a) && Top(b) && (MathF.Abs(a.Y) < 0.01f && MathF.Abs(b.Y) < 0.01f && a.X <= 0.01f && b.X <= 0.01f || MathF.Abs(a.X) < 0.01f && MathF.Abs(b.X) < 0.01f && a.Y >= -0.01f && b.Y >= -0.01f)), 2));
     cases.Add(("cross (4 edges at a vertex)", m => NearE(m, (a, b) => Top(a) && Top(b) && (MathF.Abs(a.Y) < 0.01f && MathF.Abs(b.Y) < 0.01f || MathF.Abs(a.X) < 0.01f && MathF.Abs(b.X) < 0.01f)), 2));
     cases.Add(("T (3 edges at a grid vertex)", m => NearE(m, (a, b) => Top(a) && Top(b) && (MathF.Abs(a.Y) < 0.01f && MathF.Abs(b.Y) < 0.01f || MathF.Abs(a.X) < 0.01f && MathF.Abs(b.X) < 0.01f && a.Y >= -0.01f && b.Y >= -0.01f)), 2));
+    int errors = 0;
     foreach (var (name, pick, seg) in cases)
         foreach (int segs in new[] { 1, 3 })
         {
@@ -177,9 +178,10 @@ if (args.Length > 0 && args[0] == "chamfercases") {
             string res;
             try { MeshOps.ChamferEdges(m, e.ToList(), 0.15f, segs); m.Validate(); res = m.IsClosedManifold(out var why) ? "ok" : "OPEN: " + why; }
             catch (Exception ex) { res = "threw " + ex.Message; }
+            if (res != "ok") errors++;
             Console.WriteLine($"  {name,-32} {e.Count} edges, {segs} seg: {res}");
         }
-    return 0;
+    return errors == 0 ? 0 : 1;
 }
 if (args.Length > 0 && args[0] == "opsbench") {
     var sw = System.Diagnostics.Stopwatch.StartNew();
@@ -197,9 +199,11 @@ if (args.Length > 0 && args[0] == "opsbench") {
     return 0;
 }
 if (args.Length > 0 && args[0] == "dense") {
+    int errors = 0;
     void Rep(string name, PolyMesh before, Func<PolyMesh> run) {
         var sw = System.Diagnostics.Stopwatch.StartNew(); PolyMesh r = null; string err = null;
         try { r = run(); } catch (Exception e) { err = e.Message; }
+        if (r == null || !r.IsClosedManifold(out _)) errors++;
         if (r == null) { Console.WriteLine($"{name}: ERROR {err}"); return; }
         Console.WriteLine($"{name}: {before.Faces.Count} -> {r.Faces.Count} faces, closed {r.IsClosedManifold(out var w)} {w}, vol {MoloMax.Core.Mesh.CsgClean.Volume(before):0.000} -> {MoloMax.Core.Mesh.CsgClean.Volume(r):0.000}, {sw.ElapsedMilliseconds} ms, corners [{string.Join(",", r.Faces.Select(f => f.V.Length).GroupBy(x => x).OrderBy(g => g.Key).Take(8).Select(g => g.Key + "x" + g.Count()))}]");
     }
@@ -225,7 +229,7 @@ if (args.Length > 0 && args[0] == "dense") {
     Rep("sphere ~18k faces - box (boolean)", big, () => MoloMax.Core.Mesh.Csg.Apply(big, T, Primitives.Box(1.5f, 1.5f, 1.5f), Matrix4x4.CreateTranslation(1.5f, 0, 0.5f) * T, MoloMax.Core.Mesh.Csg.Op.Subtract));
     var bigwall = Primitives.Box(20, 0.3f, 6, 200, 3, 60); MeshOps.WeldByDistance(bigwall, 1e-5f); bigwall.CleanFaces();
     Rep("big wall 200x60 (24k faces) + door", bigwall, () => MoloMax.Core.Modifiers.WallOpeningModifier.Cut(bigwall, door));
-    return 0; }
+    return errors == 0 ? 0 : 1; }
 if (args.Length > 0 && args[0] == "interior") return InteriorTest.Run();
 if (args.Length > 1 && args[0] == "lang")
 {
@@ -265,6 +269,7 @@ void Check(string name, Func<bool> test)
     }
     catch (Exception e) { fail++; Console.WriteLine($"  FAIL {name}: {e.GetType().Name} {e.Message}"); }
 }
+Regression224.Run(Check);
 bool Closed(PolyMesh m) { m.Validate(); if (!m.IsClosedManifold(out var p)) { Console.WriteLine("       " + p); return false; } return true; }
 bool Outward(PolyMesh m)
 {
@@ -880,7 +885,7 @@ Console.WriteLine("GTA export (CodeWalker)");
     var res = Path.Combine(outDir, "molo_test_mlo");
     Check("export succeeds and writes the resource", () => rep.Ok && File.Exists(Path.Combine(res, "fxmanifest.lua")));
     Check("stream/mlo has shell, collision, ytyp, milo ymap", () =>
-        new[] { "molo_test_mlo_shell.ydr", "molo_test_mlo_col.ybn", "molo_test_mlo.ytyp", "molo_test_mlo_milo_.ymap", "molo_test_mlo_crate001.ydr", "molo_test_mlo_door001.ydr" }
+        new[] { "molo_test_mlo_shell.ydr", "molo_test_mlo.ybn", "molo_test_mlo.ytyp", "molo_test_mlo_milo_.ymap", "molo_test_mlo_crate001.ydr", "molo_test_mlo_door001.ydr" }
             .All(f => File.Exists(Path.Combine(res, "stream", "mlo", f))));
     Check("stream/exterior has the joined exterior and its ymap", () =>
         File.Exists(Path.Combine(res, "stream", "exterior", "molo_test_mlo_ext.ydr")) && File.Exists(Path.Combine(res, "stream", "exterior", "molo_test_mlo_exterior.ymap")));
@@ -923,7 +928,7 @@ Console.WriteLine("GTA export (CodeWalker)");
     Check("collision reads back with RoomID 1 and 2 (per room)", () =>
     {
         var b = new CodeWalker.GameFiles.YbnFile();
-        b.Load(File.ReadAllBytes(Path.Combine(res, "stream", "mlo", "molo_test_mlo_col.ybn")));
+        b.Load(File.ReadAllBytes(Path.Combine(res, "stream", "mlo", "molo_test_mlo.ybn")));
         var comp = b.Bounds as CodeWalker.GameFiles.BoundComposite;
         var rooms = comp.Children.data_items.OfType<CodeWalker.GameFiles.BoundGeometry>().SelectMany(g => g.Materials.Select(m => (int)m.RoomId)).Distinct().OrderBy(r => r).ToList();
         Console.WriteLine("       rooms in ybn: " + string.Join(",", rooms));
@@ -1362,12 +1367,12 @@ Console.WriteLine("GTA import (ydr / ybn through CodeWalker)");
         Console.WriteLine($"       {r.Meshes.Count} mesh(es), drawable {d?.Mesh.Verts.Count} verts {d?.Mesh.Faces.Count} faces, {r.Materials.Count} mat(s) [{string.Join(", ", r.Materials.Select(m => m.Shader))}], {r.TexturesWritten.Count} texture(s)");
         return d != null && d.Mesh.Faces.Count >= 6 && r.KeepFileOrigin && r.Materials.Count >= 1;
     });
-    Check("import the MLO collision .ybn: a collision object, closed", () =>
+    Check("import the MLO collision .ybn: non-empty collision meshes", () =>
     {
-        var r = MoloMax.Core.IO.ModelImporter.Import(Path.Combine(ext, "mlo", "molo_test_mlo_col.ybn"));
+        var r = MoloMax.Core.IO.ModelImporter.Import(Path.Combine(ext, "mlo", "molo_test_mlo.ybn"));
         var c = r.Meshes.FirstOrDefault();
         Console.WriteLine($"       {r.Meshes.Count} mesh(es), {c?.Mesh.Faces.Count} faces, material {c?.CollisionMaterial}");
-        return c != null && c.GtaType == GtaObjectType.Collision && c.Mesh.Faces.Count > 0;
+        return c != null && r.Meshes.All(part => part.GtaType == GtaObjectType.Collision && part.Mesh.Faces.Count > 0);
     });
     Check("shell .ydr imports with the same vertex positions it was exported with (bounds match)", () =>
     {
@@ -2066,16 +2071,16 @@ Console.WriteLine("GTA checker (Molo rules)");
     var big = sc.Add("terrain", Primitives.Plane(100, 100, 270, 270), new System.Numerics.Vector3(0, 40, 0)); big.Gta.Role = GtaRole.Exterior;
     var issues = MoloMax.Core.Gta.Check.GtaChecker.Run(sc);
     foreach (var i in issues) Console.WriteLine($"       [{i.Level}] {i.Message}" + (i.FixLabel != null ? $"  -> {i.FixLabel}" : ""));
-    Check("finds limbo, pivot, outward room, colours, 60k, resource name", () =>
+    Check("finds limbo, pivot, outward room, colours and resource name without a spurious 60k limit", () =>
         issues.Any(i => i.Message.Contains("limbo")) && issues.Any(i => i.Message.Contains("pivot")) && issues.Any(i => i.Message.Contains("outward"))
-        && issues.Any(i => i.Group == "Vertex colours" && i.ObjectId == shell.Id) && issues.Any(i => i.ObjectId == big.Id && i.Message.Contains("vertices")));
+        && issues.Any(i => i.Group == "Vertex colours" && i.ObjectId == shell.Id) && issues.Any(i => i.Message.Contains("Resource name")) && !issues.Any(i => i.ObjectId == big.Id && i.FixLabel == "Split"));
     var done = MoloMax.Core.Gta.Check.GtaChecker.FixAll(sc);
     var again = MoloMax.Core.Gta.Check.GtaChecker.Run(sc);
     foreach (var i in again.Where(i => i.Level != MoloMax.Core.Gta.Check.CheckLevel.Info)) Console.WriteLine($"       after fix: [{i.Level}] {i.Message}");
     Check("Fix all leaves no error and no fixable warning", () => !again.Any(i => i.Fix != null) && !again.Any(i => i.Level == MoloMax.Core.Gta.Check.CheckLevel.Error));
-    Check("shell coloured green, terrain split under 60k each", () =>
-        shell.Mesh.Faces.All(f => f.Col.All(c => c.Y > 0.9f && c.X < 0.1f)) && sc.Objects.Count(o => o.Name.StartsWith("terrain")) >= 2
-        && sc.Objects.Where(o => o.Name.StartsWith("terrain")).All(o => MoloMax.Core.Gta.Check.GtaChecker.RenderVertexCount(o.Mesh) <= 60000));
+    Check("shell coloured green, terrain preserved above 60k", () =>
+        shell.Mesh.Faces.All(f => f.Col.All(c => c.Y > 0.9f && c.X < 0.1f)) && sc.Objects.Count(o => o.Name.StartsWith("terrain")) == 1
+        && big.Mesh.Faces.Count == 270 * 270 && MoloMax.Core.Gta.Check.GtaChecker.RenderVertexCount(big.Mesh) > 60000);
 }
 
 Console.WriteLine("Game files browser (RPF through CodeWalker)");
@@ -2364,11 +2369,14 @@ Console.WriteLine("Modeling tools: chamfer, bridge, slice, booleans");
             // dense mesh: only the faces the hole crosses change, the user's grid stays, and it stays fast
             var dw = Primitives.Box(4, 0.3f, 3, 40, 3, 30); MeshOps.WeldByDistance(dw, 1e-5f); dw.CleanFaces();
             var dd = new MoloMax.Core.Modifiers.OpeningRect { Origin = new Vector3(0, -0.15f, 0), Normal = -Vector3.UnitY, Left = -1.4f, Right = -0.4f, Bottom = 0, Top = 2.1f };
+            var sourceCopy = dw.Clone();
             var swd = System.Diagnostics.Stopwatch.StartNew();
             var dr = MoloMax.Core.Modifiers.WallOpeningModifier.Cut(dw, dd);
             long ms = swd.ElapsedMilliseconds;
             Console.WriteLine($"       dense wall + door: {dw.Faces.Count} -> {dr.Faces.Count} faces, {ms} ms, all quads {dr.Faces.All(f => f.V.Length == 4)}");
-            Check("Wall Opening on a dense wall (2820 faces): grid kept, only quads, closed, right volume, fast", () => dr.Faces.All(f => f.V.Length == 4) && dr.Faces.Count > 2400 && dr.IsClosedManifold(out _) && Near(Vol(dr), 3.6f - 0.3f * 2.1f, 0.01f) && ms < 3000);
+            Check("Wall Opening preserves the wall input", () => dw.IsClosedManifold(out _) && dw.Verts.SequenceEqual(sourceCopy.Verts)
+                && dw.Faces.Count == sourceCopy.Faces.Count && dw.Faces.Zip(sourceCopy.Faces).All(pair => pair.First.V.SequenceEqual(pair.Second.V)));
+            Check("Wall Opening on dense wall: grid kept, only quads, closed, right volume, fast", () => dr.Faces.All(f => f.V.Length == 4) && dr.Faces.Count > 2400 && dr.IsClosedManifold(out _) && Near(Vol(dr), 3.6f - 0.3f * 2.1f, 0.01f) && ms < 3000);
         }
         // MLO room box (single surface, normals inside): the hole goes in the wall face
         var room = Primitives.Room(6, 6, 3);

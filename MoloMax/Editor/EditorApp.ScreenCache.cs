@@ -12,6 +12,7 @@ public sealed partial class EditorApp
 {
     sealed class ScreenPts
     {
+        public List<int> VisibleTicks;
         public int ObjId = -1; public int Version = -1; public Matrix4x4 Wvp; public float W, H; public PolyMeshRef Mesh;
         public Vector2[] P = Array.Empty<Vector2>(); public bool[] Ok = Array.Empty<bool>();
     }
@@ -38,6 +39,7 @@ public sealed partial class EditorApp
                 int e = Math.Min(n, (b + 1) * 8192);
                 for (int i = b * 8192; i < e; i++) Ok[i] = Camera.Project(wvp, verts[i], w, h, out P[i]);
             });
+        c.VisibleTicks?.Clear();
         c.ObjId = o.Id; c.Version = o.Version; c.W = w; c.H = h; c.Wvp = wvp; c.Mesh = new PolyMeshRef(m);
         return c;
     }

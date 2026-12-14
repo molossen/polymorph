@@ -259,13 +259,20 @@ public sealed partial class EditorApp
         var vp = Viewports[ActiveViewport]; SelectOnly(tube); FrameSelection(vp); yield return Frames(4);
         yield return Shot("skin_bent");
         Do("rest", () => { b1.Rotation = Quaternion.Identity; }); yield return Frames(3);
+        // Start from a side view independent of camera tilt left by prior tests.
+        vp.Camera.Ortho = false; vp.Camera.Yaw = -2.2f; vp.Camera.Pitch = 0;
+        FrameSelection(vp); yield return Frames(4);
         // paint: bone 1 added on the middle with real mouse strokes
         BeginWeightPaint(tube, sk); wpBone = 0; wpMode = 0; wpRadius = 0.4f; wpStrength = 1; yield return Frames(3);
         Expect(modal.Kind == ModalKind.WeightPaint, "weight paint on");
         var midI = Enumerable.Range(0, n).OrderBy(i => MathF.Abs(tube.Mesh.Verts[i].Z - 1.3f)).First();
-        float w0 = sk.Weight(midI, 0);
         var pm = ScreenOf(vp, Vector3.Transform(new Vector3(0, 0, tube.Mesh.Verts[midI].Z), tube.World));
         foreach (var x in MouseTo(pm, 4)) yield return x;
+        yield return Frames(2);
+        // Measure the visible vertex under the brush, not the first vertex on the far side of the ring.
+        Expect(wpHitOk && MathF.Abs(wpHit.Z - 1.3f) < 0.15f, $"brush aimed at the middle ring ({wpHit})");
+        midI = Enumerable.Range(0, n).MinBy(i => Vector3.DistanceSquared(wpHit, tube.Mesh.Verts[i]));
+        float w0 = sk.Weight(midI, 0);
         PostMouse(0x201, pm, 1); yield return Frames(2);
         foreach (var x in MouseTo(pm + new Vector2(12, 6), 10, 1)) yield return x;
         PostMouse(0x202, pm + new Vector2(12, 6), 0); yield return Frames(3);

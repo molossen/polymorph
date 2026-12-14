@@ -124,7 +124,6 @@ public sealed partial class EditorApp
             BakeAllPaint();
             var work = MapWorkScene();
             objs = work.Objects.Count;
-            BackupBeforeSave(path);
             SceneIO.Save(work, path);
             MapWorkFile = path; AddRecent(path);
         }

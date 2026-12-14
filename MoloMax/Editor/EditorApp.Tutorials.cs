@@ -1913,7 +1913,7 @@ room.Mesh.Faces.Count");
     /// <summary>The whole update, for real, on an installed test copy: feed, download, checksum, silent install, restart.</summary>
     IEnumerable<object> UpdateE2E()
     {
-        if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("POLYMORPH_UPDATE_FEED"))) { Note("no test feed: skipped"); yield break; }
+        if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("POLYMORPH_UPDATE_FEED"))) { SkipTest("no test feed: skipped"); yield break; }
         Note("installed in: " + (InstalledDir() ?? "(not an installed copy)"));
         Dirty = false;
         CheckUpdates(byHand: true);
@@ -2067,7 +2067,7 @@ room.Mesh.Faces.Count");
     IEnumerable<object> MiddleMloTest()
     {
         var dir = @"C:\Users\molo3\Desktop\base_para_testes\resources\[map]\molo_mrpd_ydr\stream\mlo";
-        if (!Directory.Exists(dir)) { Note("folder not here: skipped"); yield break; }
+        if (!Directory.Exists(dir)) { SkipTest("folder not here: skipped"); yield break; }
         Fresh(); paintMode = false; SculptMode = false;
         var keep = Settings.Keymap; Settings.Keymap = Keymap.Industry;
         var files = Directory.GetFiles(dir, "*.ydr").ToList();

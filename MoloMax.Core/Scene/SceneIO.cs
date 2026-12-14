@@ -198,9 +198,23 @@ public static class SceneIO
 
     public static void Save(Scene s, string path)
     {
-        // written straight to the file (no 300 MB string in memory first)
-        using var fs = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 20);
-        JsonSerializer.Serialize(fs, BuildDto(s), jsonOptions);
+        // Keep the last complete scene intact until all serialization and disk writes succeed.
+        string dest = Path.GetFullPath(path);
+        string tmp = Path.Combine(Path.GetDirectoryName(dest)!, $".polymorph-{Guid.NewGuid():N}.tmp");
+        try
+        {
+            using (var fs = new FileStream(tmp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 20))
+            {
+                JsonSerializer.Serialize(fs, BuildDto(s), jsonOptions);
+                fs.Flush(true);
+            }
+            if (File.Exists(dest)) File.Replace(tmp, dest, dest + ".bak");
+            else File.Move(tmp, dest);
+        }
+        finally
+        {
+            try { File.Delete(tmp); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
     }
     public static Scene Load(string path)
     {
@@ -215,6 +229,10 @@ public static class SceneIO
 
     static MeshDto PackMesh(PolyMesh m)
     {
+        // Packed vectors bypass the JSON serializer's finite-number checks.
+        foreach (var v in m.Verts)
+            if (!float.IsFinite(v.X) || !float.IsFinite(v.Y) || !float.IsFinite(v.Z))
+                throw new InvalidDataException("A vertex contains a non-finite coordinate. The existing scene was not replaced.");
         int fc = m.Faces.Count;
         var off = new int[fc + 1];
         for (int i = 0; i < fc; i++) off[i + 1] = off[i] + m.Faces[i].V.Length;
@@ -226,7 +244,16 @@ public static class SceneIO
             for (int i = b * 8192; i < Math.Min(fc, (b + 1) * 8192); i++)
             {
                 var f = m.Faces[i]; int o = off[i]; n[i] = f.V.Length; mat[i] = f.MatId; sm[i] = f.Smooth;
-                Array.Copy(f.V, 0, idx, o, f.V.Length); Array.Copy(f.UV, 0, uv, o, f.V.Length); Array.Copy(f.Col, 0, col, o, f.V.Length);
+                static bool ValidUv(Vector2 v) => float.IsFinite(v.X) && float.IsFinite(v.Y);
+                static bool ValidColour(Vector4 v) => float.IsFinite(v.X) && float.IsFinite(v.Y) && float.IsFinite(v.Z) && float.IsFinite(v.W);
+                for (int k = 0; k < f.V.Length; k++)
+                {
+                    if ((uint)f.V[k] >= (uint)m.Verts.Count || !ValidUv(f.UV[k]) || !ValidColour(f.Col[k]) ||
+                        (f.UV1 != null && f.UV1.Length == f.V.Length && !ValidUv(f.UV1[k])) ||
+                        (f.Col1 != null && f.Col1.Length == f.V.Length && !ValidColour(f.Col1[k])))
+                        throw new InvalidDataException($"Invalid vertex index, UV or colour on face {i}.");
+                    idx[o + k] = f.V[k]; uv[o + k] = f.UV[k]; col[o + k] = f.Col[k];
+                }
                 if (f.Col1 != null && f.Col1.Length == f.V.Length) { c1f[i] = 1; anyC1 = true; }
                 if (f.UV1 != null && f.UV1.Length == f.V.Length) { u1f[i] = 1; anyU1 = true; }
             }

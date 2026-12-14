@@ -115,14 +115,14 @@ public sealed partial class EditorApp
         ImGui.PopStyleColor(3);
         Theme.Tip("Writes the FiveM resource to " + Path.Combine(Scene.Gta.OutputFolder ?? "", Scene.Gta.ResourceName));
         ImGui.SameLine(0, 4);
-        ImGui.BeginDisabled(hubIssues.Count == 0);
-        if (ImGui.Button($"Fix all ({hubIssues.Count})", new Vector2(b3, 30))) { Do("Fix all", () => MoloMax.Core.Gta.Check.GtaChecker.FixAll(Scene)); hubIssuesTime = -10; }
+        ImGui.BeginDisabled(!hubIssues.Any(i => i.CanAutoFix));
+        if (ImGui.Button($"Fix all ({hubIssues.Count(i => i.CanAutoFix)})", new Vector2(b3, 30))) { Do("Fix all", () => MoloMax.Core.Gta.Check.GtaChecker.FixAll(Scene), anyObject: true); hubIssuesTime = -10; }
         TutRect("g:fixall");
         ImGui.EndDisabled();
         Theme.Tip("Vertex colours, names, normals: what the checker can fix by itself.");
         ImGui.SameLine(0, 4);
         if (ImGui.Button(MoloMax.L.TL("Send to server"), new Vector2(b3, 30))) SendToServer();
-        Theme.Tip("Copies the resource into your FiveM server and restarts it.");
+        Theme.Tip("Copies the resource after verification. Activate maps manually on an empty server.");
 
         // ---- suggestions (what the scene / selection needs)
         var tips = new List<(string Text, Action Go)>();

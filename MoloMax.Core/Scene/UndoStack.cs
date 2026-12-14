@@ -71,15 +71,20 @@ public sealed class UndoStack
     void ReleaseUnchanged(Scene live)
     {
         if (pendingCopies.Count == 0) return;
-        var byId = live?.Objects.GroupBy(o => o.Id).ToDictionary(g => g.Key, g => g.First());
+        var byId = new Dictionary<int, SceneObject>(live?.Objects.Count ?? 0);
+        if (live != null) foreach (var obj in live.Objects) byId.TryAdd(obj.Id, obj);
+        var restore = new Dictionary<PolyMesh, PolyMesh>(ReferenceEqualityComparer.Instance);
         long freed = 0;
         foreach (var (id, orig, copy, ver, sig, bytes) in pendingCopies)
         {
-            if (byId == null || !byId.TryGetValue(id, out var o) || !ReferenceEquals(o.Mesh, copy)) continue;
+            if (!byId.TryGetValue(id, out var o) || !ReferenceEquals(o.Mesh, copy)) continue;
             if (o.Version != ver || copy.Verts.Count != orig.Verts.Count || copy.Faces.Count != orig.Faces.Count || Sig(copy) != sig) continue;
-            foreach (var other in live.Objects) if (ReferenceEquals(other.Mesh, copy)) other.Mesh = orig; // instances too
+            restore.Add(copy, orig);
             freed += bytes;
         }
+        if (restore.Count != 0)
+            foreach (var other in live.Objects)
+                if (other.Mesh != null && restore.TryGetValue(other.Mesh, out var original)) other.Mesh = original;
         if (pendingStep != null && pendingStep.List != null) pendingStep.Value = Math.Max(0, pendingStep.Value - freed);
         pendingCopies.Clear(); pendingStep = null;
     }
@@ -88,16 +93,17 @@ public sealed class UndoStack
     long ProtectForEdit(Scene live, IEnumerable<SceneObject> objs)
     {
         long bytes = 0;
-        var done = new HashSet<PolyMesh>(ReferenceEqualityComparer.Instance);
+        var copies = new Dictionary<PolyMesh, PolyMesh>(ReferenceEqualityComparer.Instance);
         foreach (var o in objs)
         {
-            if (o?.Mesh == null || !done.Add(o.Mesh)) continue;
+            if (o?.Mesh == null || copies.ContainsKey(o.Mesh)) continue;
             var orig = o.Mesh; var copy = orig.Clone(); long b = MeshBytes(orig);
-            if (o.InstanceKey != null) { foreach (var other in live.Objects) if (ReferenceEquals(other.Mesh, orig)) other.Mesh = copy; }
-            else o.Mesh = copy;
+            copies.Add(orig, copy);
             pendingCopies.Add((o.Id, orig, copy, o.Version, Sig(orig), b));
             bytes += b;
         }
+        foreach (var obj in live.Objects)
+            if (obj.Mesh != null && copies.TryGetValue(obj.Mesh, out var copy)) obj.Mesh = copy;
         return bytes;
     }
 

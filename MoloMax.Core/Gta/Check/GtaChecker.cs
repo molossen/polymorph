@@ -17,6 +17,8 @@ public sealed class CheckIssue
     public string FixLabel;
     public Func<string> Fix;
     public string Group;
+    public bool ManualOnly;
+    public bool CanAutoFix => Fix != null && !ManualOnly;
 }
 
 /// <summary>
@@ -88,7 +90,7 @@ public static class GtaChecker
             if (vc > HeavyVerts)
             {
                 var obj = o;
-                res.Add(new CheckIssue { Level = CheckLevel.Info, Group = "Models", ObjectId = o.Id, Message = $"{o.Name}: {vc:N0} vertices. Exported fine (cut into 65k pieces automatically); split it only if you want it to stream in parts.", FixLabel = "Split", Fix = () => SplitObject(scene, obj) });
+                res.Add(new CheckIssue { Level = CheckLevel.Info, Group = "Models", ObjectId = o.Id, Message = $"{o.Name}: {vc:N0} vertices. Exported fine (cut into 65k pieces automatically); split it only if you want it to stream in parts.", ManualOnly = true, FixLabel = "Split", Fix = () => SplitObject(scene, obj) });
             }
             var want = WantedColours(scene, o, layout, isMlo, st.PortalMaxGap, out string rule);
             if (want != null && !ColoursOk(o.Mesh, want))
@@ -108,23 +110,37 @@ public static class GtaChecker
                 if (string.IsNullOrEmpty(path)) continue;
                 if (!File.Exists(path)) { res.Add(new CheckIssue { Level = CheckLevel.Error, Group = "Textures", Message = $"{m.Name}: {slot} texture not found ({Path.GetFileName(path)})." }); continue; }
                 if (!path.EndsWith(".dds", StringComparison.OrdinalIgnoreCase)) continue; // PNG / JPG are converted at export (1024, mips)
-                byte[] head;
-                try { using var fs = File.OpenRead(path); head = new byte[148]; fs.Read(head, 0, head.Length); } catch { continue; }
-                if (!TextureBank.DdsInfo(head, out int w, out int h, out int mips, out string fmt)) continue;
+                int w, h, mips;
+                try
+                {
+                    using var fs = File.OpenRead(path);
+                    var head = new byte[128];
+                    fs.ReadExactly(head);
+                    if (!TextureBank.DdsInfo(head, fs.Length, out w, out h, out mips, out _))
+                        throw new InvalidDataException("invalid header, unsupported format or missing pixel data");
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+                {
+                    res.Add(new CheckIssue { Level = CheckLevel.Error, Group = "Textures",
+                        Message = $"{m.Name}: {slot} DDS {Path.GetFileName(path)} cannot be used ({ex.Message})." });
+                    continue;
+                }
                 var probs = new List<string>();
                 if (Math.Max(w, h) > 1024) probs.Add($"{w}x{h} (max 1024)");
                 if (mips <= 1) probs.Add("no mipmaps");
                 if ((w & (w - 1)) != 0 || (h & (h - 1)) != 0) probs.Add("not a power of two");
+                if (slot != "diffuse" && Math.Max(w,h) > 512 && Math.Max(w,h) <= 1024)
+                    res.Add(new CheckIssue { Level = CheckLevel.Info, Group = "Textures",
+                        Message = $"{m.Name}: {slot} {w}x{h}. Use 512 px for standard wall maps." });
                 if (probs.Count == 0) continue;
                 var p = path;
-                res.Add(new CheckIssue { Level = CheckLevel.Warning, Group = "Textures", Message = $"{Path.GetFileName(path)}: {string.Join(", ", probs)}.", FixLabel = "Convert to DDS 1024 + mips", Fix = () => ConvertDds(p) });
+                res.Add(new CheckIssue { Level = CheckLevel.Warning, Group = "Textures", Message = $"{Path.GetFileName(path)}: {string.Join(", ", probs)}.", ManualOnly = true, FixLabel = "Convert to DDS 1024 + mips", Fix = () => ConvertDds(p) });
             }
 
         if (res.All(r => r.Level == CheckLevel.Info)) res.Insert(0, new CheckIssue { Level = CheckLevel.Info, Group = "Result", Message = "Ready for GTA: no error found." });
         return res;
     }
 
-    /// <summary>Runs every fix, checking again between passes (a split makes new models that then get their colours).</summary>
     /// <summary>
     /// A room may be open where a door goes through (the hole sits on a portal): only edges elsewhere are a problem.
     /// </summary>
@@ -158,14 +174,33 @@ public static class GtaChecker
         var done = new List<string>();
         for (int pass = 0; pass < 4; pass++)
         {
-            var issues = Run(scene).Where(i => i.Fix != null).ToList();
+            var issues = Run(scene).Where(i => i.CanAutoFix).ToList();
             if (issues.Count == 0) break;
-            // splits first (they replace meshes the other fixes would touch), then everything else on the next pass
-            var splits = issues.Where(i => i.FixLabel == "Split at 60k").ToList();
-            foreach (var i in splits.Count > 0 ? splits : issues)
+            foreach (var i in issues)
                 try { done.Add(i.Fix()); } catch (Exception e) { done.Add("Failed: " + e.Message); }
         }
         return done;
+    }
+
+    public static int FixVertexColours(Scene scene, ISet<int> selected) => FixVertexColours(scene, selected, out _);
+
+    public static int FixVertexColours(Scene scene, ISet<int> selected, out int skipped)
+    {
+        skipped = 0;
+        if (selected == null || selected.Count == 0) return 0;
+        var ids = scene.Objects.Where(o => selected.Contains(o.Id) || selected.Contains(scene.Root(o).Id))
+            .Select(o => o.Id).ToHashSet();
+        var shared = scene.Objects.Where(o => !ids.Contains(o.Id)).Select(o => o.Mesh).ToHashSet();
+        var blocked = scene.Objects.Where(o => ids.Contains(o.Id) && shared.Contains(o.Mesh)).Select(o => o.Id).ToHashSet();
+        int count = 0;
+        foreach (var issue in Run(scene))
+            if (issue.Group == "Vertex colours" && ids.Contains(issue.ObjectId) && issue.CanAutoFix)
+            {
+                if (blocked.Contains(issue.ObjectId)) { skipped++; continue; }
+                issue.Fix();
+                count++;
+            }
+        return count;
     }
 
     // ------------------------------------------------------------------ vertex colours
@@ -189,6 +224,9 @@ public static class GtaChecker
 
     public static readonly Vector4 Green = new(0, 1, 0, 1), Red = new(1, 0, 0, 1), White = new(1, 1, 1, 1);
 
+    // Intentional dark green through cyan, including the ceiling end of a painted gradient.
+    static bool InteriorColour(Vector4 c) => c.X <= 0.35f && c.Y >= 0.2f && c.Z <= MathF.Max(0.35f, c.Y + 0.2f);
+
     static bool ColoursOk(PolyMesh m, Vector4[] want)
     {
         for (int i = 0; i < m.Faces.Count; i++)
@@ -197,7 +235,7 @@ public static class GtaChecker
             foreach (var c in m.Faces[i].Col)
             {
                 if (w == White) { if (c.X < 0.85f || c.Y < 0.85f || c.Z < 0.85f) return false; }
-                else if (w == Green) { if (c.Y < 0.2f || c.X > 0.35f || c.Z > 0.35f) return false; }
+                else if (w == Green) { if (!InteriorColour(c)) return false; }
                 else if (c.X < 0.5f || c.Y > 0.35f) return false;
             }
         }
@@ -213,7 +251,7 @@ public static class GtaChecker
             {
                 // keep a darker green / red that was painted on purpose (dark green is fine), force the hue
                 var old = f.Col[c]; var w = want[i];
-                if (w == Green && old.Y > 0.2f && old.X <= 0.35f && old.Z <= 0.35f) continue;
+                if (w == Green && InteriorColour(old)) continue;
                 if (w == Red && old.X > 0.5f && old.Y <= 0.35f) continue;
                 f.Col[c] = new Vector4(w.X, w.Y, w.Z, old.W);
             }

@@ -66,10 +66,14 @@ public sealed partial class EditorApp
         }
         try
         {
-            CurrentFile = path;
-            BakeAllPaint();               // painted textures and layer files next to the scene
-            BackupBeforeSave(path);
-            SceneIO.Save(Scene, path);
+            string previous = CurrentFile;
+            try
+            {
+                CurrentFile = path; // paint paths are relative to the new scene
+                BakeAllPaint();
+                SceneIO.Save(Scene, path);
+            }
+            catch { CurrentFile = previous; throw; }
             AddRecent(path);
             Dirty = false;
             SetStatus("Saved " + Path.GetFileName(path));

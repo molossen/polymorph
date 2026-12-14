@@ -158,7 +158,7 @@ public sealed partial class EditorApp
         if (GimsTile("Checks", wp, u, 62, 19, 26, 26, GimsIcon.Check)) { HubGo(HubPage.Checks); RunGtaChecks(); }
         GimsTip("Vertex colours, normals, limbo, names, rooms");
         if (GimsTile("Server", wp, u, 90, 19, 26, 26, GimsIcon.Send)) SendToServer();
-        GimsTip("Export into your FiveM server and restart the resource");
+        GimsTip("Export to your FiveM server. Activate maps manually on an empty server.");
 
         GimsSection("Scene", wp, u, 4, 47);
         if (GimsTile("Material editor", wp, u, 6, 55, 54, 26, GimsIcon.Materials)) materialEditorOpen = true;
@@ -353,7 +353,17 @@ public sealed partial class EditorApp
         if (ImGui.Button(MoloMax.L.TL("Collision from selection"), new Vector2(full, 9 * u))) CollisionFromSelection();
         bool fixVc = ImGui.Button(MoloMax.L.TL("Fix vertex colours (green inside, red outside, white emissive)"), new Vector2(full, 9 * u)); TutRect("g:fixvc");
         if (fixVc)
-        { Do("Fix vertex colours", () => MoloMax.Core.Gta.Check.GtaChecker.FixAll(Scene)); hubIssuesTime = -10; }
+        {
+            if (Selected.Count == 0) SetStatus("Select the objects whose vertex colours you want to fix.");
+            else
+            {
+                int fixedCount = 0, skipped = 0;
+                Do("Fix vertex colours", () => fixedCount = MoloMax.Core.Gta.Check.GtaChecker.FixVertexColours(Scene, Selected.ToHashSet(), out skipped));
+                hubIssuesTime = -10;
+                SetStatus($"Vertex colours corrected on {fixedCount} selected mesh(es)." +
+                    (skipped > 0 ? $" Skipped {skipped} shared mesh(es). Select all instances or make them unique." : ""));
+            }
+        }
         if (ImGui.Button(MoloMax.L.TL("Clean up (fewer edges, same shape)"), new Vector2(full, 9 * u))) CleanUpSelected();
         if (ImGui.Button(MoloMax.L.TL("Run the checks"), new Vector2(full, 9 * u))) { HubGo(HubPage.Checks); RunGtaChecks(); }
         GimsGroup("Pages");

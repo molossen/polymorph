@@ -22,6 +22,23 @@ public static partial class MeshOps
         var sel = new HashSet<EdgeKey>(edges);
         var touched = new HashSet<int>(); foreach (var e in sel) { touched.Add(e.A); touched.Add(e.B); }
         var vf = m.BuildVertexFaces();
+        // Two faces can have several common vertices without sharing the edge.
+        // Capture actual adjacency before replacing any of the corner indices.
+        var adjacent = new Dictionary<EdgeKey, List<int>>();
+        for (int fi = 0; fi < m.Faces.Count; fi++)
+        {
+            var ids = m.Faces[fi].V;
+            for (int j = 0; j < ids.Length; j++)
+            {
+                int a = ids[j], b = ids[(j + 1) % ids.Length];
+                if (!touched.Contains(a) && !touched.Contains(b)) continue;
+                var key = EdgeKey.Make(a, b);
+                if (!adjacent.TryGetValue(key, out var list)) adjacent[key] = list = new(2);
+                list.Add(fi);
+            }
+        }
+        int Across(int fi, int a, int b) => adjacent.TryGetValue(EdgeKey.Make(a,b), out var list)
+            ? list.FirstOrDefault(x => x != fi, -1) : -1;
         var copyOf = new Dictionary<(int Face, int Vert), int>(); // (face, original vertex) -> its own copy
         int fcount = m.Faces.Count;
         var swaps = new List<(int F, int C, int NV)>();
@@ -45,7 +62,9 @@ public static partial class MeshOps
                     dir = SN(a + b, Vector3.Zero) / s; // straight corner (edges in line): no bisector, the copy stays
                 }
                 else dir = sn ? a : b; // slide along this face's edge that is not chamfered
-                float edgeLen = MathF.Min(Vector3.Distance(m.Verts[prev], p), Vector3.Distance(m.Verts[next], p));
+                // Both sides sliding along the same unselected edge must stop at the same place.
+                float edgeLen = sp && sn ? MathF.Min(Vector3.Distance(m.Verts[prev], p), Vector3.Distance(m.Verts[next], p))
+                    : Vector3.Distance(m.Verts[sn ? prev : next], p);
                 int nv = m.AddVertex(p + dir * MathF.Min(amount, edgeLen * 0.49f));
                 copyOf[(fi, v)] = nv;
                 swaps.Add((fi, c, nv));
@@ -61,7 +80,7 @@ public static partial class MeshOps
                 var gf = m.Faces[g]; int gn0 = gf.V.Length, gc = Array.IndexOf(gf.V, v);
                 if (gc < 0) continue;
                 int gpv = gf.V[(gc + gn0 - 1) % gn0], gnv = gf.V[(gc + 1) % gn0];
-                int fa = vf[gpv].Intersect(vf[v]).FirstOrDefault(x => x != g, -1), fb = vf[v].Intersect(vf[gnv]).FirstOrDefault(x => x != g, -1);
+                int fa = Across(g, gpv, v), fb = Across(g, v, gnv);
                 bool hp = fa >= 0 && copyOf.ContainsKey((fa, v)), hn = fb >= 0 && copyOf.ContainsKey((fb, v));
                 if (!(hp && hn)) { kept.Add(v); break; }
             }
@@ -88,7 +107,6 @@ public static partial class MeshOps
         bool HasArc(int v, int qa, int qb) => arcs.ContainsKey((v, qa, qb)) || arcs.ContainsKey((v, qb, qa));
         // faces at a chamfered vertex with no chamfered edge of their own: the vertex becomes the copies of the two
         // neighbours across its edges (the classic extra corner a chamfer gives the side face)
-        var faceAcross = new Func<int, int, int, int>((fi, a, b) => vf[a].Intersect(vf[b]).FirstOrDefault(g => g != fi, -1));
         for (int fi = 0; fi < fcount; fi++)
         {
             var f = m.Faces[fi]; int n = f.V.Length;
@@ -100,7 +118,7 @@ public static partial class MeshOps
                 if (!touched.Contains(v) || copyOf.ContainsKey((fi, v))) { nvList.Add(v); uvList.Add(f.UV[c]); colList.Add(f.Col[c]); continue; }
                 int prev = f.V[(c + n - 1) % n], next = f.V[(c + 1) % n];
                 // the original neighbours are found from the original vertex ids (copies replaced only v)
-                int gp = faceAcross(fi, OrigOf(prev), v), gn = faceAcross(fi, v, OrigOf(next));
+                int gp = Across(fi, OrigOf(prev), v), gn = Across(fi, v, OrigOf(next));
                 if (kept.Contains(v))
                 {
                     // the copies sit on this face's edges, the vertex stays
@@ -130,7 +148,7 @@ public static partial class MeshOps
             foreach (var e in sel)
             {
                 if (!e.Has(v)) continue;
-                var fs = vf[e.A].Intersect(vf[e.B]).ToList();
+                if (!adjacent.TryGetValue(e, out var fs)) continue;
                 if (fs.Count == 2 && fs.Contains(fa) && fs.Contains(fb)) return true;
             }
             return false;
@@ -138,7 +156,7 @@ public static partial class MeshOps
         // strips: one quad per chamfered edge between the copies of its two faces
         foreach (var e in sel)
         {
-            var fs = vf[e.A].Intersect(vf[e.B]).ToList();
+            if (!adjacent.TryGetValue(e, out var fs)) continue;
             if (fs.Count != 2) continue;
             int f1 = fs[0], f2 = fs[1];
             if (!copyOf.TryGetValue((f1, e.A), out var a1) || !copyOf.TryGetValue((f1, e.B), out var b1) ||
@@ -158,6 +176,12 @@ public static partial class MeshOps
             {
                 var l = new List<int> { q1 };
                 if (kept.Contains(end)) for (int k = 1; k < segments; k++) l.Add(end); // the profile shrinks to the vertex
+                else if (Vector3.DistanceSquared(m.Verts[q1], m.Verts[q2]) < 1e-10f)
+                {
+                    // A collapsed end has no arc. A round trip to the same point would
+                    // fold two strip triangles back over one another after welding.
+                    for (int k = 1; k < segments; k++) l.Add(q1);
+                }
                 else l.AddRange(Arc(end, q1, q2));
                 l.Add(q2); return l;
             }
@@ -329,18 +353,18 @@ public static partial class MeshOps
             bool any = false;
             for (int i = 0; i < n && !any; i++) any = cut.ContainsKey(EdgeKey.Make(f.V[i], f.V[(i + 1) % n]));
             if (!any) continue;
-            var v = new List<int>(); var uv = new List<Vector2>(); var col = new List<Vector4>(); var c1 = f.Col1 != null ? new List<Vector4>() : null;
+            var v = new List<int>(); var uv = new List<Vector2>(); var col = new List<Vector4>(); var c1 = f.Col1 != null ? new List<Vector4>() : null; var u1 = f.UV1 != null ? new List<Vector2>() : null;
             for (int i = 0; i < n; i++)
             {
                 int j = (i + 1) % n;
-                v.Add(f.V[i]); uv.Add(f.UV[i]); col.Add(f.Col[i]); c1?.Add(f.Col1[i]);
+                v.Add(f.V[i]); uv.Add(f.UV[i]); col.Add(f.Col[i]); c1?.Add(f.Col1[i]); u1?.Add(f.UV1[i]);
                 if (cut.TryGetValue(EdgeKey.Make(f.V[i], f.V[j]), out var c))
                 {
                     float t = c.A == f.V[i] ? c.T : 1 - c.T; // measured from this face's corner i
-                    v.Add(c.V); uv.Add(Vector2.Lerp(f.UV[i], f.UV[j], t)); col.Add(Vector4.Lerp(f.Col[i], f.Col[j], t)); c1?.Add(Vector4.Lerp(f.Col1[i], f.Col1[j], t));
+                    v.Add(c.V); uv.Add(Vector2.Lerp(f.UV[i], f.UV[j], t)); col.Add(Vector4.Lerp(f.Col[i], f.Col[j], t)); c1?.Add(Vector4.Lerp(f.Col1[i], f.Col1[j], t)); u1?.Add(Vector2.Lerp(f.UV1[i], f.UV1[j], t));
                 }
             }
-            f.V = v.ToArray(); f.UV = uv.ToArray(); f.Col = col.ToArray(); if (c1 != null) f.Col1 = c1.ToArray();
+            f.V = v.ToArray(); f.UV = uv.ToArray(); f.Col = col.ToArray(); if (c1 != null) f.Col1 = c1.ToArray(); if (u1 != null) f.UV1 = u1.ToArray();
         }
         // 3. faces in scope crossed once (two points on the plane): split in two. A concave polygon crossed several times keeps
         //    its new points but is not split (splitting it in two would overlap itself)
@@ -353,17 +377,19 @@ public static partial class MeshOps
             for (int i = 0; i < n; i++) { int sg = Math.Sign(d[i]); if (sg == 0) continue; if (first == 0) first = sg; else if (sg != last) signChanges++; last = sg; }
             if (first != 0 && last != first) signChanges++;
             if (signChanges != 2) continue;
+            var on = Enumerable.Range(0, n).Where(i => d[i] == 0).Select(i => f.V[i]).Distinct().ToList();
+            // A second chord with the same endpoints would make four faces incident to one edge.
+            if (on.Count != 2 || newEdges.Contains(EdgeKey.Make(on[0], on[1]))) continue;
             var pos = new List<int>(); var neg = new List<int>();
             for (int i = 0; i < n; i++) { if (d[i] >= 0) pos.Add(i); if (d[i] <= 0) neg.Add(i); }
             if (pos.Count < 3 || neg.Count < 3) continue;
             Face Part(List<int> idx) => new(idx.Select(i => f.V[i]).ToArray(), f.MatId, f.Smooth)
             {
-                UV = idx.Select(i => f.UV[i]).ToArray(), Col = idx.Select(i => f.Col[i]).ToArray(), Col1 = f.Col1 == null ? null : idx.Select(i => f.Col1[i]).ToArray(),
+                UV = idx.Select(i => f.UV[i]).ToArray(), Col = idx.Select(i => f.Col[i]).ToArray(), Col1 = f.Col1 == null ? null : idx.Select(i => f.Col1[i]).ToArray(), UV1 = f.UV1 == null ? null : idx.Select(i => f.UV1[i]).ToArray(),
             };
             m.Faces[fi] = Part(pos);
             m.Faces.Add(Part(neg));
-            var on = Enumerable.Range(0, n).Where(i => d[i] == 0).Select(i => f.V[i]).Distinct().ToList();
-            if (on.Count == 2) newEdges.Add(EdgeKey.Make(on[0], on[1]));
+            newEdges.Add(EdgeKey.Make(on[0], on[1]));
         }
         return newEdges;
     }

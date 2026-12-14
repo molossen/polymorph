@@ -189,6 +189,8 @@ public sealed class WallOpeningModifier : Modifier
         var sub = MeshOps.Extract(m, region);
         var cutSub = CutAll(sub, op);
         if (ReferenceEquals(cutSub, sub)) return m; // nothing cut
+        if (op.Shape == OpeningShape.Rectangle && sub.Faces.All(f => f.Count == 4))
+            GridReveals(cutSub, op);
         var inRegion = new HashSet<int>(region);
         var res = new PolyMesh();
         res.Verts.AddRange(m.Verts);
@@ -196,7 +198,7 @@ public sealed class WallOpeningModifier : Modifier
         for (int fi = 0; fi < m.Faces.Count; fi++)
         {
             if (inRegion.Contains(fi)) { foreach (var v in m.Faces[fi].V) seam.Add(v); continue; }
-            res.Faces.Add(m.Faces[fi]);
+            res.Faces.Add(m.Faces[fi].Clone()); // weld and compaction rewrite vertex indices
         }
         int off = res.Verts.Count;
         res.Verts.AddRange(cutSub.Verts);
@@ -211,6 +213,95 @@ public sealed class WallOpeningModifier : Modifier
         MeshOps.WeldByDistance(res, 1e-4f, seam);
         res.RemoveUnusedVertices();
         return res;
+    }
+
+    // A boolean leaves a single long polygon along each reveal. If both sides of
+    // the wall have matching grid lines, continue those lines through the opening.
+    // Leave irregular or unmatched outlines untouched. The seam weld joins rows
+    // shared by adjacent reveals and the original bottom edge of a doorway.
+    static void GridReveals(PolyMesh m, OpeningRect op)
+    {
+        const float eps = 1e-4f;
+        var (right, up, normal) = op.Axes();
+        var strips = new List<(Face Face, int[] Front, int[] Back)>();
+        var levels = new List<float>();
+        float depth = 0;
+        foreach (var face in m.Faces)
+        {
+            if (face.Count <= 4) continue;
+            var pts = face.V.Select(v => m.Verts[v] - op.Origin).ToArray();
+            var z = pts.Select(p => -Vector3.Dot(p, normal)).ToArray();
+            if (z.Max() - z.Min() < eps) continue;
+            if (MathF.Abs(z.Min()) > eps || (depth > 0 && MathF.Abs(z.Max() - depth) > eps)) return;
+            depth = z.Max();
+            bool Plane(Vector3 axis, float d) => pts.All(p => MathF.Abs(Vector3.Dot(p, axis) - d) < eps);
+            if (!(Plane(right, op.Left) || Plane(right, op.Right) || Plane(up, op.Bottom) || Plane(up, op.Top))) return;
+            if (face.Col1 != null || face.UV1 != null) return;
+            int n = face.Count;
+            int start = Array.FindIndex(z, d => d < eps);
+            for (int i = 0; i < n && z[(start + n - 1) % n] < eps; i++) start = (start + n - 1) % n;
+            var order = Enumerable.Range(0,n).Select(i => (i + start) % n).ToArray();
+            var front = order.TakeWhile(i => z[i] < eps).ToArray();
+            var back = order.Where(i => Math.Abs(z[i] - depth) < eps).Reverse().ToArray();
+            if (front.Length < 2 || front.Length != back.Length) return;
+            for (int j = 0; j < front.Length; j++)
+                if ((pts[front[j]] - pts[back[j]] - normal * depth).Length() > eps) return;
+            for (int j = 0; j < n; j++)
+            {
+                if (z[j] > eps && z[j] < depth - eps)
+                {
+                    var projection = pts[j] + normal * z[j];
+                    if (Vector3.Distance(projection, pts[front[0]]) > eps &&
+                        Vector3.Distance(projection, pts[front[^1]]) > eps) return;
+                }
+                if (!levels.Any(d => Math.Abs(z[j] - d) < eps)) levels.Add(z[j]);
+            }
+            strips.Add((face,front,back));
+        }
+        if (strips.Count is not (3 or 4) || levels.Count is < 2 or > 64) return;
+        levels.Sort();
+        // An existing edge can only gain subdivisions if both strips sharing it are rebuilt.
+        var ends = new Dictionary<EdgeKey,int>();
+        foreach (var (f,a,b) in strips)
+            foreach (int j in new[]{0,a.Length-1})
+            {
+                var key = EdgeKey.Make(f.V[a[j]],f.V[b[j]]);
+                ends[key] = ends.GetValueOrDefault(key)+1;
+            }
+        foreach (var (f,a,b) in strips)
+            foreach (int j in new[]{0,a.Length-1})
+            {
+                if (ends[EdgeKey.Make(f.V[a[j]],f.V[b[j]])] == 2) continue;
+                foreach (float z in levels)
+                {
+                    var point = Vector3.Lerp(m.Verts[f.V[a[j]]],m.Verts[f.V[b[j]]],z/depth);
+                    if (!f.V.Any(v => Vector3.Distance(point,m.Verts[v]) < eps)) return;
+                }
+            }
+        foreach (var (f,a,b) in strips)
+        {
+            m.Faces.Remove(f);
+            var prev = a.Select(j=>f.V[j]).ToArray();
+            for (int k = 1; k < levels.Count; k++)
+            {
+                float t = k == levels.Count-1 ? 1 : levels[k]/depth;
+                var row = new int[a.Length];
+                for (int j = 0; j < a.Length; j++)
+                    row[j] = t == 1 ? f.V[b[j]] : m.AddVertex(Vector3.Lerp(m.Verts[f.V[a[j]]],m.Verts[f.V[b[j]]],t));
+                for (int j = 1; j < a.Length; j++)
+                {
+                    var q = m.AddFace(new[]{prev[j-1],prev[j],row[j],row[j-1]},f.MatId,f.Smooth);
+                    for (int c = 0; c < 4; c++)
+                    {
+                        int u = c is 0 or 3 ? j-1 : j;
+                        float v = c < 2 ? (k == 1 ? 0 : levels[k-1]/depth) : t;
+                        q.UV[c] = Vector2.Lerp(f.UV[a[u]],f.UV[b[u]],v);
+                        q.Col[c] = Vector4.Lerp(f.Col[a[u]],f.Col[b[u]],v);
+                    }
+                }
+                prev = row;
+            }
+        }
     }
 
     static PolyMesh CutAll(PolyMesh m, OpeningRect op)

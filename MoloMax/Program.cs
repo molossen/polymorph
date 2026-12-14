@@ -23,6 +23,7 @@ static class Program
             // scripted test of the real editor: settings / autosave in the test folder, screenshots + report, then quit
             var dir = Path.GetFullPath(args[1]);
             Directory.CreateDirectory(dir);
+            Environment.ExitCode = 2; // closing an incomplete run is not a pass
             Editor.EditorApp.SelfTestDir = dir;
             Editor.EditorApp.SelfTestArgs = args.Skip(2).ToArray();
             Editor.AppSettings.DataDir = Path.Combine(dir, "appdata");
@@ -52,7 +53,7 @@ static class Program
         try
         {
             using (var form = new MainForm(start)) form.Run();
-            if (Editor.EditorApp.SelfTestDir == null) Environment.Exit(0); // background work of a big map never keeps a closed Polymorph alive
+            if (Editor.EditorApp.SelfTestDir == null) Environment.Exit(Environment.ExitCode); // background work of a big map never keeps a closed Polymorph alive
         }
         catch (Exception e) { Crash(e); }
     }

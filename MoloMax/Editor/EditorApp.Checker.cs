@@ -18,7 +18,7 @@ public sealed partial class EditorApp
         ImGui.SetNextWindowPos(new Vector2(gpu.Width / 2f - 320, menuH + toolbarH + 60), ImGuiCond.FirstUseEver);
         if (!ImGui.Begin("GTA Check###gtacheck", ref checkOpen, ImGuiWindowFlags.NoSavedSettings)) { ImGui.End(); return; }
         int err = checkIssues.Count(i => i.Level == CheckLevel.Error), warn = checkIssues.Count(i => i.Level == CheckLevel.Warning);
-        int fixable = checkIssues.Count(i => i.Fix != null);
+        int fixable = checkIssues.Count(i => i.CanAutoFix);
         Ui.TextColored(err > 0 ? new Vector4(1, 0.4f, 0.35f, 1) : warn > 0 ? Theme.Gold : new Vector4(0.45f, 0.9f, 0.5f, 1),
             err + warn == 0 ? "Ready for GTA" : $"{err} error(s), {warn} warning(s)");
         ImGui.SameLine(ImGui.GetContentRegionAvail().X - 230);
@@ -29,7 +29,7 @@ public sealed partial class EditorApp
         if (fixAllClicked)
         {
             List<string> done = null;
-            Do("GTA fix all", () => { done = GtaChecker.FixAll(Scene); foreach (var o in Scene.Objects) o.Touch(); });
+            Do("GTA fix all", () => { done = GtaChecker.FixAll(Scene); foreach (var o in Scene.Objects) o.Touch(); }, anyObject: true);
             RunGtaChecks();
             SetStatus($"{done?.Count ?? 0} fix(es) applied.");
         }
@@ -62,7 +62,7 @@ public sealed partial class EditorApp
                     if (ImGui.Button(i.FixLabel, new Vector2(bw, 0)))
                     {
                         string r = null; var issue = i;
-                        Do(i.FixLabel, () => { r = issue.Fix(); foreach (var o in Scene.Objects) o.Touch(); });
+                        Do(i.FixLabel, () => { r = issue.Fix(); foreach (var o in Scene.Objects) o.Touch(); }, anyObject: true);
                         SetStatus(r);
                         RunGtaChecks();
                         ImGui.PopID();

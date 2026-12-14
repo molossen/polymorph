@@ -401,7 +401,7 @@ public sealed partial class EditorApp
 
         // ---- GTA
         A.Add("gta.check", "GTA / FiveM checks of the scene (errors, warnings, notes).", Array.Empty<P>(), _ => MoloMax.Core.Gta.Check.GtaChecker.Run(Scene).Select(i => new { level = i.Level.ToString(), message = i.Message, @object = i.ObjectId }).ToList());
-        A.Add("gta.fix_all", "Fix what the GTA check can fix by itself.", Array.Empty<P>(), _ => { List<string> r = null; Do("API: fix all", () => r = MoloMax.Core.Gta.Check.GtaChecker.FixAll(Scene)); return r; });
+        A.Add("gta.fix_all", "Fix what the GTA check can fix by itself.", Array.Empty<P>(), _ => { List<string> r = null; Do("API: fix all", () => r = MoloMax.Core.Gta.Check.GtaChecker.FixAll(Scene), anyObject: true); return r; });
         A.Add("gta.settings", "Read or change the project settings (ResourceName, OutputFolder, Heading, SharedPivot, MaxTextureSize, ...).", new[] { new P("set", "object", "fields to change") }, p =>
         {
             if (Arg(p, "set") is JsonObject s) Do("API: GTA settings", () => SetFields(Scene.Gta, s));

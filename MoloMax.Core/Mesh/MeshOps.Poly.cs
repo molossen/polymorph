@@ -31,16 +31,22 @@ public static partial class MeshOps
     static (List<(int Orig, int Copy)> Map, List<int> Ring) SplitRegion(PolyMesh m, List<int> faces, bool metricSideUV, out List<(int A, int B, int Face, int Corner)> boundary)
     {
         boundary = RegionBoundary(m, faces);
-        var inRegion = new HashSet<int>(faces);
         // a boundary point gets one copy per "sector" of the region around it: usually one, but where the region touches
         // itself at a corner (two fans of faces meeting at one point) each fan gets its own copy, else the solid pinches
         var bverts = new HashSet<int>(); foreach (var (a, b, _, _) in boundary) { bverts.Add(a); bverts.Add(b); }
+        // Index only boundary fans once, in the same face order. Scanning the entire
+        // selection separately for every boundary vertex made large extrusions quadratic.
+        var fans = new Dictionary<int, List<int>>(bverts.Count);
+        foreach (var v in bverts) fans.Add(v, new List<int>(4));
+        foreach (var fi in faces)
+            foreach (var v in m.Faces[fi].V)
+                if (fans.TryGetValue(v, out var fan) && (fan.Count == 0 || fan[^1] != fi)) fan.Add(fi);
         var copyOf = new Dictionary<(int V, int Face), int>();
         var pairs = new List<(int Orig, int Copy)>();
         foreach (var v in bverts)
         {
             // region faces around v, joined through edges at v shared by two region faces
-            var around = faces.Where(fi => Array.IndexOf(m.Faces[fi].V, v) >= 0).ToList();
+            var around = fans[v];
             var parent = new Dictionary<int, int>(); foreach (var fi in around) parent[fi] = fi;
             int Find(int x) { while (parent[x] != x) x = parent[x] = parent[parent[x]]; return x; }
             var byEdge = new Dictionary<int, int>(); // other end of an edge at v -> first region face using it
@@ -89,8 +95,6 @@ public static partial class MeshOps
     {
         // only the selected faces' edges are looked at (the whole mesh's edge map cost ~0.5 s on a 500k-polygon room)
         var list = faces.Distinct().ToList();
-        var index = new Dictionary<int, int>(list.Count);
-        for (int i = 0; i < list.Count; i++) index[list[i]] = i;
         var parent = new int[list.Count]; for (int i = 0; i < parent.Length; i++) parent[i] = i;
         int Find(int x) { while (parent[x] != x) { parent[x] = parent[parent[x]]; x = parent[x]; } return x; }
         // faces sharing an edge are one group (like 3ds Max); groups touching at a single corner stay separate

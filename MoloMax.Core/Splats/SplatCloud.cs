@@ -325,6 +325,7 @@ public sealed class SplatCloud
         var c = new SplatCloud { Format = "SPZ v" + version }; c.Alloc(n);
         c.SuggestedRotation = Quaternion.CreateFromAxisAngle(Vector3.UnitX, MathF.PI / 2); // SPZ is right / up / back
         float fscale = 1f / (1 << frac);
+        Span<float> q = stackalloc float[4];
         for (int i = 0; i < n; i++)
         {
             for (int k = 0; k < 3; k++)
@@ -354,7 +355,7 @@ public sealed class SplatCloud
                 // smallest three: 2 bits = index of the largest, then 3 x (9 bit magnitude + sign)
                 uint comp = (uint)(rot[i * 4] | rot[i * 4 + 1] << 8 | rot[i * 4 + 2] << 16 | rot[i * 4 + 3] << 24);
                 int largest = (int)(comp >> 30);
-                Span<float> q = stackalloc float[4]; float sum = 0;
+                float sum = 0;
                 for (int k = 3; k >= 0; k--)
                 {
                     if (k == largest) continue;

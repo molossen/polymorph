@@ -70,7 +70,7 @@ public sealed partial class EditorApp
         if (hubPage != HubPage.Checks) { HubGo(HubPage.Checks); RunGtaChecks(); }
         yield return Frames(40);
         if (checkOpen) { foreach (var x in ClickAt(TutCentre("chk:fixall"))) yield return x; }
-        else { Do("GTA fix all", () => MoloMax.Core.Gta.Check.GtaChecker.FixAll(Scene)); }
+        else { Do("GTA fix all", () => MoloMax.Core.Gta.Check.GtaChecker.FixAll(Scene), anyObject: true); }
         yield return Frames(45);
         checkOpen = false;
         foreach (var x in ClickAt(TutCentre("g:back"))) yield return x;

@@ -9,9 +9,11 @@ namespace MoloMax.Editor;
 /// <summary>Every edit goes through Do() so it lands on the undo stack.</summary>
 public sealed partial class EditorApp
 {
-    void Do(string name, Action action)
+    void Do(string name, Action action) => Do(name, action, anyObject: false);
+
+    void Do(string name, Action action, bool anyObject)
     {
-        Undo.Record(name, Scene);
+        Undo.Record(name, Scene, anyObject);
         lastAdd = null;
         try { action(); }
         catch (Exception e) { SetStatus($"{name} failed: {e.Message}"); }

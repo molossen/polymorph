@@ -19,4 +19,7 @@
     <ProjectReference Include="..\MoloMax.Core\MoloMax.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Update="Fixtures/*.mmx" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

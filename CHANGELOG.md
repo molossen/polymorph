@@ -6,6 +6,7 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 
 | Version | Highlights |
 |---|---|
+| [2.2.4](#224) | Safer saves, mesh fixes and verified FiveM resource copies |
 | [2.2.3](#223) | **Languages**: Polymorph in Français, Español, Deutsch, Italiano, Português, Português (Brasil), Polski, 日本語, 中文. Vertex Color Illum 1 / Illum 2, smooth map with open interiors, safer map save |
 | [2.2.2](#222) | Interior AI in a game building: garage doors found, doors and windows marked by selecting the building's faces, opened windows shown cut in the editor |
 | [2.2.1](#221) | **Interior AI (beta)**: describe a place, get a furnished MLO with the game's own props, also inside a real game building (city hall, bank, police station, office, shops...). Fixes: camera no longer drives away by itself, terrain Paint keeps the ground, terrain mask kept on save and in .mmx files; Molo One Click in the right-click menu |
@@ -57,6 +58,15 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 | [1.0.0](#100) | First public release |
 
 ---
+
+## 2.2.4
+
+- Save scenes through a temporary file and keep the previous save as a backup. Report autosave errors.
+- Preserve cyan vertex colours. Limit the colour repair command to selected meshes. Keep splitting and DDS conversion manual.
+- Detect empty and truncated DDS textures. Stage and verify FiveM resources before replacing the old directory. Keep a backup and leave map restarts to the operator.
+- Fix six mesh editing regressions affecting chamfer, connect and slice. Preserve the input of dense wall cuts and rebuild aligned reveals as quads.
+- Reduce repeated work in extrusion, vertex drawing and undo. Add regression scenes, improve test reporting, and align Windows version metadata.
+- Extend the French interface dictionary.
 
 ## 2.2.3
 

@@ -1,0 +1,18 @@
+name: Core regression tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  core:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet build MoloMax.Core.Tests -c Release
+      - run: dotnet MoloMax.Core.Tests/bin/Release/net10.0/MoloMax.Core.Tests.dll
+      - run: dotnet MoloMax.Core.Tests/bin/Release/net10.0/MoloMax.Core.Tests.dll dense
+      - run: dotnet MoloMax.Core.Tests/bin/Release/net10.0/MoloMax.Core.Tests.dll chamfercases
+      - run: dotnet MoloMax.Core.Tests/bin/Release/net10.0/MoloMax.Core.Tests.dll chaos 100 60 1

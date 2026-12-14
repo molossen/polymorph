@@ -6,8 +6,7 @@ using MoloMax.UI;
 namespace MoloMax.Editor;
 
 /// <summary>
-/// Send to server: exports the resource straight into the local FiveM server's resources folder and, with the
-/// small molomax_bridge resource running there, restarts it in the live server ("ensure"), so the change shows in game.
+/// Stage a resource, keep the previous version and require manual activation for streamed content.
 /// </summary>
 public sealed partial class EditorApp
 {
@@ -23,42 +22,45 @@ public sealed partial class EditorApp
         BakeAllPaint();
         var snapshot = Undo.SnapshotForSave(Scene);
         var folders = renderer.Textures.SearchFolders.ToList();
-        var tmp = Path.Combine(Path.GetTempPath(), "Polymorph", "send");
+        var tmp = Directory.CreateTempSubdirectory("Polymorph-send-").FullName;
+        bool testing = SelfTestDir != null;
         sendStatus = "Exporting..."; sendStatusTime = ImGui.GetTime();
         sendTask = System.Threading.Tasks.Task.Run(() =>
         {
-            if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
-            var rep = GtaExporter.Export(snapshot, tmp, LoadImageRgba, folders, s => sendStatus = "Exporting: " + s);
-            if (!rep.Ok) return rep;
-            sendStatus = "Copying to the server...";
-            var name = Path.GetFileName(rep.ResourceFolder.TrimEnd('\\', '/'));
-            var target = Path.Combine(dest, name);
-            if (Directory.Exists(target)) Directory.Delete(target, true);
-            CopyDir(rep.ResourceFolder, target);
-            rep.Info.Add("Copied to " + target);
-            var url = Settings.ServerRestartUrl;
-            if (!string.IsNullOrWhiteSpace(url))
+            try
             {
-                sendStatus = "Restarting " + name + " in the server...";
+                var rep = GtaExporter.Export(snapshot, tmp, LoadImageRgba, folders, s => sendStatus = "Exporting: " + s);
+                if (!rep.Ok) return rep;
+                sendStatus = "Verifying the resource...";
+                string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(rep.ResourceFolder));
+                var backup = ResourceDeployment.Install(rep.ResourceFolder, dest, name);
+                rep.ResourceFolder = Path.Combine(dest, name);
+                rep.Info.Add("Copied to " + rep.ResourceFolder);
+                if (backup != null) rep.Info.Add("Previous version: " + backup);
+                // Old bridges have no player guard. Never ask them to activate streamed content.
+                var url = Settings.ServerRestartUrl;
+                if (testing || Directory.Exists(Path.Combine(rep.ResourceFolder, "stream")) ||
+                    Directory.EnumerateFiles(rep.ResourceFolder, "*", SearchOption.AllDirectories)
+                        .Any(f => Path.GetExtension(f).ToLowerInvariant() is ".ymap" or ".ytyp" or ".ybn") ||
+                    string.IsNullOrWhiteSpace(url))
+                {
+                    rep.Info.Add("Manual activation required. Wait for an empty server and the end of testing.");
+                    return rep;
+                }
                 try
                 {
                     using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(8) };
                     var full = $"{url.TrimEnd('/')}?res={Uri.EscapeDataString(name)}&key={Uri.EscapeDataString(Settings.ServerKey ?? "")}";
-                    var answer = http.GetStringAsync(full).GetAwaiter().GetResult();
-                    rep.Info.Add("Server: " + answer);
+                    rep.Info.Add("Server: " + http.GetStringAsync(full).GetAwaiter().GetResult());
                 }
-                catch (Exception e) { rep.Warnings.Add("Server not reached (" + e.Message + "). Files are copied: type 'ensure " + name + "' in the server console."); }
+                catch (Exception) { rep.Warnings.Add("Bridge unavailable or activation refused. Files are copied."); }
+                return rep;
             }
-            else rep.Info.Add($"Type 'ensure {name}' in the server console (or install the bridge to do it automatically).");
-            return rep;
+            finally
+            {
+                try { Directory.Delete(tmp, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            }
         });
-    }
-
-    static void CopyDir(string src, string dst)
-    {
-        Directory.CreateDirectory(dst);
-        foreach (var f in Directory.GetFiles(src)) File.Copy(f, Path.Combine(dst, Path.GetFileName(f)), true);
-        foreach (var d in Directory.GetDirectories(src)) CopyDir(d, Path.Combine(dst, Path.GetFileName(d)));
     }
 
     void PumpSend()
@@ -69,7 +71,9 @@ public sealed partial class EditorApp
             try { rep = sendTask.Result; } catch (Exception e) { rep = new ExportReport(); rep.Errors.Add(e.InnerException?.Message ?? e.Message); }
             sendTask = null;
             lastReport = rep;
-            sendStatus = rep.Ok ? (rep.Warnings.Any(w => w.StartsWith("Server not reached")) ? "Copied to the server (restart it by hand)" : "Sent to the server") : "Send failed: " + string.Join(" ", rep.Errors);
+            sendStatus = !rep.Ok ? "Send failed: " + string.Join(" ", rep.Errors)
+                : rep.Info.Any(s => s.StartsWith("Server: ")) ? "Sent to the server"
+                : "Copied. Activate manually when the server is empty and testing has ended.";
             sendStatusTime = ImGui.GetTime();
             SetStatus(sendStatus);
         }
@@ -94,7 +98,7 @@ public sealed partial class EditorApp
         Settings.ServerRestartUrl = "http://127.0.0.1:30120/molomax_bridge/ensure";
         Settings.Save();
         bridgeCfg = $"ensure molomax_bridge\nset molomax_key \"{Settings.ServerKey}\"\nadd_ace resource.molomax_bridge command.ensure allow\nadd_ace resource.molomax_bridge command.refresh allow";
-        try { System.Windows.Forms.Clipboard.SetText(bridgeCfg); } catch { }
+        if (SelfTestDir == null) { try { System.Windows.Forms.Clipboard.SetText(bridgeCfg); } catch { } }
         bridgeOpen = true;
     }
 
@@ -108,7 +112,7 @@ public sealed partial class EditorApp
         ImGui.Text(MoloMax.L.T("molomax_bridge was written into your resources folder."));
         ImGui.Text(MoloMax.L.T("Add these lines to server.cfg (already copied to the clipboard), then restart the server once:"));
         ImGui.InputTextMultiline(MoloMax.L.TL("##cfg"), ref bridgeCfg, 1000, new Vector2(520, 90), ImGuiInputTextFlags.ReadOnly);
-        Ui.TextDisabled("After that, Send to server restarts your resource in the running server by itself.");
+        Ui.TextDisabled("Maps and streamed content require manual activation on an empty server.");
         if (ImGui.Button(MoloMax.L.TL("OK"), new Vector2(120, 0))) bridgeOpen = false;
         ImGui.End();
     }
@@ -125,6 +129,7 @@ SetHttpHandler(function(req, res)
     if key == '' or q.key ~= key then res.writeHead(403); res.send('bad key'); return end
     local name = q.res or ''
     if not name:match('^[%w_%-]+$') then res.writeHead(400); res.send('bad resource name'); return end
+    if #GetPlayers() > 0 then res.writeHead(409); res.send('players connected'); return end
     ExecuteCommand('refresh')
     ExecuteCommand('ensure ' .. name)
     print(('[molomax] ensure %s'):format(name))

@@ -27,6 +27,12 @@ public sealed partial class EditorApp
         double now = ImGui.GetTime();
         if (lastAutosave < 0) lastAutosave = now;
         int min = Settings.AutosaveMinutes;
+        if (autosaveTask is { IsCompleted: true })
+        {
+            SetStatus(autosaveTask.IsCompletedSuccessfully ? $"Autosaved ({DateTime.Now:HH:mm})"
+                : "Autosave failed: " + autosaveTask.Exception?.GetBaseException().Message);
+            autosaveTask = null;
+        }
         if (MapMode) return; // the map is saved as .ymap files, not as a scene
         if (min <= 0 || !Dirty || now - lastAutosave < min * 60 || autosaveTask is { IsCompleted: false } || ModalActive) return;
         lastAutosave = now;
@@ -36,17 +42,10 @@ public sealed partial class EditorApp
         var path = Path.Combine(AutosaveDir, name + "_autosave.mmx");
         autosaveTask = System.Threading.Tasks.Task.Run(() =>
         {
-            try
-            {
-                Directory.CreateDirectory(AutosaveDir);
-                var tmp = path + ".tmp";
-                SceneIO.Save(snap, tmp);
-                File.Move(tmp, path, true);
-                WriteSession(new SessionInfo { Autosave = path, Original = orig, Time = DateTime.Now });
-            }
-            catch { }
+            Directory.CreateDirectory(AutosaveDir);
+            SceneIO.Save(snap, path);
+            WriteSession(new SessionInfo { Autosave = path, Original = orig, Time = DateTime.Now });
         });
-        SetStatus($"Autosaved ({DateTime.Now:HH:mm})");
     }
 
     void WriteSession(SessionInfo info)

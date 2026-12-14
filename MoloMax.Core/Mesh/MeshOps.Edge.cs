@@ -61,13 +61,14 @@ public static partial class MeshOps
                 for (int k = 0; k < N; k++)
                 {
                     int va = groups[gi][k], vb = groups[gi + 1][N - 1 - k];
+                    if (result.Contains(EdgeKey.Make(va, vb))) continue; // already connected across a neighbouring face
                     for (int p = 0; p < pieces.Count; p++)
                     {
                         var (pv, puv, pcol) = pieces[p];
                         int ia = pv.IndexOf(va), ib = pv.IndexOf(vb);
                         if (ia < 0 || ib < 0) continue;
                         if (ia > ib) (ia, ib) = (ib, ia);
-                        if (ib - ia < 2 && !(ia == 0 && ib == pv.Count - 1)) break; // adjacent: nothing to cut
+                        if (ib - ia < 2 || (ia == 0 && ib == pv.Count - 1)) break; // adjacent: nothing to cut
                         var a1 = new List<int>(); var u1 = new List<Vector2>(); var c1 = new List<Vector4>();
                         var a2 = new List<int>(); var u2 = new List<Vector2>(); var c2 = new List<Vector4>();
                         for (int t = ia; t <= ib; t++) { a1.Add(pv[t]); u1.Add(puv[t]); c1.Add(pcol[t]); }

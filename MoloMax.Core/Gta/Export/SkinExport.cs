@@ -52,13 +52,13 @@ public sealed class ModelSkin
             }
             return best;
         }
+        Span<int> bi = stackalloc int[4]; Span<float> bw = stackalloc float[4];
         foreach (var part in model.Parts.Concat(model.Lods.SelectMany(l => l.Parts)))
         {
             part.Blend = new byte[part.Verts.Count * 8];
             for (int v = 0; v < part.Verts.Count; v++)
             {
                 int s = Nearest(part.Verts[v].Position);
-                Span<int> bi = stackalloc int[4]; Span<float> bw = stackalloc float[4];
                 for (int k = 0; k < 4; k++) { bi[k] = s >= 0 ? Idx[s * 4 + k] : -1; bw[k] = s >= 0 && bi[k] >= 0 ? MathF.Max(0, W[s * 4 + k]) : 0; }
                 Pack(bi, bw, part.Blend.AsSpan(v * 8, 8));
             }

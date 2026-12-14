@@ -141,10 +141,20 @@ public sealed class TextureBank
     /// <summary>Reads the size, mip count and format of a legacy DDS.</summary>
     public static bool DdsInfo(byte[] d, out int w, out int h, out int mips, out string fmt)
     {
+        return DdsInfo(d, d?.LongLength ?? 0, out w, out h, out mips, out fmt);
+    }
+
+    // The checker reads only the header, so validate the payload against the real file size.
+    public static bool DdsInfo(byte[] d, long size, out int w, out int h, out int mips, out string fmt)
+    {
         w = h = mips = 0; fmt = null;
         if (d == null || d.Length < 128 || BitConverter.ToUInt32(d, 0) != 0x20534444) return false;
         h = (int)BitConverter.ToUInt32(d, 12); w = (int)BitConverter.ToUInt32(d, 16);
-        mips = Math.Max(1, (int)BitConverter.ToUInt32(d, 28));
+        if (BitConverter.ToUInt32(d, 4) != 124 || BitConverter.ToUInt32(d, 76) != 32 ||
+            w < 1 || h < 1 || w > 65535 || h > 65535) return false;
+        uint levels = BitConverter.ToUInt32(d, 28);
+        if (levels > 1 + BitOperations.Log2((uint)Math.Max(w, h))) return false;
+        mips = Math.Max(1, (int)levels);
         uint pfFlags = BitConverter.ToUInt32(d, 80), fourcc = BitConverter.ToUInt32(d, 84), bits = BitConverter.ToUInt32(d, 88);
         if ((pfFlags & 4) != 0)
         {
@@ -157,10 +167,19 @@ public sealed class TextureBank
                 0x32495441 => "D3DFMT_ATI2",
                 _ => null,
             };
-            return fmt != null;
+            if (fmt == null) return false;
         }
-        if (bits == 32) { fmt = "D3DFMT_A8R8G8B8"; return true; }
-        if (bits == 8) { fmt = "D3DFMT_L8"; return true; }
-        return false;
+        else if (bits == 32) fmt = "D3DFMT_A8R8G8B8";
+        else if (bits == 8) fmt = "D3DFMT_L8";
+        else return false;
+        long remaining = size - 128;
+        int blockBytes = fmt is "D3DFMT_DXT1" or "D3DFMT_ATI1" ? 8 : 16;
+        for (int level = 0; level < mips; level++)
+        {
+            long x = Math.Max(1, w >> level), y = Math.Max(1, h >> level);
+            remaining -= (pfFlags & 4) != 0 ? ((x + 3) / 4) * ((y + 3) / 4) * blockBytes : x * y * (bits / 8);
+            if (remaining < 0) return false;
+        }
+        return true;
     }
 }
