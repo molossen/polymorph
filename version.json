@@ -1,7 +1,7 @@
 {
-  "version": "2.2.2",
-  "setup": "https://molossen.github.io/polymorph/Polymorph-Setup-2.2.2.exe",
-  "size": 64555648,
-  "sha256": "23b881411e9bedfdc7e502a12640504abf1d25ec6d5af5ce10af8aa1f53e555f",
-  "notes": "- Interior AI: garage doors found, never taken as the entrance\n- Mark doors and windows yourself: select the building's faces and say what they are\n- The building shown with its opened doors and windows cut before export\n- The house's floor read from its front doors; a front door in a porch is found\n- Fix: edit mode from the Interior AI window no longer stops Polymorph\n- Polymorph Discord: https://discord.gg/RWB28mvJU9"
+  "version": "2.2.4",
+  "setup": "https://molossen.github.io/polymorph/Polymorph-Setup-2.2.4.exe",
+  "size": 64635552,
+  "sha256": "ee1f8c3cae4116483e222636d982de4b031b39ddc235fdeac6a5b82e1ce10829",
+  "notes": "- Safer scene saves and backups. Failed saves preserve the previous file.\n- Fixes for chamfers, edge connections, slicing and dense wall openings.\n- Faster extrusion and vertex display on large meshes.\n- Vertex colour repair respects the selection and preserves cyan.\n- Verified FiveM copies with backups. Activate maps manually when the server is empty.\n- Expanded French interface and stricter DDS checks."
 }
