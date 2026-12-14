@@ -1,7 +1,7 @@
 {
-  "version": "2.2.5",
-  "setup": "https://molossen.github.io/polymorph/Polymorph-Setup-2.2.5.exe",
-  "size": 64617267,
-  "sha256": "afd758ee659d8d27f1b5a8a70f64042ecdeb4bbb56e30769425aad12267dd4d4",
-  "notes": "- Empty Drawables now have a red triangle in the Scene Explorer. A collision alone or a mesh with no faces leaves it red.\n- Adding a model turns the triangle yellow again. Hidden and nested meshes count even when the list is filtered."
+  "version": "2.2.6",
+  "setup": "https://molossen.github.io/polymorph/Polymorph-Setup-2.2.6.exe",
+  "size": 64657251,
+  "sha256": "5c2d0299e5f39d8480470a1d1530a1c392d5fb05ed610ef998cc30c67359581a",
+  "notes": "- Create a custom timecycle for each MLO room. Export includes the XML, room references and fxmanifest.lua entries.\n- Set up the optional FiveM preview from Preferences or the MLO panel. In-game preview is experimental.\n- The Asset Browser remembers the last game category and displays cached pictures while GTA opens."
 }
