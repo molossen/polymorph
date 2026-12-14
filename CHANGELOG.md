@@ -6,6 +6,7 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 
 | Version | Highlights |
 |---|---|
+| [2.2.7](#227) | Floating panel input and YTYP physics links for props with embedded collision |
 | [2.2.6](#226) | Custom MLO room timecycles, optional FiveM preview setup and faster Asset Browser reopening |
 | [2.2.5](#225) | Red triangles for empty Drawables in the Scene Explorer |
 | [2.2.4](#224) | Safer saves, mesh fixes and verified FiveM resource copies |
@@ -60,6 +61,12 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 | [1.0.0](#100) | First public release |
 
 ---
+
+## 2.2.7
+
+- Floating panels, including the Asset Browser, respond to hover and clicks again after you return to the 3D view, even when a panel extends beyond the editor window.
+- When a prop is exported as a new YDR with embedded collision, its YTYP physics dictionary now points to the exported model name. Re-export affected projects and replace the old export. Existing game references, separate MLO collision files and archetype flags are unchanged.
+- Verified by reading back the exported YDR, YTYP and YMAP files for three props, including `prop_table_04`. Collision behavior in FiveM still needs in-game confirmation.
 
 ## 2.2.6
 
