@@ -1,7 +1,7 @@
 {
-  "version": "2.2.6",
-  "setup": "https://molossen.github.io/polymorph/Polymorph-Setup-2.2.6.exe",
-  "size": 64657251,
-  "sha256": "5c2d0299e5f39d8480470a1d1530a1c392d5fb05ed610ef998cc30c67359581a",
-  "notes": "- Create a custom timecycle for each MLO room. Export includes the XML, room references and fxmanifest.lua entries.\n- Set up the optional FiveM preview from Preferences or the MLO panel. In-game preview is experimental.\n- The Asset Browser remembers the last game category and displays cached pictures while GTA opens."
+  "version": "2.2.7",
+  "setup": "https://molossen.github.io/polymorph/Polymorph-Setup-2.2.7.exe",
+  "size": 64632773,
+  "sha256": "0f6baf4d0afe06ad7e064f4862803b9b95678785af84e62a1588c767d1800118",
+  "notes": "- Floating panels such as the Asset Browser respond again after you click in the 3D view.\r\n- Export links embedded prop collisions to the exported YDR name in the YTYP. Re-export affected projects. In-game verification is still pending."
 }
