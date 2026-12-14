@@ -174,6 +174,7 @@ public sealed partial class EditorApp
         T("MY KEYS: record my own key, replace and free keymap keys, Ctrl+X cut, export / import", MyKeysTest);
         T("VIEW RADIUS: in MODEL mode only what is near the camera is drawn and picked", ViewRadiusModelTest);
         T("BIG SCENE UNDO: delete and Ctrl+Z stay quick on a very big scene", BigSceneUndoTest);
+        T("PANEL OVERLAP: floating Assets still takes input over the active main window", PanelOverlapTest);
         T("PANELS OUTSIDE: a panel dragged out of the window becomes a window of its own, and comes back inside", PanelsOutsideTest);
         T("scale box: drag a side, a corner, in edit mode", ScaleBoxTest);
         T("edge click inside a room: edges with one end behind the camera, overlapping piece", EdgeInsideTest);

@@ -913,6 +913,85 @@ public sealed partial class EditorApp
         Undo.Clear();
     }
 
+    readonly (Vector2 Center, bool Hovered)[] stFolderRows = new (Vector2, bool)[2];
+
+    IEnumerable<object> PanelOverlapTest()
+    {
+        Fresh();
+        var ws = form.WindowState; var bounds = form.Bounds;
+        var folders = Settings.AssetFolders.ToArray();
+        bool topMost = form.TopMost;
+        var old = (Settings.AssetsDocked, Settings.AssetGameFamily, assetSource, assetFamily, assetRestored, UI.ImGuiBackend.SyntheticInput);
+        try
+        {
+            var scr = System.Windows.Forms.Screen.FromControl(form).WorkingArea;
+            form.WindowState = System.Windows.Forms.FormWindowState.Normal;
+            form.Bounds = new System.Drawing.Rectangle(scr.X + 20, scr.Y + 20, (int)(scr.Width * 0.7f), (int)(scr.Height * 0.7f));
+            yield return Frames(12);
+            Settings.AssetsDocked = false;
+            Settings.AssetFolders.Clear();
+            foreach (var name in new[] { "folderA", "folderB" })
+                Settings.AssetFolders.Add(Directory.CreateDirectory(StPath(name)).FullName);
+            assetRestored = true;
+            assetSource = assetFamily = 0;
+            OpenAssetBrowser();
+            assetPlace = (new Vector2(88, gpu.Height - 420), new Vector2(780, 390));
+            yield return Frames(10);
+            UI.ImGuiBackend.SyntheticInput = true;
+            var grab = assetWinPos + new Vector2(120, 10);
+            PostMouse(0x200, grab, 0); yield return Frames(3);
+            PostMouse(0x201, grab, 1); yield return Frames(3);
+            for (int step = 1; step <= 10; step++)
+            {
+                PostMouse(0x200, grab + new Vector2(0, step * 19), 1);
+                yield return Frames(2);
+            }
+            PostMouse(0x202, grab + new Vector2(0, 190), 0); yield return Frames(8);
+            var panel = form.OwnedForms.FirstOrDefault(w => w.Visible && w.ClientSize.Width == 780);
+            Expect(panel != null, "Assets crosses the bottom edge in a separate native window");
+            if (panel == null) yield break;
+            var panelId = imgui.OutsideWindowRects.First(r => r.Screen == panel.Bounds).Id;
+            // Keep the test above unrelated applications for the native hit test.
+            form.TopMost = true; yield return Frames(4);
+            foreach (int i in new[] { 1, 0 })
+            {
+                panel.Activate(); panel.Focus(); yield return Frames(5);
+                form.Activate(); form.Focus(); yield return Frames(5);
+                var scene = new Vector2(gpu.Width / 2, gpu.Height / 3);
+                PostMouse(0x200, scene, 0); yield return Frames(3);
+                PostMouse(0x201, scene, 1); yield return Frames(2);
+                PostMouse(0x202, scene, 0); yield return Frames(3);
+                Expect(ImGuiNET.ImGui.GetIO().MouseHoveredViewport == ImGuiNET.ImGui.GetMainViewport().ID, "mouse routed back to the main viewport");
+                var target = stFolderRows[i].Center;
+                var client = new System.Drawing.Point((int)target.X, (int)target.Y);
+                var screen = form.PointToScreen(client);
+                Expect(imgui.MouseViewport(screen) == panelId, "Windows hit test finds Assets over the focused editor");
+                var local = panel.PointToClient(screen);
+                Expect(form.ClientRectangle.Contains(client) && panel.ClientRectangle.Contains(local),
+                    $"folder {i} is over the main window at {client}");
+                void Send(int msg, int buttons) => PostMessage(panel.Handle, msg, (IntPtr)buttons, (IntPtr)((local.Y << 16) | (local.X & 0xFFFF)));
+                Send(0x200, 0); yield return Frames(4);
+                Expect(ImGuiNET.ImGui.GetIO().MouseHoveredViewport == panelId, "mouse routed to Assets before clicking");
+                Expect(stFolderRows[i].Hovered, $"folder {i} highlights after focusing the scene");
+                Send(0x201, 1); yield return Frames(3);
+                Send(0x202, 0); yield return Frames(4);
+                Expect(assetsOpen && assetSource == 0 && assetFamily == i && !panel.IsDisposed, $"folder {i} selected without reopening Assets");
+            }
+        }
+        finally
+        {
+            assetsOpen = false;
+            assetKey = null;
+            form.TopMost = topMost;
+            Settings.AssetFolders.Clear();
+            foreach (var folder in folders) Settings.AssetFolders.Add(folder);
+            (Settings.AssetsDocked, Settings.AssetGameFamily, assetSource, assetFamily, assetRestored, UI.ImGuiBackend.SyntheticInput) = old;
+            Settings.Save();
+            form.Bounds = bounds; form.WindowState = ws;
+        }
+        yield return Frames(8);
+    }
+
     IEnumerable<object> PanelsOutsideTest()
     {
         Fresh();

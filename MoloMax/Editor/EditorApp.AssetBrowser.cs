@@ -145,6 +145,8 @@ public sealed partial class EditorApp
         {
             var f = Settings.AssetFolders[i];
             if (ImGui.Selectable(Path.GetFileName(f.TrimEnd('\\', '/')) + "##af" + i, assetSource == 0 && assetFamily == i)) SelectAssetSource(0, i);
+            if (SelfTestDir != null && i < 2)
+                stFolderRows[i] = ((ImGui.GetItemRectMin() + ImGui.GetItemRectMax()) * 0.5f, ImGui.IsItemHovered());
             if (ImGui.IsItemHovered()) Ui.SetTooltip(f);
             if (ImGui.BeginPopupContextItem("##afctx" + i))
             {

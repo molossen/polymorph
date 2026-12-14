@@ -41,7 +41,7 @@ public sealed partial class ImGuiBackend
     {
         public ImGuiBackend Owner2; public uint Id; public ImGuiViewportFlags Flags;
         public SwapChain Swap; public RenderTargetView Rtv;
-        public bool NoActivate;
+        public bool NoActivate => (Flags & (ImGuiViewportFlags.NoFocusOnAppearing | ImGuiViewportFlags.NoInputs)) != 0;
         public VpWindow()
         {
             FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual;
@@ -66,6 +66,8 @@ public sealed partial class ImGuiBackend
         const int WM_MOUSEACTIVATE = 0x21, MA_NOACTIVATE = 3;
         protected override void WndProc(ref System.Windows.Forms.Message m)
         {
+            // A moving panel or tooltip must not hide the drop target beneath it.
+            if (m.Msg == 0x84 && (Flags & ImGuiViewportFlags.NoInputs) != 0) { m.Result = (IntPtr)(-1); return; } // WM_NCHITTEST, HTTRANSPARENT
             if (m.Msg == WM_MOUSEACTIVATE && NoActivate) { m.Result = (IntPtr)MA_NOACTIVATE; return; }
             base.WndProc(ref m);
         }
@@ -98,7 +100,17 @@ public sealed partial class ImGuiBackend
         pio.Platform_SetWindowPos = Fp<VpVecFn>((vp, p) => { try { if (Win(vp) is { } w) { var s = new System.Drawing.Point(origin.X + (int)MathF.Round(p.X), origin.Y + (int)MathF.Round(p.Y)); if (w.Location != s) w.Location = s; } } catch { } });
         pio.Platform_SetWindowSize = Fp<VpVecFn>((vp, s) => { try { if (Win(vp) is { } w) { var z = new System.Drawing.Size(Math.Max(1, (int)s.X), Math.Max(1, (int)s.Y)); if (w.ClientSize != z) w.ClientSize = z; } } catch { } });
         pio.Platform_SetWindowFocus = Fp<VpFn>(vp => { try { if (Win(vp) is { } w && !w.NoActivate) w.Activate(); } catch { } });
-        pio.Platform_GetWindowFocus = Fp<VpBoolFn>(vp => { try { return (byte)(Win(vp) is { } w ? (Form.ActiveForm == w ? 1 : 0) : (Form.ActiveForm == mainHost ? 1 : 0)); } catch { return 0; } });
+        pio.Platform_GetWindowFocus = Fp<VpBoolFn>(vp =>
+        {
+            try
+            {
+                Control target = Win(vp) ?? mainHost;
+                // Self tests can switch focus between controls without being the foreground application.
+                bool focused = SyntheticInput ? target.Focused : Form.ActiveForm == target;
+                return (byte)(focused ? 1 : 0);
+            }
+            catch { return 0; }
+        });
         pio.Platform_GetWindowMinimized = Fp<VpBoolFn>(vp => { try { return (byte)(Win(vp) == null && mainHost is Form f && f.WindowState == FormWindowState.Minimized ? 1 : 0); } catch { return 0; } });
         pio.Platform_SetWindowTitle = Fp<VpStrFn>((vp, s) => { });
         ImGuiPlatformIO_Set_Platform_GetWindowPos((IntPtr)pio.NativePtr, Fp<VpOutFn>((vp, o) =>
@@ -122,6 +134,7 @@ public sealed partial class ImGuiBackend
         var main = ImGui.GetMainViewport();
         main.PlatformHandle = main.PlatformHandleRaw = host.Handle;
         UpdateMonitors();
+        io.BackendFlags |= ImGuiBackendFlags.HasMouseHoveredViewport;
         ViewportsOn = true;
     }
 
@@ -140,7 +153,6 @@ public sealed partial class ImGuiBackend
         var w = new VpWindow
         {
             Owner2 = this, Id = vp.ID, Flags = vp.Flags,
-            NoActivate = vp.Flags.HasFlag(ImGuiViewportFlags.NoFocusOnAppearing) || vp.Flags.HasFlag(ImGuiViewportFlags.NoInputs),
             Location = new System.Drawing.Point(origin.X + (int)vp.Pos.X, origin.Y + (int)vp.Pos.Y),
             ClientSize = new System.Drawing.Size(Math.Max(1, (int)vp.Size.X), Math.Max(1, (int)vp.Size.Y)),
         };
@@ -179,7 +191,7 @@ public sealed partial class ImGuiBackend
     {
         if (Win(vpPtr) is not { } w) return;
         w.Show();
-        if (w.Flags.HasFlag(ImGuiViewportFlags.TopMost)) w.TopMost = true;
+        if ((w.Flags & ImGuiViewportFlags.TopMost) != 0) w.TopMost = true;
     }
 
     void ResizeSwap(VpWindow w, int width, int height)
@@ -199,6 +211,7 @@ public sealed partial class ImGuiBackend
     {
         if (Win(vpPtr) is not { Rtv: not null } w) return;
         var vp = new ImGuiViewportPtr((ImGuiViewport*)vpPtr);
+        w.Flags = vp.Flags; // NoInputs is temporary while dragging a panel out of the main window.
         ResizeSwap(w, (int)vp.Size.X, (int)vp.Size.Y);
         ctx.OutputMerger.SetRenderTargets(w.Rtv);
         if (!vp.Flags.HasFlag(ImGuiViewportFlags.NoRendererClear))
@@ -221,6 +234,15 @@ public sealed partial class ImGuiBackend
             for (int i = 1; i < pio.Viewports.Size; i++) pio.Viewports[i].PlatformRequestMove = true;
         }
         origin = o; originKnown = true;
+        // A panel can appear or move under a stationary cursor.
+        if (!SyntheticInput)
+        {
+            var io = ImGui.GetIO();
+            if (vpWindows.Count != 0)
+                io.AddMouseViewportEvent(MouseViewport(Cursor.Position));
+            else if (io.MouseHoveredViewport != ImGui.GetMainViewport().ID)
+                io.AddMouseViewportEvent(ImGui.GetMainViewport().ID);
+        }
         UpdateMonitors();
     }
 
@@ -271,13 +293,63 @@ public sealed partial class ImGuiBackend
     public int OutsideWindows => vpWindows.Count(w => !w.Value.IsDisposed && w.Value.Visible);
     public IEnumerable<(System.Drawing.Rectangle Screen, uint Id)> OutsideWindowRects => vpWindows.Values.Where(w => !w.IsDisposed && w.Visible).Select(w => (w.Bounds, w.Id)).ToList();
 
+    [DllImport("user32.dll")]
+    static extern IntPtr WindowFromPoint(System.Drawing.Point point);
+
+    // An owned panel stays above its owner even after the scene gains focus. Use Windows'
+    // hit test instead of inferring stacking order from focus, including during mouse capture.
+    internal uint MouseViewport(System.Drawing.Point screen, Control sender = null)
+    {
+        var hwnd = WindowFromPoint(screen);
+        if (hwnd == mainHost.Handle) return ImGui.GetMainViewport().ID;
+        if (Control.FromHandle(hwnd) is VpWindow w && w.Owner2 == this)
+            return (w.Flags & ImGuiViewportFlags.NoInputs) == 0 ? w.Id : 0;
+        // Posted input can target a background window covered by another application.
+        if (SyntheticInput && sender != null)
+        {
+            if (sender is VpWindow target) return target.Id;
+            if (mainHost.ClientRectangle.Contains(mainHost.PointToClient(screen))) return ImGui.GetMainViewport().ID;
+            foreach (var panel in vpWindows.Values)
+                if (panel.Visible && (panel.Flags & ImGuiViewportFlags.NoInputs) == 0 && panel.Bounds.Contains(screen)) return panel.Id;
+        }
+        return 0;
+    }
+
+    void HookMouse(Control c)
+    {
+        void Position(MouseEventArgs e)
+        {
+            var io = ImGui.GetIO();
+            var pos = e.Location;
+            if (ViewportsOn)
+            {
+                if (vpWindows.Count == 0 && c == mainHost)
+                    io.AddMouseViewportEvent(ImGui.GetMainViewport().ID);
+                else
+                {
+                    var screen = c.PointToScreen(pos);
+                    if (c != mainHost) pos = mainHost.PointToClient(screen);
+                    io.AddMouseViewportEvent(MouseViewport(screen, c));
+                }
+            }
+            io.AddMousePosEvent(pos.X, pos.Y);
+        }
+        void Button(MouseEventArgs e, bool down)
+        {
+            int button = Btn(e.Button);
+            if (!Live || button < 0) return;
+            Position(e); // A click can arrive without a preceding move.
+            ImGui.GetIO().AddMouseButtonEvent(button, down);
+        }
+        c.MouseDown += (_, e) => Button(e, true);
+        c.MouseUp += (_, e) => Button(e, false);
+        c.MouseMove += (_, e) => { if (Live) Position(e); };
+        c.MouseWheel += (_, e) => { if (Live) { Position(e); ImGui.GetIO().AddMouseWheelEvent(0, e.Delta / 120f); } };
+    }
+
     void HookViewportInput(VpWindow w)
     {
-        Vector2 V(MouseEventArgs e) { var p = w.PointToScreen(new System.Drawing.Point(e.X, e.Y)); return new Vector2(p.X - origin.X, p.Y - origin.Y); }
-        w.MouseDown += (_, e) => { if (!Live) return; int b = Btn(e.Button); if (b >= 0) { var io = ImGui.GetIO(); io.AddMouseViewportEvent(w.Id); io.AddMousePosEvent(V(e).X, V(e).Y); io.AddMouseButtonEvent(b, true); } };
-        w.MouseUp += (_, e) => { if (!Live) return; int b = Btn(e.Button); if (b >= 0) { var io = ImGui.GetIO(); io.AddMousePosEvent(V(e).X, V(e).Y); io.AddMouseButtonEvent(b, false); } };
-        w.MouseMove += (_, e) => { if (!Live) return; var v = V(e); ImGui.GetIO().AddMousePosEvent(v.X, v.Y); };
-        w.MouseWheel += (_, e) => { if (Live) ImGui.GetIO().AddMouseWheelEvent(0, e.Delta / 120f); };
+        HookMouse(w);
         w.KeyPress += (_, e) => { if (Live) ImGui.GetIO().AddInputCharacter(e.KeyChar); };
         w.KeyDown += (_, e) => { if (Live) { Key(e, true); e.Handled = true; if (e.Alt) e.SuppressKeyPress = true; } };
         w.KeyUp += (_, e) => { if (Live) Key(e, false); };
