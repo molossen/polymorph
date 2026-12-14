@@ -1,7 +1,7 @@
 {
-  "version": "2.2.4",
-  "setup": "https://molossen.github.io/polymorph/Polymorph-Setup-2.2.4.exe",
-  "size": 64635552,
-  "sha256": "ee1f8c3cae4116483e222636d982de4b031b39ddc235fdeac6a5b82e1ce10829",
-  "notes": "- Safer scene saves and backups. Failed saves preserve the previous file.\n- Fixes for chamfers, edge connections, slicing and dense wall openings.\n- Faster extrusion and vertex display on large meshes.\n- Vertex colour repair respects the selection and preserves cyan.\n- Verified FiveM copies with backups. Activate maps manually when the server is empty.\n- Expanded French interface and stricter DDS checks."
+  "version": "2.2.5",
+  "setup": "https://molossen.github.io/polymorph/Polymorph-Setup-2.2.5.exe",
+  "size": 64617267,
+  "sha256": "afd758ee659d8d27f1b5a8a70f64042ecdeb4bbb56e30769425aad12267dd4d4",
+  "notes": "- Empty Drawables now have a red triangle in the Scene Explorer. A collision alone or a mesh with no faces leaves it red.\n- Adding a model turns the triangle yellow again. Hidden and nested meshes count even when the list is filtered."
 }
