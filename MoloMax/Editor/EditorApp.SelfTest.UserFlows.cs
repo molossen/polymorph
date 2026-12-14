@@ -23,6 +23,7 @@ public sealed partial class EditorApp
         T("USER: walk with the arrows, then orbit with the mouse: the walk mode leaves (orbit distance back); Ctrl+arrow never walks", UserWalkLeaves);
         T("USER: dense room mesh in vertex mode: every point shown, Drawable row + eye hides it, Separate from points", UserDenseDrawable);
         T("USER: a joined building of 180 000+ points in vertex mode: points shown all over it, not only around the mouse", UserHugeTicks);
+        T("USER: empty Drawable triangles follow mesh contents even when filtered", UserEmptyDrawable);
         T("USER: detach faces, make a Drawable of them, click the eye of its mesh row (selected or not, from face mode): it hides", UserDetachEye);
         T("USER: Join (Ctrl+J) with Drawable nodes selected: the meshes join into a mesh, never into the node; hidden ones stay out", UserJoinNodes);
         T("USER: after an undo / redo (the objects are new copies), the eye of a row still hides the real object", UserEyeAfterUndo);
@@ -324,6 +325,49 @@ public sealed partial class EditorApp
             SetLevel(SubObject.Object);
         }
         finally { UI.ImGuiBackend.SyntheticInput = false; }
+    }
+
+    IEnumerable<object> UserEmptyDrawable()
+    {
+        Fresh();
+        ShowExplorer = true;
+        var target = Scene.Add("facade_02c", new PolyMesh(), Vector3.Zero, GtaObjectType.Model);
+        var mesh = Scene.Add("panneau_high_0", Primitives.Box(1,1,1), Vector3.Zero);
+        Scene.SetParent(mesh, target);
+        var empty = Scene.Add("facade_vide", new PolyMesh(), Vector3.Zero, GtaObjectType.Model);
+        var col = Scene.Add("facade_collision", new PolyMesh(), Vector3.Zero, GtaObjectType.Model);
+        Scene.SetParent(Scene.Add("collision", Primitives.Box(1,1,1), Vector3.UnitX, GtaObjectType.Collision), col);
+        var group = Scene.Add("facade_groupe", new PolyMesh(), Vector3.Zero, GtaObjectType.Model);
+        var nested = Scene.Add("support", new PolyMesh(), Vector3.Zero, GtaObjectType.Model);
+        Scene.SetParent(nested, group);
+        var hidden = Scene.Add("vitre", Primitives.Box(1,1,1), Vector3.UnitY);
+        hidden.Hidden = true;
+        Scene.SetParent(hidden, nested);
+        closedObjs.Add(group.Id);
+        yield return Frames(5);
+        Expect(HasDrawableMesh(target.Id) && !HasDrawableMesh(empty.Id), "full and empty Drawables differ");
+        Expect(!HasDrawableMesh(col.Id), "collision alone is not a model");
+        Expect(HasDrawableMesh(group.Id), "hidden nested mesh counts in a collapsed Drawable");
+        yield return Shot("drawable_full");
+        Do("Detach mesh", () => Scene.SetParent(mesh, null));
+        yield return Frames(4);
+        Expect(!HasDrawableMesh(target.Id), "detaching the last mesh turns the triangle red");
+        yield return Shot("drawable_empty");
+        DoUndo(); yield return Frames(4);
+        Expect(HasDrawableMesh(target.Id), "undo restores the yellow triangle");
+        DoRedo(); yield return Frames(4);
+        Expect(!HasDrawableMesh(target.Id), "redo restores the red triangle");
+        Scene.SetParent(Scene.Find(mesh.Id), Scene.Find(target.Id));
+        explorerFilter = "facade";
+        yield return Frames(4);
+        Expect(HasDrawableMesh(target.Id) && !HasDrawableMesh(col.Id), "search hides mesh rows without changing triangles");
+        yield return Shot("drawable_filtered");
+        explorerFilter = "";
+        var attached = Scene.Find(mesh.Id);
+        attached.Mesh = new PolyMesh(); attached.Touch();
+        yield return Frames(4);
+        Expect(!HasDrawableMesh(target.Id), "a mesh with no faces leaves the Drawable empty");
+        closedObjs.Remove(group.Id);
     }
 
     IEnumerable<object> UserDetachEye()

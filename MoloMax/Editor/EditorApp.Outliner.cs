@@ -524,7 +524,7 @@ public sealed partial class EditorApp
         }
         var dl = ImGui.GetWindowDrawList();
         float x = min.X + ImGui.GetTreeNodeToLabelSpacing(), lh = ImGui.GetTextLineHeight();
-        DrawTypeIcon(dl, o, kids.Count > 0, new Vector2(x, min.Y + 1), lh);
+        DrawTypeIcon(dl, o, new Vector2(x, min.Y + 1), lh);
         // instances: name in light blue (3ds Max shows instances in bold), count at the right
         uint nameCol = o.Hidden ? ImGui.GetColorU32(ImGuiCol.TextDisabled) : inst > 1 ? ImGui.ColorConvertFloat4ToU32(ColInstance) : ImGui.GetColorU32(ImGuiCol.Text);
         dl.AddText(new Vector2(x + 18, min.Y), nameCol, o.Name);
@@ -817,8 +817,22 @@ public sealed partial class EditorApp
         dl.AddRectFilled(new Vector2(p.X, y0 + 2), new Vector2(p.X + 14, y1), c, 1.5f);
     }
 
+    static readonly Vector4 ColEmptyDrawable = new(1f, 0.25f, 0.25f, 1f);
+
+    // The filtered outliner is flat. Use the full hierarchy, including hidden meshes and collapsed branches.
+    bool HasDrawableMesh(int id, int depth = 0)
+    {
+        if (depth >= 64 || !kidsOf.TryGetValue(id, out var children)) return false;
+        foreach (var child in children)
+        {
+            if (child.GtaType == GtaObjectType.Drawable && !child.IsBone && child.Mesh.Faces.Count > 0) return true;
+            if (HasDrawableMesh(child.Id, depth + 1)) return true;
+        }
+        return false;
+    }
+
     /// <summary>3ds Max / GIMS look: a model (parent) gets the GTA triangle, meshes a dot, collisions a wire box.</summary>
-    static void DrawTypeIcon(ImDrawListPtr dl, SceneObject o, bool parent, Vector2 p, float h)
+    void DrawTypeIcon(ImDrawListPtr dl, SceneObject o, Vector2 p, float h)
     {
         var ctr = p + new Vector2(7, h * 0.52f);
         uint c;
@@ -850,18 +864,13 @@ public sealed partial class EditorApp
                 dl.AddLine(ctr + new Vector2(-6, -3), ctr + new Vector2(6, 6), c, 1f);
                 break;
             case GtaObjectType.Model: // GIMS drawable: right-angle triangle
-                c = ImGui.ColorConvertFloat4ToU32(ColFolder);
+                c = ImGui.ColorConvertFloat4ToU32(HasDrawableMesh(o.Id) ? ColFolder : ColEmptyDrawable);
                 dl.AddTriangle(ctr + new Vector2(-6, 6), ctr + new Vector2(-6, -6), ctr + new Vector2(6, 6), c, 1.6f);
                 dl.AddLine(ctr + new Vector2(-6, 1), ctr + new Vector2(-1, 6), c, 1f);
                 break;
             default:
                 c = ImGui.GetColorU32(ImGuiCol.Text, 0.85f);
-                if (false && parent)
-                {
-                    dl.AddTriangle(ctr + new Vector2(-6, 6), ctr + new Vector2(-6, -6), ctr + new Vector2(6, 6), c, 1.4f);
-                    dl.AddLine(ctr + new Vector2(-6, 1), ctr + new Vector2(-1, 6), c, 1f);
-                }
-                else dl.AddCircleFilled(ctr, 4f, c);
+                dl.AddCircleFilled(ctr, 4f, c);
                 break;
         }
     }
