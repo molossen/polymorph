@@ -404,6 +404,7 @@ public sealed partial class EditorApp
         Ui.TextColored(HubAccent, $"{lay.Rooms.Count - 1} room(s), {lay.Portals.Count} portal(s), {lay.ExitPortals} to the outside");
         foreach (var wmsg in lay.Warnings) { ImGui.PushTextWrapPos(); Ui.TextColored(new Vector4(1f, 0.8f, 0.35f, 1), "! " + wmsg); ImGui.PopTextWrapPos(); }
 
+        RoomTimecyclePanel(lay);
         if (Ui.Header("Rooms", ImGuiTreeNodeFlags.DefaultOpen) && ImGui.BeginTable("rooms", 3, ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersInnerV))
         {
             ImGui.TableSetupColumn("#", ImGuiTableColumnFlags.WidthFixed, 22);
@@ -427,10 +428,11 @@ public sealed partial class EditorApp
                 {
                     ImGui.SetNextItemWidth(-1);
                     string tc = r.Source.Gta.RoomTimecycle ?? "";
-                    if (ImGui.BeginCombo(MoloMax.L.TL("##tc"), tc.Length == 0 ? "(none)" : tc))
+                    if (ImGui.BeginCombo(MoloMax.L.TL("##tc"), r.Source.Gta.CustomTimecycle != null ? L.T("Custom ambience") : tc.Length == 0 ? "(none)" : tc))
                     {
                         foreach (var t in Timecycles)
-                            if (ImGui.Selectable(t.Length == 0 ? "(none)" : t, t == tc)) { r.Source.Gta.RoomTimecycle = t; Dirty = true; hubLayout = null; }
+                            if (ImGui.Selectable(t.Length == 0 ? "(none)" : t, r.Source.Gta.CustomTimecycle == null && t == tc))
+                                Do("Room timecycle", () => { r.Source.Gta.RoomTimecycle = t; r.Source.Gta.CustomTimecycle = null; hubLayout = null; });
                         ImGui.EndCombo();
                     }
                 }
@@ -680,10 +682,13 @@ public sealed partial class EditorApp
         }
         if (o.GtaType == GtaObjectType.MloRoom)
         {
+            if (o.Gta.CustomTimecycle != null && ImGui.Button(L.TL("Custom ambience"))) OpenHub((int)HubPage.Mlo);
+            ImGui.BeginDisabled(objs.Any(x => x.Gta.CustomTimecycle != null));
             Label("Timecycle");
             string tc = o.Gta.RoomTimecycle ?? "";
             if (ImGui.InputText(MoloMax.L.TL("##rtc"), ref tc, 64)) foreach (var x in objs) x.Gta.RoomTimecycle = tc;
             if (ImGui.BeginCombo(MoloMax.L.TL("##rtcpick"), "pick a timecycle...")) { foreach (var tcn in Timecycles) if (ImGui.Selectable(tcn.Length == 0 ? "(none)" : tcn)) foreach (var x in objs) x.Gta.RoomTimecycle = tcn; ImGui.EndCombo(); }
+            ImGui.EndDisabled();
             if (ImGui.TreeNode(MoloMax.L.TL("Room flags")))
             {
                 uint f = o.Gta.RoomFlags;

@@ -1,0 +1,5 @@
+fx_version 'cerulean'
+game 'gta5'
+description 'Polymorph room timecycle preview - test server only'
+server_script 'server.js'
+client_script 'client.js'

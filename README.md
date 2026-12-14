@@ -53,6 +53,8 @@ Each one from start to finish, in the app as it is today.
 2. **BUILD IN THE SCENE**: closed rooms, portals between them, door frames, the shell in the limbo room.
 3. Finish the rooms like any model, then **Export resource** (workflow 1, step 4).
 
+**Room timecycles (source preview)** — In *GTA > MLO > Custom ambience*, choose a room, pick a preset and adjust the five sliders. Export writes the room reference, XML and manifest entries. The optional FiveM preview still needs in-game validation. [Guide en français](docs/TIMECYCLE-FR.md).
+
 ### 4 · Characters and animations
 *GTA > Characters*: the game's 1,100 peds and animals, their outfits and the 20,000 animation dictionaries, played in
 a loop. One click copies the `TaskPlayAnim` line for your script.

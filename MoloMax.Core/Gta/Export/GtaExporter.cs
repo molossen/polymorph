@@ -131,6 +131,7 @@ public static class GtaExporter
             if (objs.Count(o => o.GtaType is not (GtaObjectType.Portal or GtaObjectType.Model or GtaObjectType.Light or GtaObjectType.CollisionGroup)) == 0) { rep.Errors.Add("Nothing to export: the scene has no visible geometry."); return rep; }
             var layout = MloLayout.Build(scene, st);
             bool isMlo = layout.Rooms.Count > 1;
+            var timecycles = RoomTimecycles.Prepare(layout, root, res);
             rep.Layout = isMlo ? layout : null;
             rep.Warnings.AddRange(layout.Warnings);
 
@@ -608,6 +609,7 @@ public static class GtaExporter
                     rep.Info.Add($"fxmanifest.lua: added data_file 'DLC_ITYP_REQUEST' '{ytypRel}' (the game needs it to know the models).");
                 }
             }
+            if (ytypRel != null) RoomTimecycles.Write(timecycles, root, res, rep.Files);
             rep.Files.Add("fxmanifest.lua");
             // the house's config for the FiveM script: its interior, its entity sets, which are on, their tints
             if (isMlo && setEntities.Count > 0)

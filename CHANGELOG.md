@@ -60,6 +60,12 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 
 ---
 
+## Unreleased
+
+- Create a custom timecycle for each MLO room with three presets and five sliders. Export writes the YTYP reference, the XML under `stream/mlo` and the matching `fxmanifest.lua` entries.
+- Reimport a YTYP alongside its generated XML to recover the settings and the previous timecycle.
+- Try the optional [FiveM preview module](docs/TIMECYCLE-FR.md) on a development server. The bridge has passed simulated tests. In-game rendering still needs validation.
+
 ## 2.2.5
 
 - In the Scene Explorer, the triangle turns red when a Drawable has no model mesh with faces. A collision alone leaves the triangle red.

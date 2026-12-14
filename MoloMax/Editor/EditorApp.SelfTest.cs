@@ -192,6 +192,7 @@ public sealed partial class EditorApp
         T("Light tab: scene lights, temperature, sun shadows, face orientation, material click, hub", LightsNormalsTest);
         T("GTA check + Fix all", Checker);
         T("MLO room builder", RoomBuilderTest);
+        T("USER: timecycle", TimecycleTest);
         T("room builder: plan picture, size references, materials, skirting + dirt", PlanPhotoTest);
         T("room builder: live 3D while moving / resizing, one undo", PlanLiveTest);
         T("extrude arrow + Adjust Last Operation, cube projection with material", ExtrudeCubeProjTest);
@@ -930,6 +931,39 @@ public sealed partial class EditorApp
         yield return Frames(3);
         yield return Shot("gta_check_fixed");
         checkOpen = false;
+    }
+
+    IEnumerable<object> TimecycleTest()
+    {
+        Fresh();
+        var room = Scene.Add("hall", Primitives.Room(6, 6, 3), Vector3.Zero, GtaObjectType.MloRoom);
+        room.Name = "hall";
+        room.Gta.RoomTimecycle = "int_hospital";
+        room.Gta.CustomTimecycle = Core.Gta.RoomAmbience.Dark;
+        Scene.Gta.ResourceName = "pm_tc_example";
+        var shell = Scene.Add("shell", Primitives.Box(1, 1, 1), Vector3.Zero);
+        shell.Gta.Role = GtaRole.Shell;
+        SelectOnly(room);
+        hubLayout = null;
+        var language = L.Code;
+        L.Load("fr");
+        OpenHub((int)HubPage.Mlo);
+        yield return Frames(6);
+        yield return Shot("timecycle");
+        L.Load(language);
+        HubOpen = false;
+        var rep = Core.Gta.Export.GtaExporter.Export(Scene, StPath("tc-export"), null);
+        Expect(rep.Ok, rep.ToString());
+        var path = Path.Combine(rep.ResourceFolder, "stream", "mlo", "pm_tc_example.ytyp");
+        Fresh();
+        ImportMlo(path);
+        var imported = Scene.Objects.Single(o => o.GtaType == GtaObjectType.MloRoom);
+        Expect(imported.Gta.CustomTimecycle == Core.Gta.RoomAmbience.Dark && imported.Gta.RoomTimecycle == "int_hospital", "reimported custom room and original timecycle");
+        tcFolder = StPath("tc-bridge");
+        Directory.CreateDirectory(tcFolder);
+        SendTimecycle("hall", Core.Gta.RoomAmbience.Dark);
+        Expect(File.Exists(Path.Combine(tcFolder, "pm-live.json")), "wrote preview data");
+        tcFolder = null;
     }
 
     IEnumerable<object> RoomBuilderTest()

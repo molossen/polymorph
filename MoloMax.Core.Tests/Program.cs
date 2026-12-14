@@ -2197,7 +2197,7 @@ Console.WriteLine("MLO extras: entity sets, ytyp import");
     var shell = scene.Add("Shell", Primitives.Box(0.2f, 0.2f, 0.2f), new Vector3(2, 2, 0)); shell.Gta.Role = GtaRole.Shell;
     var crate = scene.Add("Crate", Primitives.Box(0.8f, 0.8f, 0.8f), new Vector3(1.5f, 1, 0)); crate.Gta.Role = GtaRole.Prop;
     var balloons = scene.Add("Balloons", Primitives.Sphere(0.4f, 12), new Vector3(-1, 7, 1)); balloons.Gta.Role = GtaRole.Prop; balloons.Gta.EntitySet = "party";
-    var outDir = Path.Combine(tmpDir, "sets_export");
+    var outDir = Path.Combine(tmpDir, "sets_export_" + Guid.NewGuid().ToString("N"));
     var rep = MoloMax.Core.Gta.Export.GtaExporter.Export(scene, outDir, null);
     foreach (var e in rep.Errors) Console.WriteLine("       error: " + e);
     var mloDir = Path.Combine(outDir, "molo_sets", "stream", "mlo");
@@ -2216,6 +2216,46 @@ Console.WriteLine("MLO extras: entity sets, ytyp import");
         Console.WriteLine($"       default sets count {arr?.Count1}");
         return arr != null && arr.Value.Count1 == 1;
     });
+    Console.WriteLine("Room timecycles");
+    var manifest = Path.Combine(rep.ResourceFolder, "fxmanifest.lua");
+    var tcFile = Path.Combine(mloDir, "molo_sets_timecycles.xml");
+    File.AppendAllText(manifest, "\n-- keep this custom setting\n");
+    hall.Gta.CustomTimecycle = RoomAmbience.Dark;
+    office.Gta.CustomTimecycle = RoomAmbience.Bright;
+    var tcScene = Path.Combine(tmpDir, "rooms.mmx");
+    SceneIO.Save(scene, tcScene);
+    Check("custom and original timecycles survive MMX save", () =>
+        SceneIO.Load(tcScene).Objects.Any(o => o.Gta.CustomTimecycle == RoomAmbience.Dark && o.Gta.RoomTimecycle == "int_hospital"));
+    MoloMax.Core.Gta.Export.ExportReport ExportAgain() => MoloMax.Core.Gta.Export.GtaExporter.Export(scene, outDir, null);
+    var customRep = ExportAgain();
+    foreach (var e in customRep.Errors) Console.WriteLine("       error: " + e);
+    Check("custom profiles ship with the resource", () => customRep.Ok && File.Exists(tcFile) && customRep.Files.Any(x => x.EndsWith("_timecycles.xml")));
+    Check("each binary YTYP room resolves to its own profile", () =>
+    {
+        var profiles = MoloMax.Core.Gta.Export.RoomTimecycles.Read(ytyp);
+        var rooms = MoloMax.Core.Gta.Import.YtypImporter.Read(ytyp).Single().Rooms;
+        return profiles.Count == 2 && profiles[rooms[1].TimecycleHash].Settings == RoomAmbience.Dark &&
+            profiles[rooms[1].TimecycleHash].Original == "int_hospital" &&
+            profiles[rooms[2].TimecycleHash].Settings == RoomAmbience.Bright && !profiles.ContainsKey(rooms[0].TimecycleHash);
+    });
+    Check("XML contains five pairs per modifier with invariant decimal points", () =>
+        System.Xml.Linq.XDocument.Load(tcFile).Root.Elements("modifier").Count() == 2 &&
+        System.Xml.Linq.XDocument.Load(tcFile).Root.Elements("modifier").All(x => (string)x.Attribute("numMods") == "5" &&
+            x.Elements().Count() == 5 && x.Elements().All(v => v.Value.EndsWith(" 0.000") && !v.Value.Contains(','))));
+    office.Gta.CustomTimecycle = null;
+    Check("re-export updates only generated settings", () => ExportAgain().Ok &&
+        File.ReadAllText(manifest).Split("TIMECYCLEMOD_FILE").Length == 2 && File.ReadAllText(manifest).Contains("-- keep this") &&
+        MoloMax.Core.Gta.Export.RoomTimecycles.Read(ytyp).Count == 1);
+    hall.Gta.CustomTimecycle = null;
+    Check("switching back restores the original timecycle and removes the managed XML and declaration", () =>
+        ExportAgain().Ok && !File.Exists(tcFile) && !File.ReadAllText(manifest).Contains("TIMECYCLEMOD_FILE") &&
+        MoloMax.Core.Gta.Import.YtypImporter.Read(ytyp).Single().Rooms[1].TimecycleHash == MoloMax.Core.Gta.Export.MetaXml.Jenkins("int_hospital"));
+    office.Gta.RoomTimecycle = "hash_98765432";
+    Check("unlisted room timecycle hashes survive re-export", () => ExportAgain().Ok &&
+        MoloMax.Core.Gta.Import.YtypImporter.Read(ytyp).Single().Rooms[2].TimecycleHash == 0x98765432u);
+    File.WriteAllText(tcFile, "<external/>");
+    hall.Gta.CustomTimecycle = RoomAmbience.Dark;
+    Check("manual XML is protected", () => !ExportAgain().Ok && File.ReadAllText(tcFile) == "<external/>");
 }
 
 Console.WriteLine("UV editor tools");

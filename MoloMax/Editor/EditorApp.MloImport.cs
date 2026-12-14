@@ -21,7 +21,8 @@ public sealed partial class EditorApp
     public void ImportMlo(string path)
     {
         List<MloImport> mlos;
-        try { mlos = YtypImporter.Read(path); }
+        Dictionary<uint, RoomTimecycles.Profile> custom;
+        try { mlos = YtypImporter.Read(path); custom = RoomTimecycles.Read(path); }
         catch (Exception e) { ImportFailed(path, e); return; }
         if (mlos.Count == 0) { SetStatus("No interior (MLO archetype) in " + Path.GetFileName(path)); return; }
         var m = mlos[0];
@@ -38,7 +39,12 @@ public sealed partial class EditorApp
                 var room = Scene.Add(r.Name, Primitives.Room(size.X, size.Y, size.Z), new Vector3((r.Min.X + r.Max.X) / 2, (r.Min.Y + r.Max.Y) / 2, r.Min.Z), GtaObjectType.MloRoom);
                 room.Name = r.Name; room.Folder = folder; room.Gta.RoomFlags = r.Flags; room.Gta.BoundsOnly = true;
                 room.WireColour = new Vector3(0.75f, 0.45f, 1f);
-                room.Gta.RoomTimecycle = tcByHash.TryGetValue(r.TimecycleHash, out var tc) ? tc : "";
+                if (custom.TryGetValue(r.TimecycleHash, out var profile))
+                {
+                    room.Gta.CustomTimecycle = profile.Settings;
+                    room.Gta.RoomTimecycle = profile.Original;
+                }
+                else room.Gta.RoomTimecycle = tcByHash.TryGetValue(r.TimecycleHash, out var tc) ? tc : $"hash_{r.TimecycleHash:X8}";
                 made.Add(room);
             }
             int pi = 0;

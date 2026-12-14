@@ -159,6 +159,7 @@ public sealed class GtaInfo
     public int CollisionMaterial = 1;
     /// <summary>MLO room: timecycle modifier (empty = none).</summary>
     public string RoomTimecycle = "";
+    public RoomAmbience CustomTimecycle;
     public uint RoomFlags;
     /// <summary>Collision objects: force a RoomID (-1 = the room the triangle is in).</summary>
     public int RoomIdOverride = -1;
