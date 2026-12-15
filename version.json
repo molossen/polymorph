@@ -1,7 +1,7 @@
 {
-  "version": "2.2.7",
-  "setup": "https://molossen.github.io/polymorph/Polymorph-Setup-2.2.7.exe",
-  "size": 64632773,
-  "sha256": "0f6baf4d0afe06ad7e064f4862803b9b95678785af84e62a1588c767d1800118",
-  "notes": "- Floating panels such as the Asset Browser respond again after you click in the 3D view.\r\n- Export links embedded prop collisions to the exported YDR name in the YTYP. Re-export affected projects. In-game verification is still pending."
+  "version": "2.2.8",
+  "setup": "https://molossen.github.io/polymorph/Polymorph-Setup-2.2.8.exe",
+  "size": 64654626,
+  "sha256": "fae0f41db85914c8f8d0cfe3102d313755d30a22f4af447576c96f1c48ee6ab0",
+  "notes": "- Select, move, rotate and scale MLO objects in MAP. Select an interior folder to move the group.\r\n- Edit Poly now works on a private copy without opening a stream folder first.\r\n- Separate interior folders prevent duplicate objects from loading in a loop."
 }
