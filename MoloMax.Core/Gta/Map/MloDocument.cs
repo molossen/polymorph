@@ -44,6 +44,16 @@ public sealed class MloDocument
         var y = new Cw.YtypFile();
         y.RpfFileEntry = new Cw.RpfResourceFileEntry { Name = Path.GetFileName(name) };
         y.Load(ytyp);
+        return FromFile(y, name, archetypeHash, names);
+    }
+
+    // Saving an MLO serializes the whole file. Sibling interiors must therefore
+    // modify the same YtypFile, or the second save would erase the first edit.
+    public MloDocument Sibling(uint hash, Func<uint, string> names = null) =>
+        FromFile(Ytyp, Name + ".ytyp", hash, names);
+
+    static MloDocument FromFile(Cw.YtypFile y, string name, uint archetypeHash, Func<uint, string> names)
+    {
         var mlo = (y.AllArchetypes ?? Array.Empty<Cw.Archetype>()).OfType<Cw.MloArchetype>().FirstOrDefault(a => a.Hash.Hash == archetypeHash)
                   ?? throw new InvalidDataException($"No interior 0x{archetypeHash:X8} in {name}.");
         var d = new MloDocument { Name = Path.GetFileNameWithoutExtension(name).ToLowerInvariant(), ArchetypeHash = archetypeHash, Ytyp = y, Mlo = mlo };

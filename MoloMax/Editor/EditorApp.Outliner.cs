@@ -266,7 +266,6 @@ public sealed partial class EditorApp
         {
             // MAP: the maps streamed around the camera stay out of the list until one of their models is picked
             if (MapMode && !filtering && IsViewOnlyMap(f)) { outStreamedHidden++; continue; }
-            if (MapMode && !filtering && IsViewOnlyInterior(f)) { outStreamedHidden++; continue; }
             var objs = byFolder.TryGetValue(f, out var l) ? l : NoKids;
             if (f == "" && objs.Count == 0 && names.Count > 1) continue;
             orows.Add(new ORow { Folder = f, FolderObjs = objs });

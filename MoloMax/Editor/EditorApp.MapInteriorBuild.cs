@@ -37,6 +37,10 @@ public sealed partial class EditorApp
     /// <summary>After an undo / redo: an own copy undone is the interior's model again.</summary>
     void InteriorReplacedAfterSwap()
     {
+        // Redo brings back a private mesh, but the live entity index survived undo.
+        foreach (var o in Scene.Objects)
+            if (o.Gta.MapArchetype == null && intEntOf.Remove(o.Id, out var source))
+                intReplaced[o.Id] = source;
         foreach (var (id, x) in intReplaced.ToList())
         {
             var o = Scene.Find(id);
@@ -75,8 +79,11 @@ public sealed partial class EditorApp
     bool InteriorEditInPlace(SceneObject o)
     {
         if (o == null || !intEntOf.TryGetValue(o.Id, out var ie)) return false;
-        if (stream == null) { SetStatus("Open your map's stream folder first: the copy is written into it."); return false; }
-        if (o.Mesh == null || o.Mesh.Faces.Count == 0 || ReferenceEquals(o.Mesh, GpuOnlyStub)) { SetStatus("This model is still loading: try again in a moment."); return false; }
+        if (o.Mesh == null || o.Mesh.Faces.Count == 0 || ReferenceEquals(o.Mesh, GpuOnlyStub) || placeholderOf.ContainsKey(o.Mesh)) { SetStatus("This model is not loaded yet."); return false; }
+        // Use the normal MAP destination, without importing files, moving the
+        // camera or writing anything until the user actually saves.
+        stream ??= new MoloMax.Core.Gta.Map.StreamFolder { Folder = Path.Combine(MapOutputDir(), "stream") };
+        PinInterior(ie.In);
         if (IsStreamInteriorModel(o, out var sh)) { intModelEdited.Add(sh); intModelMutable.Add(sh); return true; } // already yours: edited as is
         string name = MapSafeName((ie.Ent.Archetype ?? ie.Ent.ArchetypeHash.ToString("x8")) + "_edit");
         var oi = ie.In;

@@ -693,6 +693,9 @@ public sealed partial class EditorApp
                 {
                     var lv = Level;
                     Selected.Clear(); Selected.Add(other.Value.Object.Id); ActiveId = other.Value.Object.Id;
+                    // Entering another game mesh while already in Edit Poly must
+                    // use the same private-copy guard as Tab from object mode.
+                    if (MapMode && !MapCanEdit()) { Level = SubObject.Object; SelectionChanged(); return; }
                     Level = lv; cur = other.Value.Object;
                     SetStatus($"Editing {cur.Name}");
                 }

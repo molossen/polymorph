@@ -158,7 +158,7 @@ public sealed partial class EditorApp
         var t0 = DateTime.Now; while ((DateTime.Now - t0).TotalSeconds < 15) yield return Frames(1);
         Note($"textures of Polymorph's own drawing on the graphics card: {renderer.Textures.GpuBytes / 1048576:N0} MB (budget {MapTextureBudget() / 1048576:N0} MB), let go so far {renderer.Textures.Trimmed}; process {System.Diagnostics.Process.GetCurrentProcess().PrivateMemorySize64 / 1048576:N0} MB");
         Expect(MapEngineReady && MapEngineGpuBytes > 50 << 20, $"the game's map is on the graphics card ({MapEngineGpuBytes / 1048576:N0} MB, '{MapEngineStatus}')");
-        Expect(MapLive().Count < 50, $"no editable copies loaded around the camera on their own ({MapLive().Count})");
+        Expect(mapDocs.Values.All(d => d.Entities.Any(e => e.IsMlo)), "only maps with interiors open automatically");
         int s0 = stDts.Count; yield return Frames(90);
         var d = stDts.Skip(s0).Where(x => x > 0).Select(x => x * 1000).OrderBy(x => x).ToList();
         Note($"Legion Square by day: frame median {(d.Count > 0 ? d[d.Count / 2] : 0):0.0} ms");

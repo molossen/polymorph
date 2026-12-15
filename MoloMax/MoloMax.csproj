@@ -15,7 +15,7 @@
     <Product>Polymorph</Product>
     <Company>Molo Modding</Company>
     <ApplicationIcon>Assets\polymorph.ico</ApplicationIcon>
-    <Version>2.2.7</Version>
+    <Version>2.2.8</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <InformationalVersion>$(Version)</InformationalVersion>
     <NoWarn>$(NoWarn);CS0618;CA1416</NoWarn>
@@ -96,6 +96,7 @@
     <Reference Include="NodeRunner.World"><HintPath>$(EngineLibs)/NodeRunner.World.dll</HintPath></Reference>
     <!-- what the engine itself uses (Direct3D through Vortice), when the folder has it, and its native part -->
     <Reference Include="$(EngineLibs)/Vortice.*.dll" />
+    <None Include="$(EngineLibs)/dxcompiler.dll;$(EngineLibs)/dxil.dll" Condition="Exists('$(EngineLibs)/dxcompiler.dll') and Exists('$(EngineLibs)/dxil.dll')" CopyToOutputDirectory="PreserveNewest" Link="%(Filename)%(Extension)" />
     <None Include="$(EngineLibs)/NodeRunner.Data.Native.dll" Condition="Exists('$(EngineLibs)/NodeRunner.Data.Native.dll')" CopyToOutputDirectory="PreserveNewest" Link="NodeRunner.Data.Native.dll" />
   </ItemGroup>
 </Project>

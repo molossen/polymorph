@@ -6,6 +6,7 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 
 | Version | Highlights |
 |---|---|
+| [2.2.8](#228) | Select and edit MLO objects directly in MAP |
 | [2.2.7](#227) | Floating panel input and YTYP physics links for props with embedded collision |
 | [2.2.6](#226) | Custom MLO room timecycles, optional FiveM preview setup and faster Asset Browser reopening |
 | [2.2.5](#225) | Red triangles for empty Drawables in the Scene Explorer |
@@ -61,6 +62,12 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 | [1.0.0](#100) | First public release |
 
 ---
+
+## 2.2.8
+
+- With the map engine enabled, nearby MLOs now open for editing. Click an object in the viewport, or click its interior folder in Scene Explorer to select the whole group.
+- Move, rotate and scale the selection. Enter Edit Poly on a game object to work on a private mesh copy in the interior, even without opening a stream folder first.
+- Keep separate interior folders when multiple MLOs share a name. This prevents a loop that repeatedly loaded the same objects.
 
 ## 2.2.7
 

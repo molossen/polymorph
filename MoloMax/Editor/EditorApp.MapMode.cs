@@ -200,7 +200,7 @@ public sealed partial class EditorApp
             float dtm = (float)(tn - mapEyeTime);
             if (dtm > 0.05f) { if (dtm < 1 && Vector3.Distance(eyeNow, mapEyePrev) / dtm > 12f) mapFlyingUntil = tn + 0.7; mapEyePrev = eyeNow; mapEyeTime = tn; }
         }
-        if (MapStream && !MapEngineOn && world != null && ImGui.GetTime() > mapFlyingUntil && ImGui.GetTime() - mapLastStream > 0.5) { mapLastStream = ImGui.GetTime(); StreamWorld(HdStreamingNow); }
+        if (MapStream && world != null && ImGui.GetTime() > mapFlyingUntil && ImGui.GetTime() - mapLastStream > 0.5) { mapLastStream = ImGui.GetTime(); StreamWorld(HdStreamingNow); }
         WorldSelectAfterLoad(); PumpPendingCarSpot(); PumpPendingOccluder();
         PinPickedMaps();
         AutoInteriors();
@@ -215,11 +215,15 @@ public sealed partial class EditorApp
     /// <summary>Picking a model of a view-only map makes that map editable (it is listed and kept loaded).</summary>
     void PinPickedMaps()
     {
-        if (Selected.Count == 0 || Selected.Count > 200) return;
+        if (Selected.Count == 0 || Selected.Count > 200 && !interiors.Values.Any(i => i.Auto)) return;
         foreach (var id in Selected)
         {
-            if (entOf.TryGetValue(id, out var de) && !mapPinned.Contains(de.Doc.Name)) { mapPinned.Add(de.Doc.Name); SetStatus($"{de.Doc.Name} opened for editing ({de.Doc.Entities.Count} objects)."); }
-            if (intEntOf.TryGetValue(id, out var ie) && ie.In.Auto) { ie.In.Auto = false; SetStatus($"Interior {ie.In.Doc.ArchetypeName} opened for editing."); }
+            if (Selected.Count <= 200 && entOf.TryGetValue(id, out var de) && !mapPinned.Contains(de.Doc.Name)) { mapPinned.Add(de.Doc.Name); SetStatus($"{de.Doc.Name} opened for editing ({de.Doc.Entities.Count} objects)."); }
+            if (intEntOf.TryGetValue(id, out var ie) && ie.In.Auto)
+            {
+                PinInterior(ie.In);
+                SetStatus($"Interior {ie.In.Doc.ArchetypeName} opened for editing.");
+            }
         }
     }
 
@@ -235,25 +239,31 @@ public sealed partial class EditorApp
     void StreamWorld(bool near)
     {
         var p = MapFocus();
+        // The engine renders game meshes without editor IDs. Only the maps placing
+        // nearby MLOs need editable counterparts. Ordinary maps still load on click.
+        bool engine = MapEngineOn;
+        float radius = engine ? MapInteriorRadius : MapStreamRadius;
+        if (engine && !MapShowInteriors) near = false;
+        bool Wanted(YmapInfo y) => engine ? y.Interior : !Settings.MapLodTree || y.Interior;
         bool InRange(YmapInfo y, float r) { var c = Vector3.Clamp(p, y.Min, y.Max); return new Vector2(c.X - p.X, c.Y - p.Y).Length() <= r; }
         // drop queued maps the camera left
         if (mapStreamQueue.Count > 0)
         {
-            var keep = near ? mapStreamQueue.Where(y => InRange(y, MapStreamRadius * 1.3f)).ToList() : new List<YmapInfo>();
+            var keep = near ? mapStreamQueue.Where(y => Wanted(y) && InRange(y, radius * 1.3f)).ToList() : new List<YmapInfo>();
             mapStreamQueue.Clear(); foreach (var y in keep) mapStreamQueue.Enqueue(y);
         }
         if (near)
             // with the level-of-detail world the game's objects are drawn already: only the maps holding interiors open by themselves
-            foreach (var y in world.Near(p, MapStreamRadius).Where(y => (!Settings.MapLodTree || y.Interior) && !mapDocs.ContainsKey(y.Name) && !mapStreamQueue.Contains(y) && !mapLoadQueue.Contains(y))
+            foreach (var y in world.Near(p, radius).Where(y => Wanted(y) && !mapDocs.ContainsKey(y.Name) && !mapStreamQueue.Contains(y) && !mapLoadQueue.Contains(y))
                                     .OrderBy(y => Vector3.DistanceSquared(Vector3.Clamp(p, y.Min, y.Max), p)))
                 mapStreamQueue.Enqueue(y);
         // unload far maps that have no change (the ones opened by hand stay); zoomed out: every streamed one goes
         List<MapDocument> gone = null; HashSet<string> changed = null;
         foreach (var d in mapDocs.Values)
         {
-            if (mapPinned.Contains(d.Name) || d.Name == mapActive) continue;
+            if (mapPinned.Contains(d.Name) || d.Name == mapActive || !d.FromGame || HasOpenInterior(d)) continue;
             var c = Vector3.Clamp(p, d.EntitiesMin, d.EntitiesMax);
-            if (near && new Vector2(c.X - p.X, c.Y - p.Y).Length() < MapStreamRadius * 1.6f) continue;
+            if (near && new Vector2(c.X - p.X, c.Y - p.Y).Length() < radius * 1.6f) continue;
             changed ??= ChangedMapDocs();
             if (d.Modified || changed.Contains(d.Name)) continue; // changed: keep it until saved
             (gone ??= new()).Add(d);

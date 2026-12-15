@@ -59,7 +59,7 @@ public sealed partial class EditorApp
             try
             {
                 var ch = ChangedMapDocs();
-                var gone = mapDocs.Values.Where(d => d.FromGame && !d.Modified && !ch.Contains(d.Name) && d.Name != mapActive && !mapPinned.Contains(d.Name)).ToList();
+                var gone = mapDocs.Values.Where(d => d.FromGame && !d.Modified && !ch.Contains(d.Name) && d.Name != mapActive && !mapPinned.Contains(d.Name) && !HasOpenInterior(d)).ToList();
                 if (gone.Count > 0) UnloadMapDocs(gone);
             }
             catch { }
@@ -79,8 +79,9 @@ public sealed partial class EditorApp
                 mapEngine.LoadGame(folder, enhanced);
             }
             // the maps opened for editing are drawn by Polymorph itself: the engine leaves their objects out
-            if (mapDocs.Count != engineHiddenCount || mapEngine.HasMap != engineHiddenReady || (world != null) != engineHiddenWorld)
+            if (mapDocs.Count != engineHiddenCount || !engineHiddenNames.SetEquals(mapDocs.Keys) || mapEngine.HasMap != engineHiddenReady || (world != null) != engineHiddenWorld)
             {
+                engineHiddenNames.Clear(); engineHiddenNames.UnionWith(mapDocs.Keys);
                 engineHiddenCount = mapDocs.Count; engineHiddenReady = mapEngine.HasMap; engineHiddenWorld = world != null;
                 var hidden = mapDocs.Keys.Select(k => MoloMax.Core.Gta.Map.MapDocument.Hash(k)).ToHashSet();
                 // North Yankton (the prologue) is not part of the free-roam map
@@ -98,6 +99,7 @@ public sealed partial class EditorApp
         catch (Exception e) { mapEngineFailed = true; MapEngineError = e.ToString(); SetStatus("Map engine off: " + e.Message); WorldDrawOff = false; }
     }
 
+    readonly HashSet<string> engineHiddenNames = new(StringComparer.OrdinalIgnoreCase);
     int engineHiddenCount = -1; bool engineHiddenReady;
     bool engineHiddenWorld;
     double engineLastOn; bool engineHolds; int engineIdleFrames; bool engineWasOn;

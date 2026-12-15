@@ -207,6 +207,8 @@ public sealed partial class EditorApp
         if (ytyp != null && File.Exists(ytyp)) T("MLO import from a real .ytyp", () => MloReal(ytyp));
         if (gtaFolder != null && Directory.Exists(gtaFolder))
         {
+            if ((Environment.GetEnvironmentVariable("POLYMORPH_ST_ONLY") ?? "").Contains("MLO PICK"))
+                T("MLO PICK: engine streaming, folder selection and mesh editing", () => InteriorPickTest(gtaFolder));
             if ((Environment.GetEnvironmentVariable("POLYMORPH_ST_ONLY") ?? "").Contains("ASSET REOPEN"))
                 T("ASSET REOPEN", () => AssetReopenTest(gtaFolder));
             T("game files browser (real install)", () => GameBrowserTest(gtaFolder));
@@ -256,6 +258,75 @@ public sealed partial class EditorApp
             list.Insert(0, new StTest { Name = "close the recovery prompt", Body = () => SkipRecovery() });
         }
         return list;
+    }
+
+    IEnumerable<object> InteriorPickTest(string gtaFolder)
+    {
+        Fresh();
+        Settings.GtaFolder = gtaFolder;
+        Settings.MapEngine = Settings.MapHdr = Settings.MapNrLook = true;
+        SetMapMode(true);
+        MapStream = MapShowInteriors = true;
+        var vp = Viewports[ActiveViewport];
+        var cam = vp.Camera;
+        cam.Distance = 3; cam.Target = new Vector3(24, -1034, 18);
+        yield return Until(() => world != null && MapEngineReady, 350);
+        Expect(MapEngineOn, "map engine remains enabled");
+        const string shop = "hei_dt1_22_interior_v_gun_milo_";
+        OpenInterior Instance(string name) => interiors.Values.FirstOrDefault(i =>
+            entOf.TryGetValue(i.InstanceId, out var owner) && owner.Doc.Name == name);
+        yield return Until(() => Instance(shop) != null, 60);
+        var oi = Instance(shop);
+        var objects = oi.ObjOf.Values.Select(Scene.Find).ToList();
+        Expect(objects.Count > 10 && Scene.Folders.Contains(oi.Folder), $"{objects.Count} selectable objects in {oi.Folder}");
+        yield return Until(() => objects.All(o => mapSlotOf[o.InstanceKey].State >= 2), 90);
+        SelectObjects(objects, false);
+        Expect(Selected.Count == objects.Count, "folder selects the whole interior");
+        CaptureOriginals();
+        ApplyLive(p => p + Vector3.UnitZ, (p, r, s) => (p + Vector3.UnitZ, r, s));
+        Expect(objects.All(o => o.Position == oi.Placed[o.Id].P + Vector3.UnitZ) && SyncInterior(oi, false), "group move reaches the MLO");
+        RestoreOriginals(); SelectNone();
+        var target = objects.First(o => o.Name.Contains("shirt") && !placeholderOf.ContainsKey(o.Mesh));
+        var box = target.WorldBounds();
+        cam.Target = (box.Min + box.Max) * 0.5f; cam.Distance = 2; cam.Pitch = 0.15f; cam.Yaw = -2.2f;
+        yield return Frames(4);
+        ClickSelect(vp, new Vector2(vp.X + vp.W / 2, vp.Y + vp.H / 2));
+        Expect(Current != null && objects.Contains(Current), $"GPU click selects an interior object ({Current?.Name})");
+        if (Current == null) yield break;
+        var selected = Current; var shared = selected.Mesh;
+        Expect(stream == null, "no stream folder opened");
+        SetLevel(SubObject.Polygon);
+        Expect(Level == SubObject.Polygon && MapEditable(selected) && selected.Folder == oi.Folder &&
+            selected.Mesh != shared, "Edit Poly isolates the selected mesh and keeps it in its MLO");
+        SetLevel(SubObject.Object);
+        Scene = Undo.Undo(Scene); AfterSceneSwap();
+        Expect(intEntOf.ContainsKey(selected.Id) && Scene.Find(selected.Id).Mesh == shared, "undo restores the original instance");
+        Scene = Undo.Redo(Scene); AfterSceneSwap();
+        Expect(intReplaced.ContainsKey(selected.Id) && MapEditable(Scene.Find(selected.Id)), "redo restores the isolated edit");
+        SelectNone();
+        cam.Target = new Vector3(3034, -4622, 0);
+        yield return Until(() => Instance("hei_carrier_int1") != null && Instance("hei_carrier_int5") != null, 80);
+        var a = Instance("hei_carrier_int1"); var b = Instance("hei_carrier_int5");
+        Expect(a.Folder != b.Folder && Instance(shop) == oi, "distinct folders and edited shop kept on camera travel");
+        for (int i = 0; i < 4; i++) { interiorAutoTime = -2; AutoInteriors(); }
+        var ids = interiors.Values.SelectMany(x => x.ObjOf.Values).ToHashSet();
+        Expect(ids.SetEquals(intEntOf.Keys.Concat(intReplaced.Keys)) && ids.Count == interiors.Values.Sum(x => x.ObjOf.Count),
+            $"all {ids.Count} interior objects tracked exactly once, including private edits");
+        var count = Scene.Objects.Count(o => o.Folder == a.Folder || o.Folder == b.Folder);
+        Expect(count == a.Doc.Entities.Count + b.Doc.Entities.Count && Instance("hei_carrier_int1") == a &&
+            Instance("hei_carrier_int5") == b, $"repeated streaming keeps {count} objects across two stable instances");
+        if (a.Doc.Name == b.Doc.Name)
+        {
+            a.Doc.Entities[0].Position += Vector3.UnitZ;
+            a.Doc.Save();
+            b.Doc.Entities[0].Position += Vector3.UnitX;
+            var bytes = b.Doc.Save();
+            foreach (var doc in new[] { a.Doc, b.Doc })
+            {
+                var back = MoloMax.Core.Gta.Map.MloDocument.Load(bytes, doc.Name + ".ytyp", doc.ArchetypeHash);
+                Expect(back.Entities[0].Position == doc.Entities[0].Position, $"shared YTYP retains the edit to {doc.ArchetypeHash:X8}");
+            }
+        }
     }
 
     IEnumerable<object> Recovery()

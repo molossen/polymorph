@@ -312,7 +312,7 @@ public sealed partial class EditorApp
             if (mapStreamQueue.Count > 0) Ui.TextDisabled($"loading HD: {mapStreamQueue.Count} map(s) to go");
         }
         ImGui.Checkbox(MoloMax.L.TL("Show the interiors (MLO)"), ref MapShowInteriors);
-        Theme.Tip("The inside of the game interiors near the camera shows by itself (view only). Pick something inside to edit that interior.");
+        Theme.Tip("Click an interior object to edit it, or select its folder in Scene Explorer to move the group.");
         if (MapShowInteriors) { ImGui.SetNextItemWidth(-90); ImGui.SliderFloat(MoloMax.L.TL("Interiors within"), ref MapInteriorRadius, 20, 300, "%.0f m"); }
         bool vro = Settings.MapViewRadiusOn;
         if (ImGui.Checkbox(MoloMax.L.TL("Only show what is near the camera"), ref vro)) { Settings.MapViewRadiusOn = vro; Settings.Save(); mapLiveCount = -1; }
@@ -325,6 +325,6 @@ public sealed partial class EditorApp
             Ui.TextDisabled($"drawn: {mapLive.Count} of {Scene.Objects.Count} objects");
         }
         if (mapDocs.Count > 0 && ImGui.Button(MoloMax.L.TL("Unload the unchanged maps"), new Vector2(-1, 0)))
-            { var ch = ChangedMapDocs(); UnloadMapDocs(mapDocs.Values.Where(d => d.FromGame && !d.Modified && !ch.Contains(d.Name) && d.Name != mapActive).ToList()); }
+            { var ch = ChangedMapDocs(); UnloadMapDocs(mapDocs.Values.Where(d => d.FromGame && !d.Modified && !ch.Contains(d.Name) && d.Name != mapActive && !HasOpenInterior(d)).ToList()); }
     }
 }

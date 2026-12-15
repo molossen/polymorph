@@ -79,6 +79,7 @@ public sealed partial class EditorApp
             if (EditInterior(inst))
             {
                 var oi = interiors.Values.First(i => i.InstanceId == id); oi.Auto = true;
+                closedFolders.Add(oi.Folder);
                 interiorActive = keepActive;
             }
             else interiorFailed.Add(e.ArchetypeHash);
@@ -87,9 +88,13 @@ public sealed partial class EditorApp
         }
     }
 
-    /// <summary>An interior opened by itself stays out of the Scene Explorer until something in it is picked or changed.</summary>
-    bool IsViewOnlyInterior(string folder) =>
-        interiors.TryGetValue(folder ?? "", out var oi) && oi.Auto && !oi.Doc.Modified && interiorActive != folder && !Selected.Any(id => intEntOf.TryGetValue(id, out var x) && x.In == oi);
+    bool HasOpenInterior(MapDocument doc) => interiors.Values.Any(oi => entOf.TryGetValue(oi.InstanceId, out var src) && src.Doc == doc);
+
+    void PinInterior(OpenInterior oi)
+    {
+        oi.Auto = false;
+        if (entOf.TryGetValue(oi.InstanceId, out var src)) mapPinned.Add(src.Doc.Name);
+    }
     readonly Dictionary<string, OpenInterior> interiors = new();
     readonly Dictionary<int, (OpenInterior In, MloEntity Ent)> intEntOf = new();
     /// <summary>Interior folder new props go into (else the active .ymap).</summary>
@@ -117,12 +122,27 @@ public sealed partial class EditorApp
         }
         if (bytes == null) { SetStatus($"The interior {de.Ent.DisplayName} is not in the game files (.ytyp not found)."); return false; }
         MloDocument doc;
-        try { doc = MloDocument.Load(bytes, yname + ".ytyp", de.Ent.ArchetypeHash, StreamName); }
+        try
+        {
+            var sibling = interiors.Values.FirstOrDefault(x =>
+                string.Equals(x.FilePath, localYtyp, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(x.Doc.Name, yname, StringComparison.OrdinalIgnoreCase));
+            doc = sibling == null ? MloDocument.Load(bytes, yname + ".ytyp", de.Ent.ArchetypeHash, StreamName)
+                                  : sibling.Doc.Sibling(de.Ent.ArchetypeHash, StreamName);
+        }
         catch (Exception e) { SetStatus("Interior not readable: " + e.Message); return false; }
         if (string.IsNullOrEmpty(doc.ArchetypeName)) doc.ArchetypeName = de.Ent.Archetype ?? yname;
         var folder = "interior " + doc.ArchetypeName;
+        // Several archetypes can fall back to one YTYP name. Never replace a
+        // different instance's dictionary entry or it will reopen every second.
+        if (interiors.ContainsKey(folder) || Scene.Folders.Contains(folder))
+        {
+            string stem = $"{folder} ({de.Doc.Name} #{de.Ent.Index})";
+            folder = stem;
+            for (int i = 2; interiors.ContainsKey(folder) || Scene.Folders.Contains(folder); i++) folder = $"{stem} {i}";
+        }
         var oi = new OpenInterior { Doc = doc, InstanceId = inst.Id, Pos = de.Ent.Position, Rot = Quaternion.Normalize(de.Ent.Rotation), Folder = folder, Hidden = inst.Hidden, FilePath = localYtyp };
-        interiors[folder] = oi;
+        interiors.Add(folder, oi);
         if (!Scene.Folders.Contains(folder)) Scene.Folders.Add(folder);
         foreach (var e in doc.Entities) SpawnInteriorEntity(oi, e);
         interiorActive = folder;
@@ -277,7 +297,7 @@ public sealed partial class EditorApp
                 File.WriteAllBytes(target, bytes);
                 n++;
             }
-            catch (Exception e) { errors.Add($"{oi.Doc.Name}.ytyp: {e.Message}"); }
+            catch (Exception e) { oi.Doc.Modified = true; errors.Add($"{oi.Doc.Name}.ytyp: {e.Message}"); }
         }
         return n;
     }
