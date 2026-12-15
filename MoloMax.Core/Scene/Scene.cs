@@ -173,6 +173,17 @@ public sealed class GtaInfo
     public bool NoAutoCollision;
     /// <summary>MLO room read from a .ytyp: only its bounds (a volume, not a model): drawn as a wire box, not picked in the view.</summary>
     public bool BoundsOnly;
+    /// <summary>Wire colour given to the rooms read from a .ytyp.</summary>
+    public static readonly Vector3 ImportedRoomWire = new(0.75f, 0.45f, 1f);
+    /// <summary>
+    /// Opened scenes: a room drawn by hand is a model (its walls show). Older versions marked every plain box room as bounds
+    /// when the scene was opened, which hid its walls. Only rooms read from a .ytyp (in their MLO folder, import colour) stay volumes.
+    /// </summary>
+    public static void RestoreRoomWalls(IEnumerable<SceneObject> objects)
+    {
+        foreach (var o in objects)
+            if (o.Gta is { BoundsOnly: true } g && (string.IsNullOrEmpty(o.Folder) || Vector3.Distance(o.WireColour, ImportedRoomWire) > 0.01f)) g.BoundsOnly = false;
+    }
     public GtaAnim Anim = new();
     /// <summary>Export this prop as a fragment (.yft): a physical object that can be pushed and knocked over.</summary>
     public bool Fragment;

@@ -119,6 +119,17 @@ static class Regression224
                 try { ResourceDeployment.Install(src,dest,"map"); return false; } catch(InvalidDataException) { }
                 return File.ReadAllText(live)=="second" && File.ReadAllText(Path.Combine(backup,"fxmanifest.lua"))=="first";
             });
+            check("Opened scene keeps the walls of hand-made rooms, imported rooms stay volumes", () =>
+            {
+                var sc=new Scene(); sc.Folders.Add("molo_bank");
+                var made=sc.Add("Room",Primitives.Room(5,4,3),Vector3.Zero,GtaObjectType.MloRoom);
+                var broken=sc.Add("Room",Primitives.Room(5,4,3),Vector3.Zero,GtaObjectType.MloRoom); broken.Gta.BoundsOnly=true; // saved by 2.2.8 or older
+                var foldered=sc.Add("Room",Primitives.Room(5,4,3),Vector3.Zero,GtaObjectType.MloRoom); foldered.Gta.BoundsOnly=true; foldered.Folder="molo_bank"; foldered.WireColour=new(1,0.6f,0.2f);
+                var import=sc.Add("hall",Primitives.Room(5,4,3),Vector3.Zero,GtaObjectType.MloRoom); import.Gta.BoundsOnly=true; import.Folder="molo_bank"; import.WireColour=GtaInfo.ImportedRoomWire;
+                var path=Path.Combine(dir,"rooms.mmx"); SceneIO.Save(sc,path);
+                var o=SceneIO.Load(path); GtaInfo.RestoreRoomWalls(o.Objects);
+                return o.Objects.Select(x=>x.Gta.BoundsOnly).SequenceEqual(new[]{false,false,false,true});
+            });
             // Use the original BEFORE mesh. Earlier fixes can change the random generator's path later in the sequence.
             static HashSet<EdgeKey> Edges(string s) => s.Split(' ').Select(key=>key.Split('-'))
                 .Select(p=>EdgeKey.Make(int.Parse(p[0]),int.Parse(p[1]))).ToHashSet();

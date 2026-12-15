@@ -38,7 +38,7 @@ public sealed partial class EditorApp
                 var size = r.Max - r.Min;
                 var room = Scene.Add(r.Name, Primitives.Room(size.X, size.Y, size.Z), new Vector3((r.Min.X + r.Max.X) / 2, (r.Min.Y + r.Max.Y) / 2, r.Min.Z), GtaObjectType.MloRoom);
                 room.Name = r.Name; room.Folder = folder; room.Gta.RoomFlags = r.Flags; room.Gta.BoundsOnly = true;
-                room.WireColour = new Vector3(0.75f, 0.45f, 1f);
+                room.WireColour = GtaInfo.ImportedRoomWire;
                 if (custom.TryGetValue(r.TimecycleHash, out var profile))
                 {
                     room.Gta.CustomTimecycle = profile.Settings;

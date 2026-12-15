@@ -61,6 +61,7 @@ public sealed partial class EditorApp
         ImGui.SetNextWindowPos(new Vector2(gpu.Width / 2f - 430, gpu.Height / 2f - 260), ImGuiCond.Appearing);
         if (!ImGui.Begin("Open scene###openscene", ref openWin, ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoCollapse)) { ImGui.End(); return; }
 
+        string pick = null; // opened once the window is drawn: opening changes the recent list
         // left: bookmarks, places, recent scenes
         ImGui.BeginChild("##openleft", new Vector2(250, -34), ImGuiChildFlags.Borders);
         Ui.Heading("Bookmarks");
@@ -86,7 +87,8 @@ public sealed partial class EditorApp
         Ui.Heading("Recent scenes");
         foreach (var f in Settings.RecentFiles.Where(File.Exists).Take(10))
         {
-            if (ImGui.Selectable(Path.GetFileName(f) + "##rc" + f)) OpenPick(f);
+            if (ImGui.Selectable(Path.GetFileName(f) + "##rc" + f)) pick = f;
+            TutRect("recent:" + f);
             if (ImGui.IsItemHovered()) ImGui.SetTooltip(f);
         }
         ImGui.EndChild();
@@ -103,7 +105,6 @@ public sealed partial class EditorApp
             if (ImGui.Selectable(MoloMax.L.TL("[ ] ") + Path.GetFileName(d) + "##d" + d, false, ImGuiSelectableFlags.AllowDoubleClick) && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left)) { OpenGo(d); break; }
             if (ImGui.IsItemClicked()) { }
         }
-        string pick = null;
         foreach (var f in openFiles)
         {
             if (ImGui.Selectable(Path.GetFileNameWithoutExtension(f) + "##f" + f, openSel == f, ImGuiSelectableFlags.AllowDoubleClick))

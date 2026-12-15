@@ -202,6 +202,7 @@ public sealed partial class EditorApp
         T("send to my FiveM server + bridge", SendTest);
         T("GTA scale: ped button + Auto scale from the name", ScaleTest);
         T("save / open / .bak / recent", SaveOpen);
+        T("OPEN RECENT: a click in Recent scenes opens without an error and the rooms keep their walls", OpenRecentTest);
         T("glb export + re-import", GlbRoundTrip);
         if (extraYdr != null && File.Exists(extraYdr)) T("background import of a real game .ydr", () => ImportReal(extraYdr));
         if (ytyp != null && File.Exists(ytyp)) T("MLO import from a real .ytyp", () => MloReal(ytyp));
@@ -1174,6 +1175,28 @@ public sealed partial class EditorApp
         Expect(Scene.Objects.Count == n, $"reopened {Scene.Objects.Count}/{n} objects");
         Expect(Settings.RecentFiles?.Contains(p) == true, "in recent files");
         yield return Frames(2);
+    }
+
+    /// <summary>File > Open, Recent scenes: a real click on a row, and what Object mode draws afterwards.</summary>
+    IEnumerable<object> OpenRecentTest()
+    {
+        Fresh();
+        var room = Prim(CreateKind.Room, Vector3.Zero);
+        var old = Prim(CreateKind.Room, new Vector3(8, 0, 0)); old.Gta.BoundsOnly = true; // a scene saved by 2.2.8 or older
+        var dir = StPath("scene"); Directory.CreateDirectory(dir);
+        var p = Path.Combine(dir, "bank.mmx"); CurrentFile = p;
+        Expect(Save(false), "saved"); AddRecent(p); AddRecent(Path.Combine(dir, "other.mmx")); File.Copy(p, Path.Combine(dir, "other.mmx"), true);
+        Fresh();
+        int errors = FrameErrorCount;
+        OpenDialog(); yield return Frames(8);
+        yield return Shot("open_recent");
+        foreach (var x in ClickAt(TutCentre("recent:" + p))) yield return x;
+        yield return Frames(20);
+        Expect(CurrentFile == p && Scene.Objects.Count == 2, $"opened by the click: {Path.GetFileName(CurrentFile ?? "-")}, {Scene.Objects.Count} objects");
+        Expect(FrameErrorCount == errors, "no error while opening" + (FrameErrorCount == errors ? "" : ": " + LastFrameError?.Split('\n')[0]));
+        Expect(Level == SubObject.Object && Scene.Objects.All(o => !IsVolumeOnly(o)), $"Object mode draws the walls of {Scene.Objects.Count(o => !IsVolumeOnly(o))}/{Scene.Objects.Count} rooms");
+        FrameSelection(Viewports[ActiveViewport]); yield return Frames(5);
+        yield return Shot("open_recent_walls");
     }
 
     IEnumerable<object> GlbRoundTrip()

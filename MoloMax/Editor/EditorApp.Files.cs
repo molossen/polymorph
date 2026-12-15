@@ -39,9 +39,7 @@ public sealed partial class EditorApp
             Undo.Clear(); Selected.Clear(); subSel.Clear(); Level = SubObject.Object;
             CurrentFile = path; Dirty = false; renderer.Invalidate(); edgeCache.Clear();
             ResetForge(); cubeProj = null; decalPlace = null; showMode = 0; showModeHidden = null;
-            // MLO rooms imported before: plain 8-corner volumes are bounds, not models
-            foreach (var o in Scene.Objects)
-                if (o.GtaType == GtaObjectType.MloRoom && o.Folder != PlanFolder && o.Mesh.Verts.Count == 8 && o.Mesh.Faces.Count == 6) o.Gta.BoundsOnly = true;
+            GtaInfo.RestoreRoomWalls(Scene.Objects);
             renderer.Textures.SearchFolders.Clear();
             renderer.Textures.SearchFolders.Add(Path.GetDirectoryName(Path.GetFullPath(path)));
             renderer.Textures.ClearResolveCache();
