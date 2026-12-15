@@ -6,6 +6,7 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 
 | Version | Highlights |
 |---|---|
+| [2.2.9](#229) | Walls of hand-made MLO rooms stay visible after reopening a project; Recent scenes opens without an error |
 | [2.2.8](#228) | Select and edit MLO objects directly in MAP |
 | [2.2.7](#227) | Floating panel input and YTYP physics links for props with embedded collision |
 | [2.2.6](#226) | Custom MLO room timecycles, optional FiveM preview setup and faster Asset Browser reopening |
@@ -62,6 +63,11 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 | [1.0.0](#100) | First public release |
 
 ---
+
+## 2.2.9
+
+- Rooms you built yourself keep their walls in Object mode after a project is reopened. Projects saved with the problem are repaired when you open them.
+- Opening a project from Recent scenes no longer shows "Collection was modified; enumeration operation may not execute".
 
 ## 2.2.8
 
