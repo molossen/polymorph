@@ -1,7 +1,7 @@
 {
-  "version": "2.2.8",
-  "setup": "https://molossen.github.io/polymorph/Polymorph-Setup-2.2.8.exe",
-  "size": 64654626,
-  "sha256": "fae0f41db85914c8f8d0cfe3102d313755d30a22f4af447576c96f1c48ee6ab0",
-  "notes": "- Select, move, rotate and scale MLO objects in MAP. Select an interior folder to move the group.\r\n- Edit Poly now works on a private copy without opening a stream folder first.\r\n- Separate interior folders prevent duplicate objects from loading in a loop."
+  "version": "2.2.9",
+  "setup": "https://molossen.github.io/polymorph/Polymorph-Setup-2.2.9.exe",
+  "size": 64708516,
+  "sha256": "b6415e8cf6ce97ee5c2e90a2673f84e1b9214305add06181f13df0cf488b31f7",
+  "notes": "- Rooms you built yourself keep their walls in Object mode after a project is reopened. Projects saved with the problem are repaired when you open them.\r\n- Opening a project from Recent scenes no longer shows \"Collection was modified; enumeration operation may not execute\"."
 }
