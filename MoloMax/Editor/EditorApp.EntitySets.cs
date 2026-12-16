@@ -121,7 +121,7 @@ public sealed partial class EditorApp
         ImGui.SameLine();
         if (renaming)
         {
-            if (ImGui.Button("Cancel")) setEditing = modSetNew = "";
+            if (ImGui.Button("Cancel##renameSet")) setEditing = modSetNew = "";
         }
         else if (ImGui.Button("Theme presets")) ImGui.OpenPopup("##preset");
         if (ImGui.BeginPopup("##preset"))
@@ -193,7 +193,7 @@ public sealed partial class EditorApp
                     ImGui.CloseCurrentPopup();
                 }
                 ImGui.SameLine();
-                if (ImGui.Button("Cancel")) ImGui.CloseCurrentPopup();
+                if (ImGui.Button("Cancel##deleteSet")) ImGui.CloseCurrentPopup();
                 ImGui.EndPopup();
             }
             ImGui.PopID();
