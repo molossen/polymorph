@@ -17,6 +17,7 @@ public sealed partial class EditorApp
         lastAdd = null;
         try { action(); }
         catch (Exception e) { SetStatus($"{name} failed: {e.Message}"); }
+        if (Scene.PreviewOff.Count != 0) EntitySets.Refresh(Scene);
         Undo.EditDone(Scene); // big scenes: a copy the edit did not need is given back at once
         Dirty = true;
     }
@@ -84,17 +85,24 @@ public sealed partial class EditorApp
 
     public SceneObject AddObject(string baseName, PolyMesh mesh, Vector3 pos, GtaObjectType type = GtaObjectType.Drawable, Quaternion? rot = null)
     {
+        // Capture the active group before creation replaces the selection.
+        var group = type == GtaObjectType.Collision && Current?.GtaType == GtaObjectType.CollisionGroup ? Current : null;
         SceneObject created = null;
         Do("Create " + baseName, () =>
         {
             created = Scene.Add(baseName, mesh, pos, type);
+            if (group != null)
+            {
+                Scene.SetParent(created, group);
+                closedObjs.Remove(group.Id);
+            }
             subSel.Remove(created.Id);
             ActiveId = created.Id;
             if (rot.HasValue) created.Rotation = rot.Value;
             Selected.Clear(); Selected.Add(created.Id);
             Level = SubObject.Object;
         });
-        if (created != null) { MapAdopt(created); SetStatus($"Created {created.Name}"); }
+        if (created != null) { if (group == null) MapAdopt(created); SetStatus($"Created {created.Name}"); }
         return created;
     }
 

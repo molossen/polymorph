@@ -164,6 +164,7 @@ public sealed partial class EditorApp
         if (gtaFolder == "--render" && extraYdr != null) { T("render " + Path.GetFileName(extraYdr), () => Render(extraYdr)); return list; }
 
         T("startup + crash recovery prompt", Recovery);
+        T("EntitySets UI and selected collision group", EntitySetsTest);
         T("primitives + viewport", PrimitivesTest);
         T("chamfer (Ctrl+B)", Chamfer);
         T("bridge", BridgeTest);

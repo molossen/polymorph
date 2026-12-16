@@ -3,6 +3,7 @@ using System.Numerics;
 using MoloMax.Core.Gta;
 using MoloMax.Core.Mesh;
 using MoloMax.Core.Scenes;
+if (args.Length > 1 && args[0] == "entitysets") return EntitySetTests.Run(args[1]);
 if (args.Length > 1 && args[0] == "types") { foreach (var t in typeof(CodeWalker.GameFiles.YtdFile).Assembly.GetTypes().Where(t => t.Name.Contains(args[1]))) { Console.WriteLine(t.FullName); foreach (var m in t.GetMembers().Where(m => m.DeclaringType == t)) Console.WriteLine("   " + m.MemberType + " " + m); } return 0; }
 if (args.Length > 0 && args[0] == "terrainsave") {
     // a terrain saved in a .mmx and opened again keeps its blend mask, tint palette and second UVs

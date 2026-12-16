@@ -161,6 +161,7 @@ public sealed partial class EditorApp
             if (ImGui.MenuItem(MoloMax.L.TL("Import MLO (.ytyp)..."))) ImportMloDialog();
             if (ImGui.MenuItem(MoloMax.L.TL("MLO Room Builder (floor plan)..."))) OpenRoomBuilder();
             if (ImGui.MenuItem(MoloMax.L.TL("Interior AI (prompt to furnished MLO)..."))) OpenInteriorAi();
+            if (ImGui.MenuItem(MoloMax.L.TL("Entity sets..."))) OpenEntitySets();
             if (ImGui.MenuItem(MoloMax.L.TL("Modular interiors (vanilla props, entity sets)..."))) OpenModular();
             ImGui.Separator();
             if (ImGui.MenuItem(MoloMax.L.TL("Export models (.ydr / .yft)..."))) OpenModelExport();

@@ -69,15 +69,15 @@ public sealed partial class EditorApp
         ImGui.SetNextWindowSize(new Vector2(980, 640), ImGuiCond.FirstUseEver);
         ImGui.SetNextWindowPos(new Vector2(explorerW + 60, menuH + toolbarH + 60), ImGuiCond.FirstUseEver);
         if (!ImGui.Begin("Modular interiors###modular", ref modularOpen, ImGuiWindowFlags.NoSavedSettings)) { ImGui.End(); return; }
-        if (game == null)
+        string[] tabs = { "Library", "Placement", "Entity sets", "Collision", "Templates", "Check" };
+        for (int i = 0; i < tabs.Length; i++) { if (i > 0) ImGui.SameLine(); if (Theme.Toggle(tabs[i] + "##mt", modTab == i)) modTab = i; }
+        ImGui.Separator();
+        if (game == null && modTab != 2)
         {
             Ui.TextWrapped("The library reads the interiors of your GTA V: open the game files first.");
             if (ImGui.Button(MoloMax.L.TL("Open the game files"))) { if (GameFiles.LooksLikeGta(Settings.GtaFolder, out _)) StartGameLoad(Settings.GtaFolder); else OpenGameBrowser(); }
             ImGui.End(); return;
         }
-        string[] tabs = { "Library", "Placement", "Entity sets", "Collision", "Templates", "Check" };
-        for (int i = 0; i < tabs.Length; i++) { if (i > 0) ImGui.SameLine(); if (Theme.Toggle(tabs[i] + "##mt", modTab == i)) modTab = i; }
-        ImGui.Separator();
         switch (modTab)
         {
             case 0: ModLibrary(); break;
@@ -610,71 +610,6 @@ public sealed partial class EditorApp
 
     // ================================================================ 4. entity sets
 
-    void ModSets()
-    {
-        var st = Scene.Gta;
-        var declared = (st.DeclaredEntitySets ?? "").Split(',').Select(x => x.Trim()).Where(x => x != "").ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var defaults = (st.DefaultEntitySets ?? "").Split(',').Select(x => x.Trim()).Where(x => x != "").ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var tints = ModularJson.ParseTints(st.EntitySetTints);
-        var used = Scene.Objects.Where(o => !string.IsNullOrWhiteSpace(o.Gta.EntitySet)).GroupBy(o => o.Gta.EntitySet.Trim(), StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
-        var names = SetThemes.All.Concat(declared).Concat(used.Keys).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        Ui.TextWrapped("The same set names in every house, so one script drives them all. Themes: one is on at a time. Layers (dirt, trash, tags, boarded windows, bullet holes) go on top.");
-        bool changed = false;
-        if (ImGui.BeginTable("##sets", 6, ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersInnerH | ImGuiTableFlags.SizingFixedFit))
-        {
-            ImGui.TableSetupColumn("Set", ImGuiTableColumnFlags.WidthStretch); ImGui.TableSetupColumn("In this house"); ImGui.TableSetupColumn("Props");
-            ImGui.TableSetupColumn("Shown"); ImGui.TableSetupColumn("On at load"); ImGui.TableSetupColumn("Tint");
-            ImGui.TableHeadersRow();
-            foreach (var n in names)
-            {
-                ImGui.TableNextRow(); ImGui.PushID(n);
-                ImGui.TableNextColumn(); Ui.Text(SetThemes.Labels.TryGetValue(n, out var lab) ? lab : n);
-                ImGui.TableNextColumn(); bool d = declared.Contains(n) || used.ContainsKey(n); if (ImGui.Checkbox(MoloMax.L.TL("##d"), ref d)) { if (d) declared.Add(n); else declared.Remove(n); changed = true; }
-                ImGui.TableNextColumn(); int count = used.TryGetValue(n, out var objs) ? objs.Count : 0; Ui.TextDisabled(count.ToString());
-                ImGui.TableNextColumn(); bool vis = !modHiddenSets.Contains(n);
-                if (ImGui.Checkbox(MoloMax.L.TL("##v"), ref vis)) { if (vis) modHiddenSets.Remove(n); else modHiddenSets.Add(n); ApplySetVisibility(); }
-                ImGui.TableNextColumn(); bool on = defaults.Contains(n); if (ImGui.Checkbox(MoloMax.L.TL("##on"), ref on)) { if (on) defaults.Add(n); else defaults.Remove(n); changed = true; }
-                ImGui.TableNextColumn(); int t = tints.TryGetValue(n, out var tv) ? tv : 0; ImGui.SetNextItemWidth(70);
-                if (ImGui.InputInt(MoloMax.L.TL("##t"), ref t)) { tints[n] = Math.Clamp(t, 0, 31); changed = true; }
-                ImGui.PopID();
-            }
-            ImGui.EndTable();
-        }
-        ImGui.SetNextItemWidth(200); ImGui.InputTextWithHint(MoloMax.L.TL("##newset"), "another set name", ref modSetNew, 40);
-        ImGui.SameLine(); if (ImGui.Button(MoloMax.L.TL("Add")) && modSetNew.Trim() != "") { declared.Add(modSetNew.Trim().ToLowerInvariant().Replace(' ', '_')); modSetNew = ""; changed = true; }
-        if (changed)
-            Do("Entity sets", () => { st.DeclaredEntitySets = string.Join(",", declared); st.DefaultEntitySets = string.Join(",", defaults); st.EntitySetTints = ModularJson.FormatTints(tints); });
-        ImGui.Separator();
-        var sel = SelObjects().Where(o => o.Gta.GameArchetype != null || o.GtaType == GtaObjectType.Drawable).ToList();
-        Ui.TextDisabled(sel.Count == 0 ? "Select props to put them in a set." : $"{sel.Count} selected: put them in");
-        if (sel.Count > 0)
-        {
-            foreach (var n in names.Take(12))
-            {
-                ImGui.SameLine();
-                if (ImGui.SmallButton(n + "##put")) Do("Entity set " + n, () => { foreach (var o in sel) o.Gta.EntitySet = n; });
-            }
-            ImGui.SameLine(); if (ImGui.SmallButton(MoloMax.L.TL("none (always)"))) Do("No entity set", () => { foreach (var o in sel) o.Gta.EntitySet = ""; });
-            var rooms = ShellRooms();
-            if (rooms.Count > 0) Ui.TextDisabled("Attached at export to the room holding them: " + string.Join(", ", sel.Take(6).Select(o => $"{o.Name} → {ModularCheck.RoomOf(Placed(o), rooms)?.Name ?? "no room"}")));
-        }
-        Ui.TextDisabled("Tints are the palette index of SetInteriorEntitySetColor, written in the house's JSON with the sets on at load.");
-    }
-
-    readonly HashSet<string> modHiddenSets = new(StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>Hides the props of the sets switched off, to preview a combination like in game (still exported).</summary>
-    void ApplySetVisibility()
-    {
-        foreach (var o in Scene.Objects)
-        {
-            bool off = !string.IsNullOrWhiteSpace(o.Gta.EntitySet) && modHiddenSets.Contains(o.Gta.EntitySet.Trim());
-            if (off && !o.Hidden) { o.Hidden = true; o.HiddenBySet = true; }
-            else if (!off && o.HiddenBySet) { o.Hidden = false; o.HiddenBySet = false; }
-        }
-        renderer.Collect(Scene);
-    }
-
     // ================================================================ 5. collision
 
     bool? OwnCollision(SceneObject o)
@@ -687,7 +622,57 @@ public sealed partial class EditorApp
         return v;
     }
 
-    bool HasBoxCollision(SceneObject o) => Scene.Objects.Any(c => c.GtaType == GtaObjectType.Collision && c.Name == o.Name + "_col");
+    SceneObject ModularCarrier(string set, Vector3 at)
+    {
+        set = set.Trim();
+        const string folder = ModularFolder + "/collisions";
+        var name = "setcol_" + set;
+        var ex = Scene.Objects.FirstOrDefault(x => (x.Gta.ModularCarrier || x.Folder == folder && x.Name == name) && x.GtaType == GtaObjectType.Drawable && string.Equals(x.Gta.EntitySet, set, StringComparison.OrdinalIgnoreCase));
+        if (ex == null)
+        {
+            // the visible part: one 1 cm square just under the floor line, never seen
+            var m = new PolyMesh();
+            int a0 = m.AddVertex(new Vector3(-0.005f, -0.005f, 0)), a1 = m.AddVertex(new Vector3(0.005f, -0.005f, 0)), a2 = m.AddVertex(new Vector3(0.005f, 0.005f, 0)), a3 = m.AddVertex(new Vector3(-0.005f, 0.005f, 0));
+            m.AddFace(new[] { a0, a1, a2, a3 });
+            var mat = ToolMaterial("molo_setcol", "default", new Vector3(0.3f));
+            m.SetAllMaterial(mat.Id);
+            ex = Scene.Add(name, m, at - new Vector3(0, 0, 0.002f));
+            if (!Scene.Objects.Any(x => x != ex && x.Name == name)) ex.Name = name;
+            ex.Folder = folder;
+            ex.Gta.Role = GtaRole.Prop; ex.Gta.EntitySet = set; ex.Gta.NoAutoCollision = true; ex.Gta.PropCollision = GtaPropCollision.None; // its model is named after the resource (FiveM model names are global)
+        }
+        ex.Gta.ModularCarrier = true;
+        return ex;
+    }
+
+    bool HasBoxCollision(SceneObject o) => Scene.Objects.Any(c => c.GtaType == GtaObjectType.Collision &&
+        (c.Gta.BoxOwnerId == o.Id || c.Gta.BoxOwnerId < 0 && c.Name == o.Name + "_col"));
+
+    void RelinkModularBoxes(IEnumerable<SceneObject> roots)
+    {
+        var owners = roots.Where(o => !string.IsNullOrEmpty(o.Gta.GameArchetype)).ToDictionary(o => o.Id);
+        if (owners.Count == 0) return;
+        var boxes = Scene.Objects.Where(o => o.GtaType == GtaObjectType.Collision && o.Folder == ModularFolder + "/collisions").ToList();
+        var previous = new HashSet<SceneObject>();
+        foreach (var box in boxes)
+        {
+            if (!owners.TryGetValue(box.Gta.BoxOwnerId, out var owner))
+            {
+                if (box.Gta.BoxOwnerId >= 0) continue;
+                // Older modular boxes have only the generated name.
+                var match = Scene.Objects.Where(o => !string.IsNullOrEmpty(o.Gta.GameArchetype) && box.Name == o.Name + "_col").Take(2).ToList();
+                if (match.Count != 1 || !owners.TryGetValue(match[0].Id, out owner)) continue;
+                box.Gta.BoxOwnerId = owner.Id;
+            }
+            var parent = Scene.Parent(box);
+            if (parent != null && !parent.Gta.ModularCarrier && !parent.Name.StartsWith("setcol_")) continue;
+            if (parent != null) previous.Add(parent);
+            var set = EntitySets.Name(owner);
+            Scene.SetParent(box, set == "" ? null : ModularCarrier(set, box.Position));
+        }
+        foreach (var carrier in previous)
+            if (carrier.Gta.ModularCarrier && !Scene.Children(carrier).Any()) Scene.Objects.Remove(carrier);
+    }
 
     void ModCollision()
     {
@@ -717,28 +702,6 @@ public sealed partial class EditorApp
         {
             const string folder = ModularFolder + "/collisions";
             if (!Scene.Folders.Contains(folder)) Scene.Folders.Add(folder);
-            var carriers = new Dictionary<string, SceneObject>(StringComparer.OrdinalIgnoreCase);
-            SceneObject Carrier(string set, Vector3 at)
-            {
-                set = set.Trim();
-                if (carriers.TryGetValue(set, out var c0)) return c0;
-                var name = "setcol_" + set;
-                var ex = Scene.Objects.FirstOrDefault(x => x.Name == name && x.GtaType == GtaObjectType.Drawable);
-                if (ex == null)
-                {
-                    // the visible part: one 1 cm square just under the floor line, never seen
-                    var m = new PolyMesh();
-                    int a0 = m.AddVertex(new Vector3(-0.005f, -0.005f, 0)), a1 = m.AddVertex(new Vector3(0.005f, -0.005f, 0)), a2 = m.AddVertex(new Vector3(0.005f, 0.005f, 0)), a3 = m.AddVertex(new Vector3(-0.005f, 0.005f, 0));
-                    m.AddFace(new[] { a0, a1, a2, a3 });
-                    var mat = ToolMaterial("molo_setcol", "default", new Vector3(0.3f));
-                    m.SetAllMaterial(mat.Id);
-                    ex = Scene.Add(name, m, at - new Vector3(0, 0, 0.002f));
-                    ex.Name = name; ex.Folder = folder;
-                    ex.Gta.Role = GtaRole.Prop; ex.Gta.EntitySet = set; ex.Gta.NoAutoCollision = true; ex.Gta.PropCollision = GtaPropCollision.None; // its model is named after the resource (FiveM model names are global)
-                }
-                carriers[set] = ex;
-                return ex;
-            }
             foreach (var o in list)
             {
                 if (o.Mesh == null || o.Mesh.Verts.Count == 0) continue;
@@ -749,7 +712,8 @@ public sealed partial class EditorApp
                 var basePt = Vector3.Transform(new Vector3((a.X + b.X) / 2, (a.Y + b.Y) / 2, a.Z), o.World);
                 var c = Scene.Add(o.Name + "_col", mesh, basePt, GtaObjectType.Collision);
                 c.Name = o.Name + "_col"; c.Rotation = o.Rotation; c.Folder = folder;
-                if (!string.IsNullOrWhiteSpace(o.Gta.EntitySet)) { c.ParentId = Carrier(o.Gta.EntitySet, basePt).Id; inSet++; }
+                c.Gta.BoxOwnerId = o.Id;
+                if (!string.IsNullOrWhiteSpace(o.Gta.EntitySet)) { c.ParentId = ModularCarrier(o.Gta.EntitySet, basePt).Id; inSet++; }
                 c.Touch();
                 n++;
             }

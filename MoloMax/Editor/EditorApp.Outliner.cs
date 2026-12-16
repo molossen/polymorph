@@ -374,6 +374,7 @@ public sealed partial class EditorApp
         if (ImGui.BeginPopupContextItem("##fctx"))
         {
             if (ImGui.MenuItem(MoloMax.L.TL("Select objects"))) SelectObjects(objs, false);
+            FolderSetMenu(folder);
             if (ImGui.MenuItem(MoloMax.L.TL("Collapse all"))) CollapseAll();
             if (ImGui.MenuItem(MoloMax.L.TL("Expand all"))) ExpandAll();
             if (ImGui.MenuItem(MoloMax.L.TL("Move selection here"), null, false, Selected.Count > 0)) MoveToFolder(SelObjects().ToList(), folder, unlink: true);

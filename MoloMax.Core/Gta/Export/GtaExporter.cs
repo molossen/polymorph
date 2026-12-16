@@ -65,7 +65,7 @@ public static class GtaExporter
         if (o.GtaType == GtaObjectType.MloRoom) return GtaRole.Shell;
         if (o.Gta.Role != GtaRole.Auto) return o.Gta.Role;
         // a texture animation needs its own model (the clip is found by the model's name): never joined into the shell / exterior
-        if (HasUvAnim(o, scene)) return GtaRole.Prop;
+        if (EntitySets.Name(o) != "" || HasUvAnim(o, scene)) return GtaRole.Prop;
         bool mlo = layout != null && layout.Rooms.Count > 1;
         if (!mlo) return GtaRole.Exterior;
         var (mn, mx) = o.WorldBounds();
@@ -125,8 +125,8 @@ public static class GtaExporter
         {
             progress?.Invoke("Rooms and portals");
             scene.SyncInstances();
-            var objs = scene.Objects.Where(o => (!o.Hidden || o.HiddenBySet || o.Gta.LodLevel > 0) && o.Gta.Role != GtaRole.Ignore && (o.Mesh.Faces.Count > 0 || o.GtaType is GtaObjectType.Model or GtaObjectType.Light or GtaObjectType.CollisionGroup)).ToList();
-            int hiddenCount = scene.Objects.Count(o => o.Hidden && !o.HiddenBySet && o.Gta.LodLevel == 0);
+            var objs = scene.Objects.Where(o => (!o.ManuallyHidden || o.Gta.LodLevel > 0) && o.Gta.Role != GtaRole.Ignore && (o.Mesh.Faces.Count > 0 || o.GtaType is GtaObjectType.Model or GtaObjectType.Light or GtaObjectType.CollisionGroup)).ToList();
+            int hiddenCount = scene.Objects.Count(o => o.ManuallyHidden && o.Gta.LodLevel == 0);
             if (hiddenCount > 0) rep.Info.Add($"{hiddenCount} hidden object(s) skipped.");
             if (objs.Count(o => o.GtaType is not (GtaObjectType.Portal or GtaObjectType.Model or GtaObjectType.Light or GtaObjectType.CollisionGroup)) == 0) { rep.Errors.Add("Nothing to export: the scene has no visible geometry."); return rep; }
             var layout = MloLayout.Build(scene, st);
@@ -229,7 +229,9 @@ public static class GtaExporter
 
             var archetypes = new List<ArchetypeDef>();
             var mloEntities = new List<EntityDef>();
-            var setEntities = new List<EntityDef>(); // MLO entity sets
+            var setEntities = new List<EntityDef>();
+            var placedSets = new HashSet<SceneObject>();
+            var defaults = EntitySets.Parse(st.DefaultEntitySets).Select(EntitySets.Normalize).ToList();
             var extEntities = new List<EntityDef>();
             var written = new List<(string Dir, string Name, string Xml, string Kind, List<ExportTexture> Tex)>();
             var uvClips = new List<UvClip>();
@@ -284,9 +286,9 @@ public static class GtaExporter
                     e.Position = o.Position; e.Rotation = o.Rotation; e.Min = mn; e.Max = mx;
                     if (!string.IsNullOrWhiteSpace(o.Gta.EntitySet))
                     {
-                        e.EntitySet = SafeName(o.Gta.EntitySet.Trim());
-                        e.Room = Math.Max(1, layout.RoomForCollision((e.Min + e.Max) * 0.5f));
-                        setEntities.Add(e);
+                        e.EntitySet = EntitySets.Normalize(o.Gta.EntitySet);
+                        e.Room = layout.RoomForCollision((e.Min + e.Max) * 0.5f);
+                        setEntities.Add(e); placedSets.Add(o);
                     }
                     else mloEntities.Add(e);
                 }
@@ -362,9 +364,10 @@ public static class GtaExporter
                         (e.Min, e.Max) = o.WorldBounds();
                         if (!string.IsNullOrWhiteSpace(o.Gta.EntitySet))
                         {
-                            e.EntitySet = SafeName(o.Gta.EntitySet.Trim());
-                            e.Room = Math.Max(1, layout.RoomForCollision((e.Min + e.Max) * 0.5f));
-                            setEntities.Add(e);
+                            e.EntitySet = EntitySets.Normalize(o.Gta.EntitySet);
+                            // A GIMS root is empty. Its children determine the actual room.
+                            e.Room = layout.RoomForCollision(centre);
+                            setEntities.Add(e); placedSets.Add(o);
                         }
                         else mloEntities.Add(e);
                     }
@@ -529,6 +532,9 @@ public static class GtaExporter
                 rep.Info.Add($"{uvClips.Count + keyedUvClips.Count} UV animation(s){(skinClips.Count > 0 ? $" + {skinClips.Count} bone animation(s)" : "")} at 30 fps in {res}_anims.ycd (archetype flags UV anims + auto start){(keyedUvClips.Count > 0 ? $", {keyedUvClips.Count} from the timeline keys" : "")}.");
             }
 
+            EntitySetValidation.CheckAssignments(scene, placedSets, setEntities, rep);
+            if (!rep.Ok) return rep;
+
             // ---- ytyp and ymaps
             progress?.Invoke("Archetypes and placement");
             string metaDir = isMlo ? mloDir : extDir;
@@ -537,10 +543,10 @@ public static class GtaExporter
             {
                 var wmn = new Vector3(float.MaxValue); var wmx = new Vector3(float.MinValue);
                 foreach (var c in Corners(layout.Rooms[0].Min, layout.Rooms[0].Max)) { var p = ToWorld(c); wmn = Vector3.Min(wmn, p); wmx = Vector3.Max(wmx, p); }
-                written.Add((mloDir, res + "_milo_", MetaXml.YmapMlo(res + "_milo_", res, scene.GtaOrigin, heading, layout.ExitPortals, wmn, wmx, (st.DefaultEntitySets ?? "").Split(',').Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => SafeName(n.Trim()))), "ymap", null));
+                written.Add((mloDir, res + "_milo_", MetaXml.YmapMlo(res + "_milo_", res, scene.GtaOrigin, heading, layout.ExitPortals, wmn, wmx, defaults), "ymap", null));
             }
             if (extEntities.Count > 0) written.Add((extDir, res + "_exterior", MetaXml.YmapEntities(res + "_exterior", extEntities), "ymap", null));
-            rep.Entities = mloEntities.Count + extEntities.Count;
+            rep.Entities = mloEntities.Count + setEntities.Count + extEntities.Count;
 
             // ---- compile with CodeWalker
             progress?.Invoke("Compiling game files");
@@ -561,8 +567,15 @@ public static class GtaExporter
                 {
                     byte[] data = Compile(xml, kind, tex, tmpDir);
                     var path = Path.Combine(dir, $"{name}.{kind}");
-                    File.WriteAllBytes(path, data);
                     Verify(data, kind, name);
+                    if (isMlo && kind == "ytyp" && setEntities.Count > 0)
+                    {
+                        EntitySetValidation.VerifyYtyp(data, setEntities);
+                        rep.Info.Add($"Verified {setEntities.Count} entity set placements and rooms in {name}.ytyp.");
+                    }
+                    if (isMlo && kind == "ymap" && name == res + "_milo_" && setEntities.Count > 0)
+                        EntitySetValidation.VerifyDefaults(data, defaults);
+                    File.WriteAllBytes(path, data);
                     rep.Files.Add(Path.GetRelativePath(root, path));
                 }
                 catch (Exception ex)
@@ -570,6 +583,7 @@ public static class GtaExporter
                     rep.Errors.Add($"{name}.{kind}: {ex.Message}");
                 }
             }
+            if (!rep.Ok) return rep; // Never clean up the previous export on a validation failure.
             // game maps patched for this place (occluders over the interior taken out): same name, they replace the game's
             if (GameMapPatches != null && (st.OccluderCut is { Length: >= 10 } || st.EntranceCut is { Length: >= 7 } || st.WindowCut is { Length: >= 7 }))
             {
@@ -615,7 +629,7 @@ public static class GtaExporter
             if (isMlo && setEntities.Count > 0)
             {
                 var tints = MoloMax.Core.Tools.Modular.ModularJson.ParseTints(st.EntitySetTints);
-                var defs = (st.DefaultEntitySets ?? "").Split(',').Select(n => SafeName(n.Trim())).Where(n => n != "").ToHashSet(StringComparer.OrdinalIgnoreCase);
+                var defs = defaults.ToHashSet(StringComparer.OrdinalIgnoreCase);
                 var sets = setEntities.GroupBy(e => e.EntitySet).Select(g => new MoloMax.Core.Tools.Modular.ModularJson.SetInfo(g.Key, g.Count(), defs.Contains(g.Key), tints.TryGetValue(g.Key, out var t) ? t : 0)).ToList();
                 File.WriteAllText(Path.Combine(root, res + "_interior.json"), MoloMax.Core.Tools.Modular.ModularJson.House(res, res, sets));
                 rep.Files.Add(res + "_interior.json");

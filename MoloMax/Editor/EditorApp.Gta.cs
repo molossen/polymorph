@@ -203,7 +203,13 @@ public sealed partial class EditorApp
         ImGui.SameLine(0, 4);
         if (Theme.Toggle("Whole resource", !exportSelectedOnly, new Vector2(hw, 26))) exportSelectedOnly = false;
         ImGui.Spacing();
-        if (exportSelectedOnly) { HubExportSelected(); return; }
+        if (exportSelectedOnly)
+        {
+            if (EntitySets.Names(Scene).Count != 0)
+                Ui.TextWrapped("Select Whole resource to export MLO entity sets and choose which ones load.");
+            HubExportSelected();
+            return;
+        }
         var st = Scene.Gta;
         float lw = 120;
         void Label(string s) { ImGui.AlignTextToFramePadding(); Ui.Text(s); ImGui.SameLine(lw); ImGui.SetNextItemWidth(-1); }
@@ -251,6 +257,7 @@ public sealed partial class EditorApp
             Ui.TextDisabled("The scene origin (0,0,0) lands on this point. The MLO is placed here.");
         }
 
+        ExportSetOptions();
         if (Ui.Header("Options"))
         {
             ImGui.Checkbox(MoloMax.L.TL("Automatic collision when there is none"), ref st.AutoCollision);
@@ -258,8 +265,6 @@ public sealed partial class EditorApp
             ImGui.Checkbox(MoloMax.L.TL("One shared pivot for every model (they import aligned)"), ref st.SharedPivot);
             Theme.Tip("Every .ydr keeps the scene origin as pivot, so all your files import lined up. Doors, fragments and models placed several times keep their own pivot.");
             ImGui.Checkbox(MoloMax.L.TL("LODs on the joined exterior too"), ref st.ExteriorLods);
-            ImGui.SetNextItemWidth(-1);
-            ImGui.InputTextWithHint(MoloMax.L.TL("##defsets"), "entity sets on by default (comma separated)", ref st.DefaultEntitySets, 200);
             ImGui.Checkbox(MoloMax.L.TL("Separate .ytd per model (linked in the ytyp)"), ref st.SeparateYtd);
             Theme.Tip("Off: textures embedded in the .ydr (easier while developing).");
             ImGui.Checkbox(MoloMax.L.TL("Also write CodeWalker XML (for Sollumz / CodeWalker)"), ref st.WriteXml);
@@ -619,6 +624,7 @@ public sealed partial class EditorApp
             foreach (var x in objs) { x.GtaType = (GtaObjectType)t; if (x.GtaType == GtaObjectType.Light) x.Gta.Light ??= new GtaLight(); }
             Dirty = true; hubLayout = null;
         }
+        if (o.GtaType is GtaObjectType.Model or GtaObjectType.Drawable) SetPicker(objs);
         if (o.GtaType == GtaObjectType.Light) { LightProps(objs); return; }
         if (o.GtaType == GtaObjectType.CollisionGroup)
         {
@@ -704,13 +710,6 @@ public sealed partial class EditorApp
                 if (FlagBoxes(ref f, PortalFlagNames)) { foreach (var x in objs) x.Gta.PortalFlags = f; Dirty = true; hubLayout = null; }
                 ImGui.TreePop();
             }
-        }
-        if (o.GtaType is GtaObjectType.Drawable or GtaObjectType.Model && (o.Gta.Role is GtaRole.Prop or GtaRole.Door or GtaRole.Auto))
-        {
-            Label("Entity set");
-            string es = o.Gta.EntitySet ?? "";
-            if (ImGui.InputTextWithHint(MoloMax.L.TL("##eset"), "none (always there)", ref es, 63)) { foreach (var x in objs) x.Gta.EntitySet = es; Dirty = true; }
-            Theme.Tip("MLO entity set: props in a set can be switched on / off by scripts (ActivateInteriorEntitySet). Default sets are in Export options.");
         }
         if (o.GtaType == GtaObjectType.Collision) { CollisionProps(objs, o); return; }
         if (o.GtaType is GtaObjectType.Drawable or GtaObjectType.MloRoom)

@@ -102,13 +102,13 @@ public static class SceneIO
             return new ObjDto
             {
                 Id = o.Id, Name = o.Name, Pos = A(o.Position), Rot = new[] { o.Rotation.X, o.Rotation.Y, o.Rotation.Z, o.Rotation.W }, Scale = A(o.Scale),
-                Wire = A(o.WireColour), Hidden = o.Hidden, Frozen = o.Frozen, Folder = string.IsNullOrEmpty(o.Folder) ? null : o.Folder, Parent = o.ParentId >= 0 ? o.ParentId : null, Type = o.GtaType.ToString(), Gta = o.Gta, Tripo = o.TripoTaskId, PaintFile = o.PaintFile, Splat = o.SplatFile, SplatLook = o.Splat,
+                Wire = A(o.WireColour), Hidden = o.ManuallyHidden, Frozen = o.Frozen, Folder = string.IsNullOrEmpty(o.Folder) ? null : o.Folder, Parent = o.ParentId >= 0 ? o.ParentId : null, Type = o.GtaType.ToString(), Gta = o.Gta, Tripo = o.TripoTaskId, PaintFile = o.PaintFile, Splat = o.SplatFile, SplatLook = o.Splat,
                 Inst = o.InstanceKey, MeshOf = first.Id,
             };
         return new ObjDto
             {
                 Id = o.Id, Name = o.Name, Pos = A(o.Position), Rot = new[] { o.Rotation.X, o.Rotation.Y, o.Rotation.Z, o.Rotation.W }, Scale = A(o.Scale),
-                Wire = A(o.WireColour), Hidden = o.Hidden, Frozen = o.Frozen, Folder = string.IsNullOrEmpty(o.Folder) ? null : o.Folder, Parent = o.ParentId >= 0 ? o.ParentId : null, Type = o.GtaType.ToString(), Gta = o.Gta, Tripo = o.TripoTaskId, PaintFile = o.PaintFile, Splat = o.SplatFile, SplatLook = o.Splat, Modifiers = o.Modifiers?.Count > 0 ? o.Modifiers : null,
+                Wire = A(o.WireColour), Hidden = o.ManuallyHidden, Frozen = o.Frozen, Folder = string.IsNullOrEmpty(o.Folder) ? null : o.Folder, Parent = o.ParentId >= 0 ? o.ParentId : null, Type = o.GtaType.ToString(), Gta = o.Gta, Tripo = o.TripoTaskId, PaintFile = o.PaintFile, Splat = o.SplatFile, SplatLook = o.Splat, Modifiers = o.Modifiers?.Count > 0 ? o.Modifiers : null,
                 Inst = o.InstanceKey, Shape = o.Shape, Bone = o.IsBone ? o.BoneLength : null,
                 Mesh = PackMesh(o.Mesh),
             };
