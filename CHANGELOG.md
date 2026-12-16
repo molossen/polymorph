@@ -6,8 +6,7 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 
 | Version | Highlights |
 |---|---|
-| [2.2.10-preview.2](#2210-preview2) | Distinct controls for cancelling an Entity Set rename or deletion |
-| [2.2.10-preview.1](#2210-preview1) | MLO Entity Set manager and Collision Box placement in the selected group |
+| [2.2.10](#2210) | MLO Entity Set manager and Collision Box placement in the selected group |
 | [2.2.9](#229) | Walls of hand-made MLO rooms stay visible after reopening a project; Recent scenes opens without an error |
 | [2.2.8](#228) | Select and edit MLO objects directly in MAP |
 | [2.2.7](#227) | Floating panel input and YTYP physics links for props with embedded collision |
@@ -66,11 +65,7 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 
 ---
 
-## 2.2.10-preview.2
-
-- The Cancel buttons for renaming and deleting Entity Sets now have distinct ImGui IDs.
-
-## 2.2.10-preview.1
+## 2.2.10
 
 - Open **GTA → Entity sets** to create, rename, delete and preview MLO sets. Assign props individually, as a selection or through a folder's context menu. Imported GIMS Drawables expose the same setting in their GTA properties.
 - **Preview** controls editor visibility, including linked collisions. Choose startup sets in **Whole resource**. The exporter checks placements and room IDs in the compiled YTYP and startup sets in the YMAP.
