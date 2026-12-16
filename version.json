@@ -1,7 +1,7 @@
 {
-  "version": "2.2.9",
-  "setup": "https://molossen.github.io/polymorph/Polymorph-Setup-2.2.9.exe",
-  "size": 64708516,
-  "sha256": "b6415e8cf6ce97ee5c2e90a2673f84e1b9214305add06181f13df0cf488b31f7",
-  "notes": "- Rooms you built yourself keep their walls in Object mode after a project is reopened. Projects saved with the problem are repaired when you open them.\r\n- Opening a project from Recent scenes no longer shows \"Collection was modified; enumeration operation may not execute\"."
+  "version": "2.2.10",
+  "setup": "https://github.com/molossen/polymorph/releases/download/v2.2.10/Polymorph-Setup-2.2.10.exe",
+  "size": 66041882,
+  "sha256": "43776b794a7c3d62394870938a83f415fbe13980e4c43fad30ee5bd0fe74fbda",
+  "notes": "- Create, rename and preview MLO Entity Sets. Assign selections, folders or GIMS Drawables and preview linked collisions.\r\n- Choose startup sets in Whole resource and verify compiled YTYP and YMAP data.\r\n- Collision Box now joins the selected collision group."
 }
