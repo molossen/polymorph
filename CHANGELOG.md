@@ -6,6 +6,7 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 
 | Version | Highlights |
 |---|---|
+| [2.2.11](#2211) | Live vertex selection count in the viewport |
 | [2.2.10](#2210) | MLO Entity Set manager and Collision Box placement in the selected group |
 | [2.2.9](#229) | Walls of hand-made MLO rooms stay visible after reopening a project; Recent scenes opens without an error |
 | [2.2.8](#228) | Select and edit MLO objects directly in MAP |
@@ -64,6 +65,10 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 | [1.0.0](#100) | First public release |
 
 ---
+
+## 2.2.11
+
+- In **Vertex** mode, look below **Verts** in the upper-left corner of the active viewport. The counter shows the number of selected vertices and the total for the active object. It updates as you change the selection.
 
 ## 2.2.10
 
