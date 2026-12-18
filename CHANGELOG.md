@@ -6,6 +6,7 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 
 | Version | Highlights |
 |---|---|
+| [2.2.13](#2213) | MAP preserves names on reopen and offers Replace Original or Create Copy for standalone YDRs |
 | [2.2.12](#2212) | MLO workspace, live neon and glow editing, edge effects and Asset Browser fixes |
 | [2.2.11](#2211) | Live vertex selection count in the viewport |
 | [2.2.10](#2210) | MLO Entity Set manager and Collision Box placement in the selected group |
@@ -66,6 +67,12 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 | [1.0.0](#100) | First public release |
 
 ---
+
+## 2.2.13
+
+- **Replace Original** edits a standalone static YDR under its source name in the FiveM resource. All placements using that model are affected. The original GTA archives and placement files stay intact.
+- **Create Copy** gives the selected placement a separate `_edit` model. A number is added only if the copy name is taken.
+- Reopening a MAP project preserves saved object names, including legitimate numeric endings. Polymorph no longer appends `001` on each load.
 
 ## 2.2.12
 

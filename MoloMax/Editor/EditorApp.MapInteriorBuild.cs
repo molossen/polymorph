@@ -85,7 +85,7 @@ public sealed partial class EditorApp
         stream ??= new MoloMax.Core.Gta.Map.StreamFolder { Folder = Path.Combine(MapOutputDir(), "stream") };
         PinInterior(ie.In);
         if (IsStreamInteriorModel(o, out var sh)) { intModelEdited.Add(sh); intModelMutable.Add(sh); return true; } // already yours: edited as is
-        string name = MapSafeName((ie.Ent.Archetype ?? ie.Ent.ArchetypeHash.ToString("x8")) + "_edit");
+        string name = CopyName(ie.Ent.Archetype ?? ie.Ent.ArchetypeHash.ToString("x8"));
         var oi = ie.In;
         Do("Edit interior model in place", () =>
         {
@@ -93,7 +93,7 @@ public sealed partial class EditorApp
             intEntOf.Remove(o.Id); intReplaced[o.Id] = (oi, ie.Ent);
             o.Mesh = o.Mesh.Clone(); o.InstanceKey = null; o.Touch();
             o.Gta.MapArchetype = null; o.Gta.Role = GtaRole.Auto;
-            o.Name = Scene.UniqueName(name); o.Folder = oi.Folder;
+            o.Name = name; o.Gta.ModelName = name; o.Folder = oi.Folder;
         });
         SetStatus($"{o.Name}: your own copy of this model, still in the interior. Saved as a model of the interior (Ctrl+S).");
         return true;
@@ -111,7 +111,7 @@ public sealed partial class EditorApp
         if (ImGui.Button(MoloMax.L.TL("Box in it"), new Vector2(w2, 0))) { adoptInto = oi.Folder; Cursor3D = MapGround(); AddPrimitive(CreateKind.Box); adoptInto = null; }
         Theme.Tip("A box at the middle of the view, in this interior. Tab (or 1-5) to edit it.");
         ImGui.SameLine(0, 4);
-        var movable = SelObjects().Where(o => MapEditable(o) && o.Folder != oi.Folder).ToList();
+        var movable = SelObjects().Where(o => MapEditable(o) && o.Gta.Replacement == null && o.Folder != oi.Folder).ToList();
         ImGui.BeginDisabled(movable.Count == 0);
         if (ImGui.Button(MoloMax.L.TL("Selection into it"), new Vector2(w2, 0)))
             Do("Into the interior", () => { foreach (var o in movable) o.Folder = oi.Folder; });
@@ -142,7 +142,7 @@ public sealed partial class EditorApp
     int SaveNewInteriorModels(List<string> errors)
     {
         if (stream == null) return 0;
-        var objs = Scene.Objects.Where(o => MapEditable(o) && o.ParentId < 0 && o.Mesh != null && o.Mesh.Faces.Count > 0
+        var objs = Scene.Objects.Where(o => MapEditable(o) && o.Gta.Replacement == null && o.ParentId < 0 && o.Mesh != null && o.Mesh.Faces.Count > 0
             && o.Folder != null && interiors.ContainsKey(o.Folder)).ToList();
         int n = 0;
         foreach (var o in objs)

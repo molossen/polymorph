@@ -28,19 +28,18 @@ public sealed partial class EditorApp
     /// <summary>MAP: a model placed by a .ymap (read-only, shared by every placement) whose mesh is here: it can become your own copy.</summary>
     public bool MapGameModel(SceneObject o) => MapMode && o != null && (entOf.ContainsKey(o.Id) || intEntOf.ContainsKey(o.Id) && !IsStreamInteriorModel(o, out _)) && o.Mesh != null && o.Mesh.Faces.Count > 0 && !ReferenceEquals(o.Mesh, GpuOnlyStub);
 
-    /// <summary>Panels of a .ymap model (Material, Paint): one button makes your own copy of it, then the full panel shows. True while the
+    /// <summary>Material and paint panels offer the two MAP editing paths. True while the
     /// model is still the shared one (the caller draws nothing more).</summary>
     bool MapOwnCopyGate(SceneObject o, string what)
     {
         if (!MapGameModel(o)) return false;
-        Ui.TextWrapped($"{o.Name} is placed by a map file and shared by all its placements. To {what}, make your own copy: it is saved as a new model with the map.");
-        if (Theme.Toggle("EDIT THIS MODEL (MY OWN COPY)", true, new Vector2(-1, 36))) EditInPlace(o);
-        TutRect("map_own_copy");
-        return MapGameModel(o);
+        Ui.TextWrapped($"{o.Name} · {what}");
+        MapEditChoices(o, false);
+        return Current != o || MapGameModel(o);
     }
 
     /// <summary>The objects that will be written as new models when the map is saved.</summary>
-    List<SceneObject> MapBuildObjects() => Scene.Objects.Where(o => MapEditable(o) && !(stream != null && o.Folder != null && interiors.ContainsKey(o.Folder)) && o.Gta.Role != GtaRole.Ignore && (o.Mesh.Faces.Count > 0 || o.GtaType is GtaObjectType.Light or GtaObjectType.Portal)).ToList();
+    List<SceneObject> MapBuildObjects() => Scene.Objects.Where(o => MapEditable(o) && o.Gta.Replacement == null && !(stream != null && o.Folder != null && interiors.ContainsKey(o.Folder)) && o.Gta.Role != GtaRole.Ignore && (o.Mesh.Faces.Count > 0 || o.GtaType is GtaObjectType.Model or GtaObjectType.Light or GtaObjectType.Portal)).ToList();
 
     /// <summary>Undo in MAP mode copies the meshes of what is modeled here (game meshes stay shared, they never change).</summary>
     void MapUndoSetup()
@@ -85,13 +84,13 @@ public sealed partial class EditorApp
         if (o != null && intEntOf.ContainsKey(o.Id)) return InteriorEditInPlace(o);
         if (o == null || !entOf.TryGetValue(o.Id, out var de)) return false;
         if (archSlots.TryGetValue(de.Ent.ArchetypeHash, out var slot) && slot.State != 2) { SetStatus("This model is still loading: try again in a moment."); return false; }
-        string name = MapSafeName((de.Ent.Archetype ?? de.Ent.ArchetypeHash.ToString("x8")) + "_edit");
+        string name = CopyName(de.Ent.Archetype ?? de.Ent.ArchetypeHash.ToString("x8"));
         Do("Edit game model in place", () =>
         {
             de.Doc.Remove(de.Ent); objOf.Remove(de.Ent); entOf.Remove(o.Id); de.Doc.Modified = true;
             o.Mesh = o.Mesh.Clone(); o.InstanceKey = null; o.Touch();
-            o.Gta.MapArchetype = null; o.Gta.Role = GtaRole.Auto; o.Gta.PropCollision = GtaPropCollision.Mesh;
-            o.Name = Scene.UniqueName(name); o.Folder = MapBuildFolder;
+            o.Gta.MapArchetype = null; o.Gta.Role = GtaRole.Prop; o.Gta.PropCollision = GtaPropCollision.Mesh;
+            o.Name = name; o.Gta.ModelName = name; o.Folder = MapBuildFolder;
             if (!Scene.Folders.Contains(MapBuildFolder)) Scene.Folders.Add(MapBuildFolder);
         });
         SetStatus($"{o.Name}: your own copy of this game model, edit it freely. Saved as a new model with the map (the game's collision of the original stays in its .ybn).");
@@ -134,7 +133,11 @@ public sealed partial class EditorApp
             return false;
         }
         int n = 0; string mapMsg;
-        try { n = SaveMaps(mapDir); mapMsg = status; } catch (Exception e) { mapMsg = "map resource not written: " + e.Message; }
+        try { n = SaveMaps(mapDir); mapMsg = status; } catch (Exception e) { n = -1; mapMsg = "map resource not written: " + e.Message; }
+        if (n < 0)
+        {
+            Dirty = true; SetStatus($"MMX saved. {mapMsg}"); return false;
+        }
         Dirty = false;
         SetStatus($"Saved {Path.GetFileName(path)} ({objs} objects modeled on the map)" + (n > 0 ? " · " + mapMsg : ""));
         return true;
@@ -168,6 +171,12 @@ public sealed partial class EditorApp
     /// <summary>File > Open in MAP mode: the objects of a .mmx come onto the map where they were saved (one undo step), editable.</summary>
     public void OpenMapWork(string path)
     {
+        if (MapWorkFile != null && string.Equals(Path.GetFullPath(path), Path.GetFullPath(MapWorkFile), StringComparison.OrdinalIgnoreCase)
+            && Scene.Objects.Any(MapEditable))
+        {
+            SetStatus(MloText("Ce projet est déjà ouvert sur la carte.", "This project is already open on the map."));
+            return;
+        }
         Scene src;
         try { src = SceneIO.Load(path); }
         catch (Exception e) { if (inApi) throw; MessageBox.Show(form, "Could not open the scene:\n" + e.Message, "Polymorph", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
@@ -198,7 +207,8 @@ public sealed partial class EditorApp
                 c.Gta.MapArchetype = null; c.InstanceKey = null;
                 if (string.IsNullOrEmpty(c.Folder)) c.Folder = MapBuildFolder;
                 if (!Scene.Folders.Contains(c.Folder)) Scene.Folders.Add(c.Folder);
-                c.Name = Scene.UniqueName(c.Name);
+                // MMX already carries the user's exact name. IDs distinguish equal display names.
+                // UniqueName is for newly created objects, never for a saved object.
                 c.Touch();
                 Scene.Objects.Add(c); Selected.Add(c.Id); added++;
             }
@@ -255,6 +265,8 @@ public sealed partial class EditorApp
         foreach (var o in objs)
         {
             var c = o.Clone();
+            if (c.GtaType == GtaObjectType.Model && string.IsNullOrWhiteSpace(c.Gta.ModelName))
+                c.Gta.ModelName = c.Name;
             c.Position -= anchor;
             if (heading != 0) { c.Position = Vector3.Transform(c.Position, unturn); c.Rotation = Quaternion.Normalize(unturn * c.Rotation); }
             if (c.ParentId >= 0 && !keep.Contains(c.ParentId)) c.ParentId = -1;
@@ -340,12 +352,7 @@ public sealed partial class EditorApp
         if (ImGui.Button(MoloMax.L.TL("MLO rooms here"), new Vector2(w2, 0))) OpenPlanOnMap();
         TutRect("map_mlo");
         Theme.Tip("Opens the MLO Room Builder with its plan on the ground at the middle of the view: the rooms build right on the map.");
-        if (Current != null && entOf.ContainsKey(Current.Id))
-        {
-            if (ImGui.Button(MoloMax.L.TL("Edit this game model"), new Vector2(-1, 0)) && EditInPlace(Current)) SetLevel(SubObject.Polygon);
-            TutRect("map_edit");
-            Theme.Tip("Makes your own copy of the selected game model, right where it is, and opens it in edit mode.");
-        }
+        if (MapGameModel(Current)) MapEditChoices(Current, true);
         if (ImGui.Button(MoloMax.L.TL("Import a 3D scene here..."), new Vector2(w2, 0))) ImportSceneOnMapDialog();
         TutRect("map_import");
         Theme.Tip("A Polymorph scene (.mmx), a .glb / .obj or a GTA model, put on the ground at the middle of the view. It is saved with the map.");
@@ -355,6 +362,8 @@ public sealed partial class EditorApp
         if (ImGui.Button(MoloMax.L.TL("My MODEL scene here"), new Vector2(w2, 0)) && ms != null) AskPlaceOnMap(ms, "MODEL scene", string.IsNullOrEmpty(CurrentFile) ? null : Path.GetDirectoryName(CurrentFile));
         ImGui.EndDisabled();
         Theme.Tip("A copy of what you modeled in MODEL mode, on the ground at the middle of the view.");
+        var overrides = Scene.Objects.Count(o => o.Gta.Replacement != null);
+        if (overrides > 0) Ui.TextDisabled(MloText($"Remplacements YDR dans stream · {overrides}", $"YDR replacements in stream · {overrides}"));
         var n = MapBuildObjects().Count;
         Ui.TextDisabled(n == 0 ? "Nothing modeled yet." : $"{n} object(s) modeled here, written to stream/build on save.");
         InteriorBuildPanel();
@@ -460,7 +469,8 @@ public sealed partial class EditorApp
         if (!game && !mine) return;
         var vp = Viewports[ActiveViewport];
         var orange = new Vector4(0.95f, 0.42f, 0.11f, 1f); var green = new Vector4(0.36f, 0.78f, 0.36f, 1f);
-        string label = "+  ADD THIS MODEL TO MY PROJECT";
+        bool mineFolder = stream != null && entOf.TryGetValue(o.Id, out var bde) && bde.Doc.FilePath != null && stream.Contains(bde.Doc.FilePath);
+        string label = mineFolder ? MloText("Créer une copie ici", "Create a copy here") : MloText("Ajouter au projet Model", "Add to Model project");
         float bw = ImGui.CalcTextSize(label).X + 44;
         ImGui.SetNextWindowPos(new Vector2(vp.X + vp.W * 0.5f, vp.Y + 34), ImGuiCond.Always, new Vector2(0.5f, 0));
         ImGui.SetNextWindowBgAlpha(0.82f);
@@ -470,21 +480,22 @@ public sealed partial class EditorApp
         if (game)
         {
             Ui.TextColored(new Vector4(0.75f, 0.78f, 0.82f, 1), $"{o.Name}  ·  " + (inInterior ? "model of an interior (read only)" : "model of a map file (read only)"));
+            if (!mineFolder) MapEditChoices(o, true, banner: true);
             ImGui.PushStyleColor(ImGuiCol.Button, orange); ImGui.PushStyleColor(ImGuiCol.ButtonHovered, new Vector4(1f, 0.52f, 0.2f, 1f));
             ImGui.PushStyleColor(ImGuiCol.ButtonActive, new Vector4(0.85f, 0.36f, 0.08f, 1f)); ImGui.PushStyleColor(ImGuiCol.Text, new Vector4(0.06f, 0.06f, 0.07f, 1f));
             ImGui.PushStyleVar(ImGuiStyleVar.FrameRounding, 6);
             bool add = ImGui.Button(label, new Vector2(bw, 34)); TutRect("map_add_model");
             ImGui.PopStyleVar(); ImGui.PopStyleColor(4);
             // a vanilla model (GTA's own map or interior) goes to MODEL; a model of the stream folder you opened stays your copy here
-            bool mineFolder = stream != null && entOf.TryGetValue(o.Id, out var bde) && bde.Doc.FilePath != null && stream.Contains(bde.Doc.FilePath);
             if (add) { if (mineFolder) EditInPlace(o); else SendToModel(new List<SceneObject> { o }, stayOnMap: true); }
             if (mineFolder)
                 Ui.TextDisabled(inInterior ? "Your own copy, kept in the interior: every modeling tool, saved as a model of the interior." : "Your own copy: every modeling tool, saved and exported with the map.");
-            else
-            {
-                Ui.TextDisabled(modelQueue.Count > 0 ? $"Added to your project ({modelQueue.Count} waiting): they come into MODEL with their textures when you open it." : "Added to your project: it comes into MODEL with its textures when you open it. Stay here to add more.");
-                if (ImGui.SmallButton(MoloMax.L.TL(inInterior ? "Or edit it here (own copy kept in the interior)" : "Or edit it here (own copy saved with the map)"))) EditInPlace(o);
-            }
+            else if (modelQueue.Count > 0) Ui.TextDisabled(MloText($"{modelQueue.Count} en attente dans Model", $"{modelQueue.Count} queued for Model"));
+        }
+        else if (o.Gta.Replacement is { } replacement)
+        {
+            Ui.TextColored(green, $"{replacement.Name}.ydr  ·  " + MloText("Remplacement global", "Global replacement"));
+            Ui.TextDisabled(MloText("Modifie le maillage. Les placements restent dans leur carte d’origine.", "Edit the mesh. Placements stay in the original map."));
         }
         else
         {

@@ -431,12 +431,18 @@ public sealed partial class EditorApp
     void UpdateMapCull()
     {
         mapCulled.Clear(); mapLive.Clear();
+        RefreshReplacementAnchors();
         var eye = Viewports[ActiveViewport].Camera.Eye;
         // view radius (setting): on a big custom map only what is around the camera is drawn and picked
         float vr = Settings.MapViewRadiusOn ? MathF.Max(20, Settings.MapViewRadius) : 0, vr2 = vr * vr;
         int cur = Current?.Id ?? int.MinValue;
         foreach (var o in Scene.Objects)
         {
+            if (replacementAnchors.Count != 0 && o.Gta.MapArchetype is { } arch &&
+                replacementAnchors.TryGetValue(arch, out var anchor) && Vector3.DistanceSquared(anchor, o.Position) < 1e-6f)
+            {
+                mapCulled.Add(o.Id); continue;
+            }
             bool keep = o.Id == cur || Selected.Contains(o.Id);
             if (!keep && entOf.TryGetValue(o.Id, out var de))
             {
@@ -883,7 +889,9 @@ public sealed partial class EditorApp
         var dir = dirOverride ?? (this.stream != null ? StreamResourceDir() : MapOutputDir());
         // a stream folder is open (like a CodeWalker project): its files are saved where they are, new ones go into it
         var stream = dirOverride == null && this.stream != null ? this.stream.Folder : Path.Combine(dir, "stream");
-        int n = 0; var errors = new List<string>();
+        var errors = new List<string>();
+        int n = SaveReplacements(stream, errors);
+        if (errors.Count != 0) { SetStatus("Map save: " + string.Join(" | ", errors)); return -1; }
         foreach (var d in mapDocs.Values.ToList())
         {
             SyncMapDoc(d, apply: true);
@@ -912,7 +920,7 @@ public sealed partial class EditorApp
                 "fx_version 'cerulean'\ngame 'gta5'\nthis_is_a_map 'yes'\n\nauthor 'Molo Modding'\ndescription 'Map made with Polymorph'\n");
         }
         mapDeleted.Clear();
-        SetStatus(errors.Count > 0 ? "Map save: " + string.Join(" | ", errors) : n > 0 ? $"{n} .ymap saved in {dir}" : "No map change to save.");
+        SetStatus(errors.Count > 0 ? "Map save: " + string.Join(" | ", errors) : n > 0 ? $"{n} file(s) saved in {dir}" : "No map change to save.");
         return n;
     }
 

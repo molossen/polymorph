@@ -127,8 +127,12 @@ public sealed class GtaLight
     public GtaLight Clone() => (GtaLight)MemberwiseClone();
 }
 
+public sealed record MapReplacement(string Name, string Archetype, Vector3 Anchor, Vector3 Scale);
+
 public sealed class GtaInfo
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public MapReplacement Replacement;
     /// <summary>Light settings (objects of type Light).</summary>
     public GtaLight Light;
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
