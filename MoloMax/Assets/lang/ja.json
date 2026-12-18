@@ -994,6 +994,7 @@
 "Selected models": "選択したモデル",
 "Selected polygons, or whole selected objects at top level.": "選択したポリゴン、またはオブジェクトレベルでのオブジェクト全体。",
 "Selection": "選択",
+"Selected vertices": "選択中の頂点",
 "Selection to Cursor": "選択をカーソルへ",
 "Selects every face that has this material": "このマテリアルを持つすべての面を選択",
 "Send to my FiveM server": "自分の FiveM サーバーへ送信",

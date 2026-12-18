@@ -895,6 +895,18 @@ public sealed partial class EditorApp : IDisposable
         dl.AddText(p + new Vector2(0, 16), white, $"Polys:   {polys,8:N0}   {(cur != null ? cur.Mesh.Faces.Count.ToString("N0") : "")}");
         dl.AddText(p + new Vector2(0, 32), white, $"Tris:     {tris,8:N0}   {(cur != null ? cur.TriangleCount.ToString("N0") : "")}");
         dl.AddText(p + new Vector2(0, 48), white, $"Verts:   {verts,8:N0}   {(cur != null ? cur.Mesh.Verts.Count.ToString("N0") : "")}");
+        if (Level == SubObject.Vertex && cur != null)
+            DrawVertexSelectionCount(dl, p + new Vector2(0, 68), cur);
+    }
+
+    void DrawVertexSelectionCount(ImDrawListPtr dl, Vector2 pos, SceneObject cur)
+    {
+        // Selection changes independently of the cached scene totals.
+        var title = MoloMax.L.T("Selected vertices");
+        var label = $"{title}   {SubSel(cur).Verts.Count:N0} / {cur.Mesh.Verts.Count:N0}";
+        var pad = new Vector2(5, 3);
+        dl.AddRectFilled(pos - pad, pos + ImGui.CalcTextSize(label) + pad, 0xD9282524u, 3f);
+        dl.AddText(pos, 0xFFFFFFFFu, label);
     }
 
     public void Dispose()

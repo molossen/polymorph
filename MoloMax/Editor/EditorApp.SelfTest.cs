@@ -677,10 +677,12 @@ public sealed partial class EditorApp
         BoxSelect(vp, mn, mx);
         int all = SubSel(cube).Verts.Count;
         Expect(all == cube.Mesh.Verts.Count, $"box over the cube, default: every corner selected, hidden ones too ({all}/{cube.Mesh.Verts.Count})");
+        yield return Shot("vertex_selection_all");
         SubSel(cube).Clear(); SelectVisibleOnly = true;
         BoxSelect(vp, mn, mx);
         int vis = SubSel(cube).Verts.Count;
         Expect(vis > 0 && vis < all, $"Visible only: only the corners you can see ({vis})");
+        yield return Shot("vertex_selection_visible");
         SelectVisibleOnly = false;
         // a room (inward faces) seen from outside: the near wall is not drawn, a click goes to the far wall you see
         SetLevel(SubObject.Object);
