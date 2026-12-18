@@ -42,6 +42,7 @@ public sealed partial class EditorApp
     void DrawPropertiesEditor()
     {
         if (!ShowPanel) return;
+        if (mloWorkspace) { MloInspector(); return; }
         float y = menuH + toolbarH;
         ImGui.SetNextWindowPos(new Vector2(gpu.Width - panelW, y));
         ImGui.SetNextWindowSize(new Vector2(panelW, gpu.Height - y - statusH));

@@ -109,9 +109,10 @@ public sealed class GtaMaterial
     /// vertex alpha, -1 not a terrain or no mask.</summary>
     public int TerrainBlend => !IsTerrain ? -1 : Shader.Contains("_lod", StringComparison.OrdinalIgnoreCase) || LookupTexture == null ? 0
         : Shader.Contains("_cm", StringComparison.OrdinalIgnoreCase) ? 1 : 2;
-    /// <summary>Shapes the game never shows (only their shadow, or a live reflection): trees' shadow balls, mirrors, normal-only decals, fur grass.</summary>
+    public bool IsNormalDecal => string.Equals(Shader, "decal_normal_only", StringComparison.OrdinalIgnoreCase);
+    /// <summary>Shapes the game never shows directly (shadow proxies, mirrors and fur grass).</summary>
     public bool NeverDrawn => ShadowOnly || Shader is { } s && (s.Equals("trees_shadow_proxy", StringComparison.OrdinalIgnoreCase) || s.StartsWith("mirror_", StringComparison.OrdinalIgnoreCase)
-        || s.Equals("decal_normal_only", StringComparison.OrdinalIgnoreCase) || s.StartsWith("grass_fur", StringComparison.OrdinalIgnoreCase));
+        || s.StartsWith("grass_fur", StringComparison.OrdinalIgnoreCase));
     /// <summary>A glow drawn alone (no surface under it): decal_emissive_only, decal_emissivenight_only. The lights of the night.</summary>
     public bool IsNightGlow => Shader != null && Shader.Contains("emissive", StringComparison.OrdinalIgnoreCase) && Shader.Contains("_only", StringComparison.OrdinalIgnoreCase);
     /// <summary>A water_* shader (sea foam on sand, fountains, rivers, shallow water).</summary>

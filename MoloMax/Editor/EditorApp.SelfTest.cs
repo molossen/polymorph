@@ -170,6 +170,9 @@ public sealed partial class EditorApp
         T("bridge", BridgeTest);
         T("boolean subtract + undo / redo", BooleanTest);
         T("knife / slice", Knife);
+        if ((Environment.GetEnvironmentVariable("POLYMORPH_ST_ONLY") ?? "").Contains("ASSET DROP")) T("ASSET DROP: docked, fast, floating and GTA", () => AssetDropTest(gtaFolder));
+        T("MLO LIVE: selected tube and sign glow", MloLiveTest);
+        T("EDGE DECALS: Normal Only and Wear", EdgeDecalsTest);
         T("ASSETS DOCK: the Asset Browser docks at the bottom and the views make room", AssetsDockTest);
         T("GIZMO: a model whose pivot is far away gets its gizmo on itself", GizmoFarPivotTest);
         T("MY KEYS: record my own key, replace and free keymap keys, Ctrl+X cut, export / import", MyKeysTest);
@@ -181,6 +184,7 @@ public sealed partial class EditorApp
         T("edge click inside a room: edges with one end behind the camera, overlapping piece", EdgeInsideTest);
         T("smart UV + UV editor", Uv);
         T("selection: edit-mode picking keeps working with X-Ray", XRayTest);
+        T("MLO workspace: tabs, rooms, portals and undo", MloWorkspaceTest);
         T("vertex selection goes through the mesh by default, Visible only limits it", SelectThroughTest);
         T("SMALL BOX: a small box inside a big object or face still selects it", SmallBoxTest);
         T("GIMS: create Drawable, collision, light, LODs", Gims);

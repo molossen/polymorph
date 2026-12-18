@@ -11,7 +11,22 @@ public sealed class DecalResult
     public Vector3 Position;
     public Quaternion Rotation = Quaternion.Identity;
     public RgbaImage Texture;
+    public SignGlowSource Glow;
     public string Message;
+}
+
+// Keep the binary silhouette with the MMX object. A change of colour or radius never
+// has to trace the lettering again, even if the plane has been moved since creation.
+public sealed record SignGlowSource(int Width, int Height, byte[] Bits, Vector3 Colour,
+    float CoreSize, float Core, float Radius, float Halo, float Opacity)
+{
+    public static SignGlowSource Create(float[] mask, int w, int h, GlowSettings s)
+    {
+        var bits = new byte[(mask.Length + 7) / 8];
+        for (int i = 0; i < mask.Length; i++)
+            if (mask[i] > 0) bits[i >> 3] |= (byte)(1 << (i & 7));
+        return new(w, h, bits, s.Colour, s.CoreSize, s.CoreIntensity, s.HaloSize, s.HaloIntensity, s.Opacity);
+    }
 }
 
 public sealed class GlowSettings
@@ -122,7 +137,7 @@ public static class DecalTools
         var center = u * (x0 + hx) + v * (y0 + hy) + fwd * (dmin - s.OffsetBehind);
         // local axes: X = u, Y = v, Z = fwd (quad faces forward)
         var rot = Quaternion.CreateFromRotationMatrix(new Matrix4x4(u.X, u.Y, u.Z, 0, v.X, v.Y, v.Z, 0, fwd.X, fwd.Y, fwd.Z, 0, 0, 0, 0, 1));
-        return new DecalResult { Mesh = mesh2, Position = center, Rotation = Quaternion.Normalize(rot), Texture = tex, Message = $"Glow {W}x{H}" };
+        return new DecalResult { Mesh = mesh2, Glow = SignGlowSource.Create(mask, W, H, s), Position = center, Rotation = Quaternion.Normalize(rot), Texture = tex, Message = $"Glow {W}x{H}" };
     }
 
     /// <summary>A soft blob shadow quad on the floor under the world bounds of an object.</summary>

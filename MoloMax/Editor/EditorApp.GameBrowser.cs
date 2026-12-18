@@ -22,7 +22,7 @@ public sealed partial class EditorApp
     GameAsset gameSel;
     bool gameSetOrigin = true;
 
-    static string GameExtractDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Polymorph", "GameFiles");
+    static string GameExtractDir => SelfTestDir != null ? Path.Combine(SelfTestDir, "GameFiles") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Polymorph", "GameFiles");
 
     public void OpenGameBrowser() { gameOpen = true; }
 
@@ -272,8 +272,8 @@ public sealed partial class EditorApp
     void StartPreview(GameAsset a)
     {
         previewAsset = a; previewPending = null; previewInfo = "loading...";
-        var g = game; var dir = Path.Combine(GameExtractDir, a.Name); var opt = ImportOpts();
-        previewTask = System.Threading.Tasks.Task.Run(() => MoloMax.Core.IO.ModelImporter.Import(g.Extract(a, dir), opt));
+        var g = game; var opt = ImportOpts();
+        previewTask = System.Threading.Tasks.Task.Run(() => ReadGameAsset(g, a, opt));
     }
 
     /// <summary>Takes a finished preview load and builds the little scene the viewer draws.</summary>
@@ -375,7 +375,15 @@ public sealed partial class EditorApp
         gpu.BindBackBuffer();
     }
 
-    void GameImport(GameAsset a, GamePlacement? at)
+    static MoloMax.Core.IO.ImportResult ReadGameAsset(GameFiles files, GameAsset asset, MoloMax.Core.IO.ImportOptions options)
+    {
+        // A thumbnail, preview and drop of this model share its extracted YDR and YTD.
+        // Keep the entire write/read together, without blocking other models or the UI.
+        lock (asset)
+            return MoloMax.Core.IO.ModelImporter.Import(files.Extract(asset, Path.Combine(GameExtractDir, asset.Name)), options);
+    }
+
+    void GameImport(GameAsset a, GamePlacement? at, Vector3? dropAt = null)
     {
         if (MapMode) { StartPlacement(a.Name); gameOpen = false; return; } // MAP mode: the prop follows the mouse, click to drop it
         var dir = Path.Combine(GameExtractDir, a.Name);
@@ -388,7 +396,14 @@ public sealed partial class EditorApp
             rot = p.Rotation; sc = p.Scale;
         }
         // extraction runs on the import worker, the model then arrives like any .ydr / .yft
-        ImportFilesAsync(new[] { Path.Combine(dir, a.Name + a.Ext) }, pos, rot, sc, path => g.Extract(a, dir));
+        var options = ImportOpts();
+        pendingImports.Add(new PendingImport
+        {
+            Path = Path.Combine(dir, a.Name + a.Ext), At = dropAt ?? pos, Rot = rot, Scale = sc,
+            Sw = System.Diagnostics.Stopwatch.StartNew(), FromDrop = dropAt.HasValue,
+            Task = System.Threading.Tasks.Task.Run(() => ReadGameAsset(g, a, options))
+        });
+        importTotal++;
         SetStatus($"Importing {a.Name}{a.Ext} from the game...");
     }
 }

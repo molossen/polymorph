@@ -69,7 +69,7 @@ public static class ProcTextures
                 float mask = MathF.Pow(1 - c, 1.5f);
                 float nz = 0.65f * n1.Sample(u, v) + 0.35f * n2.Sample(u, v);
                 float chip = MathF.Max(0, nz - 0.45f) / 0.55f;
-                height[y * w + x] = -(1 - Smooth(c)) * depth - damage * mask * chip * depth * 1.4f;
+                height[y * w + x] = -damage * mask * chip * depth * 1.4f;
                 alpha[y * w + x] = (alphaCenter + (alphaOuter - alphaCenter) * Smooth(c)) * (1 - damage * 0.45f * (1 - MathF.Min(1, nz * 1.6f)));
             }
         var rnd = new Random(seed + 2);
@@ -83,7 +83,11 @@ public static class ProcTextures
                 float dy = (height[yd * w + x] - height[y * w + x]) * h;
                 float c = MathF.Abs(2 * ((y + 0.5f) / h) - 1), mask = MathF.Pow(1 - c, 1.5f);
                 float gx = (float)(rnd.NextDouble() - 0.5) * 0.6f * damage * mask, gy = (float)(rnd.NextDouble() - 0.5) * 0.6f * damage * mask;
-                var n = Vector3.Normalize(new Vector3((-dx * 1.2f + gx) * sign, (-dy * 1.2f + gy) * sign, 1));
+                // Each wing tilts towards the crease, reaching 45 degrees at default strength.
+                // Use the analytic slope here so the two sides don't cancel at the last texel.
+                // The GTA bitangent points along -V, so green takes the positive height derivative.
+                float slope = (y < h / 2 ? -1f : 1f) * 4f * depth * (1f - c);
+                var n = Vector3.Normalize(new Vector3((-dx * 1.2f + gx) * sign, (slope + dy * 1.2f + gy) * sign, 1));
                 int i = (y * w + x) * 4;
                 img.Pixels[i] = B(0.5f + 0.5f * n.X); img.Pixels[i + 1] = B(0.5f + 0.5f * n.Y); img.Pixels[i + 2] = B(0.5f + 0.5f * n.Z); img.Pixels[i + 3] = B(alpha[y * w + x]);
             }
@@ -143,6 +147,11 @@ public static class ProcTextures
         int b = Math.Max(w, h);
         var core = Blur(mask, w, h, Math.Max(1, (int)(b * coreSize)));
         var halo = Blur(mask, w, h, Math.Max(2, (int)(b * haloSize)));
+        return BlendHalo(core, halo, w, h, colour, coreIntensity, haloIntensity, opacity);
+    }
+
+    public static RgbaImage BlendHalo(float[] core, float[] halo, int w, int h, Vector3 colour, float coreIntensity, float haloIntensity, float opacity)
+    {
         var img = new RgbaImage(w, h);
         for (int i = 0; i < w * h; i++)
         {

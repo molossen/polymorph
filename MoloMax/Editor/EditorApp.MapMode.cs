@@ -102,6 +102,7 @@ public sealed partial class EditorApp
 
     public void SetMapMode(bool on)
     {
+        if (mloWorkspace) LeaveMloWorkspace();
         if (on == MapMode) return;
         if (PlayOn) StopPlay();
         if (ModalActive) CancelModal();
@@ -156,11 +157,14 @@ public sealed partial class EditorApp
         if (ImGui.GetCursorPosX() > x) x = ImGui.GetCursorPosX() + 20;
         ImGui.SetCursorPosX(x);
         ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, new Vector2(6, 1));
-        if (Theme.Toggle("Model", !MapMode, new Vector2(w, 0))) SetMapMode(false);
+        if (Theme.Toggle("Model", !MapMode && !mloWorkspace, new Vector2(w, 0))) SetMapMode(false);
         Theme.Tip("Model your props, MLO and buildings");
         ImGui.SameLine(0, 6);
         if (Theme.Toggle("Map", MapMode, new Vector2(w, 0))) SetMapMode(true);
         Theme.Tip("Open GTA maps (.ymap), place props on the ground or walls, save for FiveM");
+        ImGui.SameLine(0, 6);
+        if (Theme.Toggle("MLO", mloWorkspace, new Vector2(w, 0))) EnterMloWorkspace();
+        Theme.Tip(MloText("Ouvrir les outils MLO sur la scène Model", "Open MLO tools on the Model scene"));
         ImGui.PopStyleVar();
     }
 
@@ -1042,11 +1046,12 @@ public sealed partial class EditorApp
     }
 
     /// <summary>Keeps the prop where it is and starts placing the next one.</summary>
-    int ConfirmPlacement()
+    int ConfirmPlacement(bool repeat = true)
     {
         if (placeGhost < 0) return -1;
         var keep = placeGhost; placeGhost = -1;
         Dirty = true;
+        if (!repeat) { SetStatus($"{placeArchetype} placed."); return keep; }
         var arch = placeArchetype; float yaw = placeYaw;
         StartPlacement(arch);
         if (!PlaceRandomYaw) placeYaw = yaw;

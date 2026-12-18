@@ -470,7 +470,8 @@ public sealed partial class EditorApp
     /// <summary>Rooms (cyan) and portals (gold) drawn over the viewport while the MLO or export page is open.</summary>
     void HubOverlay(ImDrawListPtr dl, Viewport vp)
     {
-        if (!HubOpen || !showRoomsInViewport || (hubPage != HubPage.Mlo && hubPage != HubPage.Export)) return;
+        bool workspaceRooms = mloWorkspace && mloTab == MloTab.Rooms;
+        if (workspaceRooms ? !mloVolumes : !HubOpen || !showRoomsInViewport || (hubPage != HubPage.Mlo && hubPage != HubPage.Export)) return;
         var lay = HubLayout();
         if (lay == null || lay.Rooms.Count <= 1) return;
         bool P(Vector3 w, out Vector2 s)
@@ -479,7 +480,9 @@ public sealed partial class EditorApp
             s = l + new Vector2(vp.X, vp.Y);
             return ok;
         }
+        if (workspaceRooms) MloWarningMarkers(dl, vp, lay);
         uint roomCol = 0x9900D8FF, portalCol = 0xFF40D2FF, extCol = 0xFF40A0FF;
+        if (workspaceRooms) { roomCol = 0x88FFE6BD; portalCol = extCol = U(Theme.NeonGreen); }
         for (int i = 1; i < lay.Rooms.Count; i++)
         {
             var r = lay.Rooms[i];

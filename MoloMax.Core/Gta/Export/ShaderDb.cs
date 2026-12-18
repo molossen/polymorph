@@ -28,12 +28,12 @@ public sealed class ShaderDef
 /// </summary>
 public static class ShaderDb
 {
-    static Dictionary<string, ShaderDef> byName;
-    static Dictionary<string, (ShaderDef Def, int Bucket)> byFile;
+    static readonly Dictionary<string, ShaderDef> byName;
+    static readonly Dictionary<string, (ShaderDef Def, int Bucket)> byFile;
 
-    static void Load()
+    // Thumbnails and imports can request the first shader at the same time.
+    static ShaderDb()
     {
-        if (byName != null) return;
         byName = new(StringComparer.OrdinalIgnoreCase);
         byFile = new(StringComparer.OrdinalIgnoreCase);
         using var s = typeof(ShaderDb).Assembly.GetManifestResourceStream("Shaders.xml")
@@ -65,12 +65,11 @@ public static class ShaderDb
         }
     }
 
-    public static ShaderDef Get(string shaderName) { Load(); return byName.TryGetValue(shaderName, out var d) ? d : null; }
+    public static ShaderDef Get(string shaderName) { return byName.TryGetValue(shaderName, out var d) ? d : null; }
 
     /// <summary>Resolves a preset (.sps name without extension, e.g. "normal_spec_cutout") to its shader and render bucket.</summary>
     public static (ShaderDef Def, int Bucket)? FromPreset(string preset)
     {
-        Load();
         if (preset == null) return null;
         preset = Path.GetFileNameWithoutExtension(preset);
         if (byFile.TryGetValue(preset, out var r)) return r;
@@ -78,5 +77,5 @@ public static class ShaderDb
         return null;
     }
 
-    public static IEnumerable<string> AllPresets() { Load(); return byFile.Keys.OrderBy(k => k); }
+    public static IEnumerable<string> AllPresets() { return byFile.Keys.OrderBy(k => k); }
 }

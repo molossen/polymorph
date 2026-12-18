@@ -15,7 +15,7 @@
     <Product>Polymorph</Product>
     <Company>Molo Modding</Company>
     <ApplicationIcon>Assets\polymorph.ico</ApplicationIcon>
-    <Version>2.2.11</Version>
+    <Version>2.2.12</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <InformationalVersion>$(Version)</InformationalVersion>
     <NoWarn>$(NoWarn);CS0618;CA1416</NoWarn>

@@ -59,6 +59,9 @@ public sealed partial class EditorApp
         {
             int hour = Math.Clamp((int)Hour, 0, 23);
             var eye = Viewports[ActiveViewport].Camera.Eye;
+            var editing = mloWorkspace && mloTab == MloTab.Lighting ? Current : null;
+            ViewLight? pinned = null;
+            int editedIndex = -1;
             foreach (var o in Scene.Objects)
             {
                 if (o.GtaType != GtaObjectType.Light || o.Hidden) continue;
@@ -69,6 +72,7 @@ public sealed partial class EditorApp
                 var dir = Vector3.TransformNormal(-Vector3.UnitZ, w);
                 dir = dir.LengthSquared() > 1e-12f ? Vector3.Normalize(dir) : -Vector3.UnitZ;
                 float scale = MathF.Max(o.Scale.X, MathF.Max(o.Scale.Y, o.Scale.Z));
+                if (o == editing) editedIndex = viewLights.Count;
                 viewLights.Add(new ViewLight
                 {
                     Position = Vector3.Transform(Vector3.Zero, w), Direction = dir,
@@ -79,6 +83,12 @@ public sealed partial class EditorApp
                     Diffuse = L.DiffuseFactor, Specular = L.NoSpecular ? 0 : L.SpecularFactor,
                     Kind = L.Kind == GtaLightKind.Spot ? 1 : L.Kind == GtaLightKind.Capsule ? 2 : 0,
                 });
+            }
+            // Reserve one slot for the edited light, without bypassing visibility or time flags.
+            if (editedIndex >= 0)
+            {
+                pinned = viewLights[editedIndex];
+                viewLights.RemoveAt(editedIndex);
             }
             // MAP mode: the lights carried by the models of the open stream folder (MLO lights, lamps of props), at each entity
             if (mapSlotOf.Count > 0)
@@ -110,13 +120,15 @@ public sealed partial class EditorApp
                     }
                 }
             }
-            if (viewLights.Count > SceneRenderer.MaxLights)
+            int limit = SceneRenderer.MaxLights - (pinned.HasValue ? 1 : 0);
+            if (viewLights.Count > limit)
             {
                 // the ones that matter most on screen: bright, far-reaching and close (RAGE's score), not just the nearest
                 float Score(ViewLight l) => (l.Colour.Length() + 0.05f) * l.Range / MathF.Max(Vector3.Distance(l.Position, eye) - l.Range, 1f);
                 viewLights.Sort((a, b) => Score(b).CompareTo(Score(a)));
-                viewLights.RemoveRange(SceneRenderer.MaxLights, viewLights.Count - SceneRenderer.MaxLights);
+                viewLights.RemoveRange(limit, viewLights.Count - limit);
             }
+            if (pinned is ViewLight active) viewLights.Add(active);
             if (viewLights.Count > 0) flags |= RenderFlags.SceneLights;
         }
 

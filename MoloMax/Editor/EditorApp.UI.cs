@@ -277,6 +277,7 @@ public sealed partial class EditorApp
         if (ImGui.Button(MoloMax.L.TL("Undo"), sz)) DoUndo(); Theme.Tip("Ctrl+Z");
         ImGui.SameLine(); if (ImGui.Button(MoloMax.L.TL("Redo"), sz)) DoRedo(); Theme.Tip("Ctrl+Y");
         ImGui.SameLine(); ToolbarSep();
+        if (mloWorkspace) { MloToolbar(); ImGui.End(); return; }
         // sub-object levels, always visible (3ds Max ribbon style)
         foreach (var (lvl, name, keyB, keyI) in new[] { (SubObject.Object, "Object", "Tab", "Q"), (SubObject.Vertex, "Vertex", "1", "1"), (SubObject.Edge, "Edge", "2", "2"),
                      (SubObject.Polygon, "Polygon", "3", "3"), (SubObject.Element, "Element", "4", "4") })
@@ -376,6 +377,7 @@ public sealed partial class EditorApp
         ImGui.SetNextWindowPos(new Vector2(0, y));
         ImGui.SetNextWindowSize(new Vector2(explorerW, gpu.Height - y - statusH));
         ImGui.Begin("Scene Explorer###explorer", ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoBringToFrontOnFocus);
+        if (mloWorkspace) MloNavigation();
         DrawOutlinerContents();
         ImGui.End();
     }

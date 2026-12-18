@@ -270,20 +270,21 @@ public sealed partial class EditorApp
     public string InteriorAiGenerateBrief(int seed = 1) { iaSeed = seed; return InteriorAiGenerate(string.IsNullOrWhiteSpace(iaPrompt) ? "interior" : iaPrompt, seed); }
 
     /// <summary>Four plans drawn small (rooms coloured by kind, doors and windows): a click builds that one.</summary>
-    void DrawInteriorVariants()
+    void DrawInteriorVariants(bool previewOnly = false)
     {
-        float cw = (ImGui.GetContentRegionAvail().X - 18) / 4f, ch = cw * 0.75f;
+        int columns = previewOnly ? 2 : 4;
+        float cw = (ImGui.GetContentRegionAvail().X - 6 * (columns - 1)) / columns, ch = cw * 0.75f;
         int pick = -1;
         for (int i = 0; i < iaVariants.Count; i++)
         {
             var (seed, lay) = iaVariants[i];
-            if (i > 0) ImGui.SameLine();
+            if (i % columns > 0) ImGui.SameLine();
             var p0 = ImGui.GetCursorScreenPos();
             if (ImGui.InvisibleButton("##var" + i, new Vector2(cw, ch))) pick = i;
             bool hov = ImGui.IsItemHovered();
             var dl = ImGui.GetWindowDrawList();
             dl.AddRectFilled(p0, p0 + new Vector2(cw, ch), ImGui.GetColorU32(new Vector4(0.1f, 0.1f, 0.12f, 1)), 4);
-            if (hov) dl.AddRect(p0, p0 + new Vector2(cw, ch), ImGui.GetColorU32(new Vector4(1, 0.8f, 0.3f, 1)), 4, ImDrawFlags.None, 2);
+            if (hov || previewOnly && mloPlan == i) dl.AddRect(p0, p0 + new Vector2(cw, ch), ImGui.GetColorU32(new Vector4(1, 0.8f, 0.3f, 1)), 4, ImDrawFlags.None, 2);
             float k = MathF.Min((cw - 12) / MathF.Max(1, lay.Width), (ch - 22) / MathF.Max(1, lay.Depth));
             var o = p0 + new Vector2(6, 16);
             Vector2 S(Vector2 v) => o + new Vector2(v.X * k, (lay.Depth - v.Y) * k);
@@ -292,12 +293,15 @@ public sealed partial class EditorApp
                 var c = RoomColour(r.Type);
                 var a = S(new Vector2(r.Min.X, r.Max.Y)); var b = S(new Vector2(r.Max.X, r.Min.Y));
                 dl.AddRectFilled(a + new Vector2(1), b - new Vector2(1), ImGui.GetColorU32(new Vector4(c, 0.85f)));
-                if (b.X - a.X > 28) dl.AddText(a + new Vector2(3, 2), 0xFFFFFFFF, r.Plan.Name.Length > 9 ? r.Plan.Name[..9] : r.Plan.Name);
+                string label = r.Plan.Name.Length > 9 ? r.Plan.Name[..9] : r.Plan.Name;
+                if (previewOnly ? b.X - a.X > ImGui.CalcTextSize(label).X + 6 && b.Y - a.Y > 17 : b.X - a.X > 28)
+                    dl.AddText(a + new Vector2(3, 2), 0xFFFFFFFF, label);
                 foreach (var w in r.Windows) dl.AddCircleFilled(S(w.At), 2.5f, 0xFFFFD27F);
             }
             foreach (var op in lay.Plan.Openings.Where(x => !x.Window)) dl.AddCircleFilled(S(new Vector2(op.X, op.Y)), 3, 0xFF30A0FF);
-            dl.AddText(p0 + new Vector2(6, 1), 0xFFDDDDDD, $"#{seed}  {lay.Width:0}x{lay.Depth:0} m");
+            dl.AddText(p0 + new Vector2(6, 1), 0xFFDDDDDD, previewOnly ? $"{(char)(65+i)}   {lay.Width:0} x {lay.Depth:0} m" : $"#{seed}  {lay.Width:0}x{lay.Depth:0} m");
         }
+        if (previewOnly) { if (pick >= 0) mloPlan = pick; return; }
         if (pick >= 0 && !InteriorAiBusy) { iaSeed = iaVariants[pick].Seed; iaVariants = null; InteriorAiGenerate(iaPrompt, iaSeed); }
     }
 

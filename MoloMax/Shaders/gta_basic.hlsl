@@ -42,7 +42,7 @@ cbuffer MaterialVars : register(b2)
     uint  EnableNormalMap;
     uint  EnableSpecMap;
     uint  EnableDetailMap;
-    uint  IsDecal;
+    uint  IsDecal;              // 0 solid, 1 colour decal, 2 normal-only decal
     uint  IsEmissive;
     uint  IsGlass;
     uint  AlphaTest;
@@ -505,6 +505,26 @@ float4 PSMain(VS_OUTPUT input, bool front : SV_IsFrontFace) : SV_TARGET
         return float4((front ? FaceFront.rgb : FaceBack.rgb) * d, IsGlass > 0 ? 0.45 : 1);
     }
 
+
+    // Forward preview of a normal-only decal. Blend only the change in lighting over
+    // the existing surface. The normal texture must never be sampled as albedo.
+    if (IsDecal == 2 && (RenderMode == 0 || RenderMode == 1 || RenderMode == 3 || RenderMode == 5))
+    {
+        if (EnableNormalMap == 0 || RenderMode == 5) discard;
+        float4 nm = Bumpmap.Sample(TextureSS, input.Texcoord);
+        float mask = saturate(nm.a * input.Colour0.a);
+        float3 mapped = NormalMap(nm.xy, bumpiness, nrm, input.Tangent.xyz, input.Bitangent.xyz);
+        if (RenderMode == 3) return float4(mapped * 0.5 + 0.5, mask);
+        float3 light = RenderMode == 1 ? normalize(float3(0.4, -0.6, 0.7))
+            : ((SceneFlags & 16) != 0 ? NrLightDir.xyz : LightDir);
+        float3 eye = normalize(CameraPos.xyz - input.WorldPos);
+        float3 halfDir = normalize(light + eye);
+        float diffuseDelta = dot(mapped - nrm, light * 0.65 + eye * 0.35);
+        float glossDelta = pow(saturate(dot(mapped, halfDir)), 24.0) - pow(saturate(dot(nrm, halfDir)), 24.0);
+        float delta = diffuseDelta + glossDelta * saturate(specularIntensityMult);
+        float3 shade = (delta > 0) ? float3(1,1,1) : float3(0,0,0);
+        return float4(shade, saturate(abs(delta)) * mask);
+    }
 
     if (RenderMode == 1) // 3ds Max "Shaded": object colour, two simple lights
     {

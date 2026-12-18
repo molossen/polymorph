@@ -198,7 +198,7 @@ public sealed partial class EditorApp
     }
 
     // ---- background import: files are read and prepared on worker threads, added to the scene on the UI thread
-    sealed class PendingImport { public string Path; public Vector3? At; public Quaternion? Rot; public Vector3? Scale; public System.Threading.Tasks.Task<MoloMax.Core.IO.ImportResult> Task; public System.Diagnostics.Stopwatch Sw; }
+    sealed class PendingImport { public bool FromDrop; public string Path; public Vector3? At; public Quaternion? Rot; public Vector3? Scale; public System.Threading.Tasks.Task<MoloMax.Core.IO.ImportResult> Task; public System.Diagnostics.Stopwatch Sw; }
     readonly List<PendingImport> pendingImports = new();
     int importTotal, importDone;
 
@@ -289,7 +289,7 @@ public sealed partial class EditorApp
         {
             var pi = pendingImports[0]; pendingImports.RemoveAt(0); importDone++;
             if (pi.Task.IsFaulted) ImportFailed(pi.Path, pi.Task.Exception?.InnerException ?? pi.Task.Exception);
-            else AddImported(pi.Path, pi.Task.Result, pi.At, pi.Sw, pi.Rot, pi.Scale);
+            else AddImported(pi.Path, pi.Task.Result, pi.At, pi.Sw, pi.Rot, pi.Scale, frame: !pi.FromDrop);
         }
         if (pendingImports.Count == 0) { importTotal = importDone = 0; return; }
         var cur = pendingImports[0];
@@ -303,7 +303,7 @@ public sealed partial class EditorApp
         ImGui.End();
     }
 
-    List<SceneObject> AddImported(string path, MoloMax.Core.IO.ImportResult r, Vector3? at, System.Diagnostics.Stopwatch sw, Quaternion? rotation = null, Vector3? scale = null)
+    List<SceneObject> AddImported(string path, MoloMax.Core.IO.ImportResult r, Vector3? at, System.Diagnostics.Stopwatch sw, Quaternion? rotation = null, Vector3? scale = null, bool frame = true)
     {
         if (r.Meshes.Count == 0) { SetStatus("No triangles found in " + Path.GetFileName(path)); return new List<SceneObject>(); }
 
@@ -426,7 +426,7 @@ public sealed partial class EditorApp
             if (dir != null && !renderer.Textures.SearchFolders.Contains(dir)) renderer.Textures.SearchFolders.Add(dir);
         }
         renderer.Textures.ClearResolveCache();
-        FrameSelection();
+        if (frame) FrameSelection();
 
         int verts = created.Sum(o => o.Mesh.Verts.Count), faces = created.Sum(o => o.Mesh.Faces.Count);
         importReportTitle = "Imported " + Path.GetFileName(path);

@@ -38,6 +38,9 @@ public sealed class MloLayout
     public List<MloRoom> Rooms = new(); // index 0 is limbo
     public List<MloPortal> Portals = new();
     public List<string> Warnings = new();
+    // Keep the geometry behind each unmatched opening for the editor. No changes to portal inference.
+    public record struct Unpaired(int From, int To, Vector3 Min, Vector3 Max, Vector3 Direction, bool TooFar);
+    public readonly List<Unpaired> UnpairedOpenings = new();
 
     public int ExitPortals => Portals.Count(p => p.RoomTo == 0 || p.RoomFrom == 0);
 
@@ -141,6 +144,7 @@ public sealed class MloLayout
             }
             if (facing != 0)
             {
+                lay.UnpairedOpenings.Add(new(a.Room, facing, a.Min, a.Max, dir, facingDist > settings.PortalMaxGap));
                 if (facingDist > settings.PortalMaxGap)
                     lay.Warnings.Add($"The doorway of '{room.Name}' faces '{lay.Rooms[facing].Name}' {facingDist:0.0} m away: more than the portal max gap ({settings.PortalMaxGap:0.0} m). Bring the rooms closer or raise the max gap.");
                 else

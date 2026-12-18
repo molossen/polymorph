@@ -385,14 +385,14 @@ public sealed partial class EditorApp
     }
 
     /// <summary>Copies a whole scene onto the map, its lowest point on the ground at the middle of the view.</summary>
-    public List<SceneObject> ImportSceneOnMap(Scene src, string label, Matrix4x4? place = null)
+    public List<SceneObject> ImportSceneOnMap(Scene src, string label, Matrix4x4? place = null, Vector3? dropAt = null)
     {
         var res = new List<SceneObject>();
         var items = src.Objects.Where(o => o.Mesh != null && !(o.Gta.Role == GtaRole.Ignore && o.Name.StartsWith("ped_scale"))).ToList();
         if (items.Count == 0) { SetStatus("That scene is empty."); return res; }
         var mn = items.Where(o => o.Mesh.Faces.Count > 0).Select(o => o.WorldBounds().Min).DefaultIfEmpty(Vector3.Zero).Aggregate(Vector3.Min);
         var mx = items.Where(o => o.Mesh.Faces.Count > 0).Select(o => o.WorldBounds().Max).DefaultIfEmpty(Vector3.Zero).Aggregate(Vector3.Max);
-        var shift = MapGround() - new Vector3((mn.X + mx.X) / 2, (mn.Y + mx.Y) / 2, mn.Z);
+        var shift = (dropAt ?? MapGround()) - new Vector3((mn.X + mx.X) / 2, (mn.Y + mx.Y) / 2, mn.Z);
         Do("Import " + label + " on the map", () =>
         {
             // materials: same name and shader = the same material, else a copy with a new id

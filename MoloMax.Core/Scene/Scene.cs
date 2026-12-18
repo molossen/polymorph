@@ -131,6 +131,8 @@ public sealed class GtaInfo
 {
     /// <summary>Light settings (objects of type Light).</summary>
     public GtaLight Light;
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public global::MoloMax.Core.Tools.SignGlowSource SignGlow;
     /// <summary>Map mode: the archetype this entity places (game or project model).</summary>
     public string MapArchetype;
     /// <summary>MODEL mode: this object shows a prop of the game (read from the person's GTA V). At export it becomes an entity

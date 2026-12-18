@@ -6,6 +6,7 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 
 | Version | Highlights |
 |---|---|
+| [2.2.12](#2212) | MLO workspace, live neon and glow editing, edge effects and Asset Browser fixes |
 | [2.2.11](#2211) | Live vertex selection count in the viewport |
 | [2.2.10](#2210) | MLO Entity Set manager and Collision Box placement in the selected group |
 | [2.2.9](#229) | Walls of hand-made MLO rooms stay visible after reopening a project; Recent scenes opens without an error |
@@ -65,6 +66,13 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 | [1.0.0](#100) | First public release |
 
 ---
+
+## 2.2.12
+
+- The new **MLO** workspace groups Interior AI, rooms and portals, collisions, props, materials and lighting. Switch back to Model to continue with the same scene and undo history.
+- **Lighting** previews tube power, colour, range and length while you drag. The selected light gets priority in busy scenes. Select a sign glow to adjust its intensity, halo and spread, or align a tube to the glow. Older glow textures use an estimated outline.
+- **Normal Only** and **Wear** show relief in the Realistic view, independently of AO intensity. Wear has an adjustable chip amount.
+- **Asset Browser** drops land under the pointer, including quick drags and drops from a floating panel. Previewing a GTA prop while importing it no longer competes for the same files.
 
 ## 2.2.11
 

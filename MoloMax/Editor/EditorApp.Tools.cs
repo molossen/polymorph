@@ -38,7 +38,7 @@ public sealed partial class EditorApp
     {
         get
         {
-            var d = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Polymorph", "generated");
+            var d = SelfTestDir != null ? Path.Combine(SelfTestDir, "generated") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Polymorph", "generated");
             Directory.CreateDirectory(d);
             return d;
         }
@@ -341,6 +341,8 @@ public sealed partial class EditorApp
             "edge_wear" => $"molo_edge_wear_{(int)(toolWearStrength * 10)}_{(int)(toolWearDamage * 100)}_{toolSeed}",
             _ => $"molo_smooth_edge_{(int)(toolWearStrength * 10)}",
         };
+        // Older normal strips shared AO opacity (sometimes zero). Leave their files intact.
+        if (normal) texName += "_n2";
         // already made (live rebuilds of the room builder): reuse it
         var have = Scene.Materials.FirstOrDefault(x => x.Name == texName && x.DiffuseTexture != null && File.Exists(x.DiffuseTexture));
         if (have != null) return have;
@@ -348,8 +350,8 @@ public sealed partial class EditorApp
         {
             "fake_ao" => ProcTextures.StripGradient(toolAoCenter, toolAoOuter, Vector3.Zero),
             "edge_dirt" => ProcTextures.DirtStrip(toolAoCenter, toolAoOuter, new Vector3(0.16f, 0.13f, 0.1f), toolSeed),
-            "edge_wear" => ProcTextures.EdgeNormal(toolWearStrength / 8f, toolWearDamage, 6, toolSeed, toolAoCenter, toolAoOuter),
-            _ => ProcTextures.EdgeNormal(toolWearStrength / 8f, 0, 6, toolSeed, toolAoCenter, toolAoOuter),
+            "edge_wear" => ProcTextures.EdgeNormal(toolWearStrength / 8f, toolWearDamage, 6, toolSeed),
+            _ => ProcTextures.EdgeNormal(toolWearStrength / 8f, 0, 6, toolSeed),
         };
         var path = SaveGenerated(texName, img, normal);
         var mat = ToolMaterial(texName, normal ? "decal_normal_only" : "decal", new Vector3(0.2f));
@@ -363,12 +365,11 @@ public sealed partial class EditorApp
         if (cur == null || Level == SubObject.Object) { SetStatus("Select edges (Edge mode) first."); return; }
         var edges = SelectedEdgesForTool(cur);
         if (edges.Count == 0) { SetStatus("Select edges first."); return; }
-        var mat = StripMaterial(kind);
+        var m = EdgeStrips.Build(cur.Mesh, edges, toolStrip);
+        if (m.Faces.Count == 0) { SetStatus(MloText("Aucune arête utilisable sur cette sélection.", "No usable edges in this selection.")); return; }
         Do("Build " + kind, () =>
         {
-            var m = EdgeStrips.Build(cur.Mesh, edges, toolStrip, mat.Id);
-            if (m.Faces.Count == 0) return;
-            AddToolObject(NextName(kind), m, cur, mat, true);
+            AddToolObject(NextName(kind), m, cur, StripMaterial(kind), true);
         });
         toolSeed++;
         SetStatus($"{kind.Replace('_', ' ')} built on {edges.Count} edge(s).");
@@ -415,24 +416,33 @@ public sealed partial class EditorApp
         ImGui.SetNextItemWidth(-1); ImGui.SliderFloat(MoloMax.L.TL("##ghi"), ref toolGlow.HaloIntensity, 0, 2, "halo int %.2f");
         ImGui.SetNextItemWidth(w2); ImGui.DragFloat(MoloMax.L.TL("##gob"), ref toolGlow.OffsetBehind, 0.001f, 0.001f, 0.5f, "behind %.3f m"); ImGui.SameLine();
         ImGui.SetNextItemWidth(-1); ImGui.Combo(MoloMax.L.TL("##gface"), ref toolGlowFacing, new[] { "Faces auto", "Faces -Y", "Faces +Y", "Faces -X", "Faces +X" }, 5);
-        if (ImGui.Button(MoloMax.L.TL("Add sign glow"), new Vector2(-1, 0)))
+        if (ImGui.Button(MoloMax.L.TL("Add sign glow"), new Vector2(-1, 0))) AddSignGlow();
+    }
+
+    void AddSignGlow()
+    {
+        var objs = SelObjects().Where(o => o.Mesh.Faces.Count > 0).ToList();
+        if (objs.Count == 0) { SetStatus("Select the lettering."); return; }
+        toolGlow.Facing = toolGlowFacing switch { 1 => -Vector3.UnitY, 2 => Vector3.UnitY, 3 => -Vector3.UnitX, 4 => Vector3.UnitX, _ => null };
+        var r = DecalTools.SignGlow(objs.Select(o => (o.Mesh, o.World)).ToList(), toolGlow);
+        if (r.Mesh == null) { SetStatus(r.Message); return; }
+        var name = NextName("sign_glow");
+        var path = SaveGlowTexture(r.Texture);
+        Do("Sign Glow", () =>
         {
-            var objs = SelObjects().Where(o => o.Mesh.Faces.Count > 0).ToList();
-            if (objs.Count == 0) { SetStatus("Select the lettering."); return; }
-            toolGlow.Facing = toolGlowFacing switch { 1 => -Vector3.UnitY, 2 => Vector3.UnitY, 3 => -Vector3.UnitX, 4 => Vector3.UnitX, _ => null };
-            var r = DecalTools.SignGlow(objs.Select(o => (o.Mesh, o.World)).ToList(), toolGlow);
-            if (r.Mesh == null) { SetStatus(r.Message); return; }
-            var name = NextName("sign_glow");
-            var path = SaveGenerated(name + "_tex", r.Texture);
-            var mat = ToolMaterial(name, "emissive_additive_alpha", toolGlow.Colour); mat.DiffuseTexture = path; mat.EmissiveMultiplier = 2f;
-            Do("Sign Glow", () =>
+            var mat = Scene.AddMaterial(name, toolGlow.Colour);
+            mat.Shader = "emissive_additive_alpha"; mat.DiffuseTexture = path; mat.EmissiveMultiplier = 2f;
+            r.Mesh.SetAllMaterial(mat.Id);
+            var g = Scene.Add(name, r.Mesh, r.Position);
+            g.Name = name; g.Rotation = r.Rotation; g.Gta.NoAutoCollision = true; g.Gta.Role = objs[0].Gta.Role;
+            g.Gta.SignGlow = r.Glow;
+            if (mloWorkspace && mloTab == MloTab.Lighting)
             {
-                r.Mesh.SetAllMaterial(mat.Id);
-                var g = Scene.Add(name, r.Mesh, r.Position);
-                g.Name = name; g.Rotation = r.Rotation; g.Gta.NoAutoCollision = true; g.Gta.Role = objs[0].Gta.Role;
-            });
-            SetStatus(r.Message);
-        }
+                SetLevel(SubObject.Object);
+                Selected.Clear(); Selected.Add(g.Id); ActiveId = g.Id; SelectionChanged();
+            }
+        });
+        SetStatus(r.Message);
     }
 
     // ---------------------------------------------------------------- vertex colours

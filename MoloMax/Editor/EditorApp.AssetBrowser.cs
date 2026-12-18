@@ -214,11 +214,28 @@ public sealed partial class EditorApp
                 if (c > 0) ImGui.SameLine(0, 6);
                 ImGui.BeginGroup(); ImGui.PushID(i);
                 var p = ImGui.GetCursorScreenPos();
-                if (ImGui.InvisibleButton("##t", new Vector2(cell, cell)) && a.CachedPath == null) assetSel = a;
+                if (SelfTestDir != null && i == 0) stAssetThumb = p + new Vector2(cell / 2);
+                ImGui.InvisibleButton("##t", new Vector2(cell, cell));
                 bool hov = ImGui.IsItemHovered();
-                if (a.CachedPath == null && hov && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left)) PlaceAsset(a, null);
+                if (ImGui.IsItemClicked(ImGuiMouseButton.Left))
+                {
+                    if (a.CachedPath != null) SetStatus(MloText("Chargement de GTA en cours. Attends que les objets soient prêts.", "GTA is loading. Wait for the props to be ready."));
+                    else
+                    {
+                        // Capture on press. A quick move and release can arrive in the same frame.
+                        assetDoubleClick = assetSel == a && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left);
+                        assetDrag = assetSel = a;
+                        assetPress = ImGui.GetMousePos();
+                        assetMoved = false;
+                    }
+                }
+                if (assetDrag == a && assetDoubleClick && hov && ImGui.IsMouseReleased(ImGuiMouseButton.Left)
+                    && !assetMoved && !AssetPastThreshold(ImGui.GetMousePos()))
+                {
+                    assetDrag = null;
+                    PlaceAsset(a, null);
+                }
                 if (a.Game != null && ImGui.BeginPopupContextItem("##actx")) { assetSel = a; FamilyMenu(a.Game); ImGui.EndPopup(); }
-                if (a.CachedPath == null && ImGui.BeginDragDropSource(ImGuiDragDropFlags.SourceNoPreviewTooltip)) { assetDrag = a; assetSel = a; ImGui.SetDragDropPayload("POLY_ASSET", IntPtr.Zero, 0); ImGui.TextUnformatted(a.Name); ImGui.EndDragDropSource(); }
                 var tp = ThumbPath(a);
                 var srv = File.Exists(tp) ? renderer.Textures.Thumb(tp) : null;
                 if (srv == null) { dl.AddRectFilled(p, p + new Vector2(cell), 0xFF2A2A2E); dl.AddText(p + new Vector2(8, cell / 2 - 7), 0xFF808080, "..."); if (a.CachedPath == null) RequestThumb(a); }
@@ -278,6 +295,14 @@ public sealed partial class EditorApp
     // ---------------------------------------------------------------- placing
 
     AssetItem assetDrag;
+    Vector2 assetPress;
+    bool assetMoved, assetDoubleClick;
+
+    bool AssetPastThreshold(Vector2 mouse)
+    {
+        float distance = ImGui.GetIO().MouseDragThreshold;
+        return Vector2.DistanceSquared(mouse, assetPress) >= distance * distance;
+    }
 
     /// <summary>Puts an asset in the scene: at <paramref name="at"/> (a drop point) or at the 3D cursor; MAP mode: on the ground.</summary>
     void PlaceAsset(AssetItem a, Vector3? at)
@@ -285,8 +310,7 @@ public sealed partial class EditorApp
         if (a.Game != null)
         {
             if (MapMode) { StartPlacement(a.Game.Name); return; }
-            if (at is Vector3 p0) Cursor3D = p0;
-            GameImport(a.Game, null);
+            GameImport(a.Game, null, at);
             return;
         }
         var pos = at ?? (MapMode ? MapGround() : Cursor3D);
@@ -294,7 +318,7 @@ public sealed partial class EditorApp
         {
             Scene src;
             try { src = SceneIO.Load(a.File); } catch (Exception e) { SetStatus("Could not open " + a.Name + ": " + e.Message); return; }
-            if (MapMode) { var keep = Cursor3D; ImportSceneOnMap(src, a.Name); return; }
+            if (MapMode) { ImportSceneOnMap(src, a.Name, dropAt: at); return; }
             PlaceSceneCopy(src, a.Name, pos);
             return;
         }
@@ -341,20 +365,54 @@ public sealed partial class EditorApp
     /// <summary>A drag from the browser released over a view: the asset lands where the mouse points.</summary>
     void AssetDropOnView()
     {
-        if (assetDrag == null || ImGui.IsMouseDown(ImGuiMouseButton.Left)) return;
-        var a = assetDrag; assetDrag = null;
-        if (ImGui.IsWindowHovered(ImGuiHoveredFlags.AnyWindow)) return; // released over a window, not a view
-        var m = Input.Mouse;
-        var vp = Viewports.FirstOrDefault(v => m.X >= v.X && m.X < v.X + v.W && m.Y >= v.Y && m.Y < v.Y + v.H && v.W > 0);
-        if (vp == null) return;
-        Vector3 at;
+        if (assetDrag == null) return;
+        if (!assetsOpen || ImGui.IsKeyPressed(ImGuiKey.Escape) || ImGui.IsMouseClicked(ImGuiMouseButton.Right))
+        {
+            assetDrag = null;
+            return;
+        }
+        // A detached panel owns mouse capture. Its events reach ImGui in main-client
+        // coordinates but do not update the main form's Input.Mouse.
+        var m = ImGui.GetMousePos();
+        assetMoved |= AssetPastThreshold(m);
+        if (ImGui.IsMouseDown(ImGuiMouseButton.Left))
+        {
+            if (assetMoved)
+            {
+                ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+                Ui.SetTooltip(assetDrag.Name);
+            }
+            return;
+        }
+        var a = assetDrag;
+        assetDrag = null;
+        if (!assetMoved || !ImGui.IsMouseReleased(ImGuiMouseButton.Left)) return;
+        if (ImGui.IsWindowHovered(ImGuiHoveredFlags.AnyWindow | ImGuiHoveredFlags.AllowWhenBlockedByActiveItem)) return;
+        var vp = Maximized ? Viewports[ActiveViewport] : Viewports.FirstOrDefault(v => v.Contains(m));
+        if (vp == null || !vp.Contains(m)) return;
         var ray = RayAt(vp, m);
-        if (MapMode) { if (!MapPick(vp, m, -1, out at, out _)) return; }
+        Vector3 at;
+        if (MapMode)
+        {
+            if (!MapPick(vp, m, placeGhost, out at, out var normal)) return;
+            if (a.Game != null)
+            {
+                StartPlacement(a.Game.Name);
+                PlaceGhostAt(at, normal);
+                ConfirmPlacement(repeat: false);
+                return;
+            }
+        }
         else
         {
             var hit = Picking.PickObject(Scene, ray);
             if (hit.HasValue) at = hit.Value.Point;
-            else if (!Picking.RayGround(ray, 0, out at)) return;
+            else if (!Picking.RayGround(ray, 0, out at) &&
+                     !Picking.RayPlane(ray, vp.Camera.Target, vp.Camera.Forward, out at))
+            {
+                SetStatus(MloText("Aucune surface sous la souris.", "No surface under the mouse."));
+                return;
+            }
         }
         PlaceAsset(a, at);
     }
@@ -432,9 +490,7 @@ public sealed partial class EditorApp
             foreach (var o in s.Objects) o.ParentId = -1; // drawn in world space below
             return s;
         }
-        string file = a.File;
-        if (a.Game != null) file = g.Extract(a.Game, Path.Combine(SelfTestDir == null ? GameExtractDir : Path.Combine(SelfTestDir, "GameFiles"), a.Game.Name));
-        var r = MoloMax.Core.IO.ModelImporter.Import(file, opt);
+        var r = a.Game != null ? ReadGameAsset(g, a.Game, opt) : MoloMax.Core.IO.ModelImporter.Import(a.File, opt);
         var sc = new Scene(); sc.Materials.Clear();
         for (int i = 0; i < r.Materials.Count; i++) { var m = r.Materials[i].Clone(); m.Id = i; sc.Materials.Add(m); }
         if (sc.Materials.Count == 0) sc.Materials.Add(MoloMax.Core.Gta.GtaMaterial.CreateDefault(0, "default", new Vector3(0.7f)));
