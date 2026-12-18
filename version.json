@@ -1,7 +1,7 @@
 {
-  "version": "2.2.10",
-  "setup": "https://github.com/molossen/polymorph/releases/download/v2.2.10/Polymorph-Setup-2.2.10.exe",
-  "size": 66041882,
-  "sha256": "43776b794a7c3d62394870938a83f415fbe13980e4c43fad30ee5bd0fe74fbda",
-  "notes": "- Create, rename and preview MLO Entity Sets. Assign selections, folders or GIMS Drawables and preview linked collisions.\r\n- Choose startup sets in Whole resource and verify compiled YTYP and YMAP data.\r\n- Collision Box now joins the selected collision group."
+  "version": "2.2.13",
+  "setup": "https://github.com/molossen/polymorph/releases/download/v2.2.13/Polymorph-Setup-2.2.13.exe",
+  "size": 66070984,
+  "sha256": "b831dc5e283857dd22b7dde52888224c10aa9590a71ba4213bd9c21c85f52610",
+  "notes": "- MAP now offers Replace Original and Create Copy for standalone static YDR models.\r\n- Reopening a MAP project keeps saved names without appending 001.\r\n- Includes the MLO workspace, live lighting, edge effects, Asset Browser fixes and vertex selection counts."
 }
