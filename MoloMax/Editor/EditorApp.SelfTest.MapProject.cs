@@ -133,6 +133,21 @@ public sealed partial class EditorApp
         var box = Scene.Add("engine_box", Primitives.Box(3, 3, 3), new Vector3(188, -927, 34)); box.Name = "engine_box"; MapAdopt(box);
         yield return Frames(60);
         yield return Shot("engine_2_edited");
+        foreach (var oi in interiors.Values.Where(i => i.Doc.Modified || SyncInterior(i, false)).Take(4))
+        {
+            var why = new List<string>();
+            foreach (var e in oi.Doc.Entities)
+            {
+                if (!oi.ObjOf.TryGetValue(e, out var id)) continue;
+                var o = Scene.Find(id);
+                if (o == null) { if (mapDeleted.Contains(id)) why.Add($"{e.DisplayName} deleted"); continue; }
+                if (o.Folder != oi.Folder) why.Add($"{o.Name} in folder {o.Folder}");
+                else if (!oi.Placed.TryGetValue(id, out var w)) why.Add($"{o.Name} never placed");
+                else if (Vector3.Distance(o.Position, w.P) > 1e-5f || MathF.Abs(MathF.Abs(Quaternion.Dot(o.Rotation, w.R)) - 1) > 1e-7f || o.Scale != w.S) why.Add($"{o.Name} moved {Vector3.Distance(o.Position, w.P)} turn {MathF.Abs(MathF.Abs(Quaternion.Dot(o.Rotation, w.R)) - 1)} scale {w.S}->{o.Scale}");
+            }
+            foreach (var o in Scene.Objects.Where(o => o.Folder == oi.Folder && o.Gta.MapArchetype != null && !intEntOf.ContainsKey(o.Id))) why.Add($"{o.Name} new in it");
+            Note($"{oi.Folder}: modified {oi.Doc.Modified}, {why.Count} reasons: {string.Join(" | ", why.Take(3))}");
+        }
         Expect(mapDocs.TryGetValue(map, out var live) && ReferenceEquals(live, de.Doc) && ChangedMapDocs().Contains(map), "still open and changed a second later");
         Note("interiors that count as changed: " + string.Join(", ", interiors.Values.Where(i => i.Doc.Modified || SyncInterior(i, false)).Select(i => i.Folder).Take(8)));
         var mmx = StPath("engine_project.mmx"); var dir = StPath("engine_res");
