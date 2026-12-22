@@ -8,7 +8,7 @@ namespace MoloMax.Editor;
 public sealed partial class EditorApp
 {
     /// <summary>Save a map project, close everything, open the .mmx again: the added model, the edited game map and the camera are back.</summary>
-    IEnumerable<object> MapProjectTest(string gtaFolder)
+    IEnumerable<object> MapProjectTest(string gtaFolder, bool engine)
     {
         Fresh();
         var old = (MapStream, Settings.MapEngine, Settings.GtaFolder, inApi);
@@ -24,7 +24,7 @@ public sealed partial class EditorApp
         try
         {
             inApi = true; // errors are reported, no window
-            MapStream = Settings.MapEngine = false;
+            Settings.MapEngine = engine; MapStream = engine; // with the engine: exactly what users have
 
             // 1. a stream folder opened before the game files: hashes, then names without touching anything
             var res = StPath("late_names"); Directory.CreateDirectory(Path.Combine(res, "stream"));
@@ -35,6 +35,12 @@ public sealed partial class EditorApp
             SetMapMode(true); CloseAll();
             yield return Until(() => game != null || gameError != null, 240);
             if (game == null) { Expect(false, "GTA load: " + gameError); yield break; }
+            if (engine)
+            {
+                Expect(MapEngineOn, $"the map engine is on ({MapEngineStatus})");
+                if (!MapEngineOn) yield break;
+                yield return Until(() => world != null && MapEngineReady, 600);
+            }
             OpenStreamFolder(res);
             var ent = mapDocs["late_names"].Entities.Single(); var obj = Scene.Find(objOf[ent]);
             // the state of a map read while the game was still loading: only the hash is known
@@ -93,11 +99,54 @@ public sealed partial class EditorApp
             File.Delete(gb.FilePath); CloseAll();
             OpenFile(mmx2); yield return Frames(3);
             Expect(status.Contains("not found"), "a map file that is gone is said: " + status);
+            if (engine) foreach (var x in EngineProject(CloseAll)) yield return x;
         }
         finally
         {
             CloseAll(); SetMapMode(false);
             (MapStream, Settings.MapEngine, Settings.GtaFolder, inApi) = old;
         }
+    }
+
+    /// <summary>With the map engine, by hand: click a prop of the city, delete it, save, start over, open the project: it is still gone on screen.</summary>
+    IEnumerable<object> EngineProject(Action closeAll)
+    {
+        closeAll();
+        var vp = Viewports[ActiveViewport]; var cam = vp.Camera; Maximized = true; cam.Ortho = false;
+        cam.Yaw = 2.2f + MathF.PI; cam.Pitch = 0.45f; cam.Distance = 60; cam.Target = new Vector3(188, -927, 30.7f);
+        yield return Until(() => MapEngineReady, 600);
+        yield return Frames(400);
+        var mid = new Vector2(vp.X + vp.W / 2, vp.Y + vp.H / 2);
+        yield return Shot("engine_1_before");
+        Expect(MapEngineClick(vp, mid), "a model of the city is clicked: " + MapEngineLastPick);
+        yield return Until(() => Selected.Count > 0, 120);
+        yield return Frames(30);
+        var sel = Current; Expect(sel != null && entOf.ContainsKey(sel.Id), "it is selected: " + sel?.Name);
+        if (sel == null || !entOf.TryGetValue(sel.Id, out var de)) yield break;
+        string map = de.Doc.Name, prop = sel.Name; var at = sel.Position; int count = de.Doc.Entities.Count;
+        DeleteSelection();
+        var box = Scene.Add("engine_box", Primitives.Box(3, 3, 3), new Vector3(188, -927, 34)); box.Name = "engine_box"; MapAdopt(box);
+        yield return Frames(60);
+        yield return Shot("engine_2_edited");
+        var mmx = StPath("engine_project.mmx"); var dir = StPath("engine_res");
+        Expect(SaveMapWork(false, mmx, dir), status);
+        closeAll(); SetMapMode(false); yield return Frames(30);
+        OpenFile(mmx);
+        yield return Until(() => MapMode && MapEngineOn && MapEngineReady, 120);
+        yield return Frames(400);
+        Expect(MapEngineOn && MapEngineError == null, $"the project opens with the map engine on ({MapEngineStatus}) {MapEngineError}");
+        Expect(mapDocs.TryGetValue(map, out var back) && back.FilePath != null && back.Entities.Count == count - 1 && !back.Entities.Any(e => e.Archetype == prop && Vector3.Distance(e.Position, at) < 0.01f),
+            $"{map}: {prop} is still removed ({count} -> {back?.Entities.Count})");
+#if MAP_ENGINE
+        Expect(engineHiddenNames.Contains(map), "the engine does not draw the game's version of that map under mine");
+#endif
+        Expect(Scene.Objects.Count(o => MapEditable(o) && o.Name == "engine_box") == 1, "my model is back, once");
+        yield return Shot("engine_3_reopened");
+        // fly away and come back: my version stays
+        var c2 = Viewports[ActiveViewport].Camera; var home = c2.Target;
+        c2.Target = home + new Vector3(2500, 1500, 60); yield return Frames(240);
+        c2.Target = home; yield return Frames(240);
+        Expect(mapDocs.TryGetValue(map, out back) && back.Entities.Count == count - 1, "flying away and back keeps my version of the map");
+        yield return Shot("engine_4_back");
     }
 }

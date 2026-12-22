@@ -174,7 +174,10 @@ public sealed partial class EditorApp
         if ((Environment.GetEnvironmentVariable("POLYMORPH_ST_ONLY") ?? "").Contains("MAP REPLACE"))
             T("MAP REPLACE: stable names, game YDR and copy", () => MapReplacementTest(gtaFolder));
         if ((Environment.GetEnvironmentVariable("POLYMORPH_ST_ONLY") ?? "").Contains("MAP PROJECT"))
-            T("MAP PROJECT: a saved project opens again with its maps", () => MapProjectTest(gtaFolder));
+        {
+            T("MAP PROJECT: a saved project opens again with its maps (map engine on)", () => MapProjectTest(gtaFolder, true));
+            T("MAP PROJECT: the same on Polymorph's own map path", () => MapProjectTest(gtaFolder, false));
+        }
         T("MLO LIVE: selected tube and sign glow", MloLiveTest);
         T("EDGE DECALS: Normal Only and Wear", EdgeDecalsTest);
         T("ASSETS DOCK: the Asset Browser docks at the bottom and the views make room", AssetsDockTest);
