@@ -60,12 +60,12 @@ public sealed partial class EditorApp
             var gone = Scene.Find(objOf[doc.Entities.Single(e => e.Archetype == bin)]);
             SelectOnly(gone); DeleteSelection(); yield return Frames(2);
             doc.Add(tree, new Vector3(8, 0, 30), Quaternion.Identity, Vector3.One); SpawnEntity(doc, doc.Entities.Last());
-            var box = Scene.Add("my_box", Primitives.Box(1, 1, 1), new Vector3(0, 6, 30)); MapAdopt(box);
+            var box = Scene.Add("my_box", Primitives.Box(1, 1, 1), new Vector3(0, 6, 30)); box.Name = "my_box"; MapAdopt(box);
             var cam = Viewports[ActiveViewport].Camera; cam.Target = new Vector3(1, 2, 31); cam.Distance = 42;
             var mmx = StPath("project.mmx");
             for (int round = 1; round <= 3; round++)
             {
-                Expect(SaveMapWork(false, mmx), $"save {round}: {status}");
+                Expect(SaveMapWork(false, mmx) && status.Contains("file(s) saved"), $"save {round}: {status}");
                 CloseAll(); SetMapMode(false); yield return Frames(3);
                 OpenFile(mmx); yield return Frames(6); // from MODEL mode, like after starting Polymorph
                 Expect(MapMode && Props("project_map").SequenceEqual(new[] { bench, tree }.OrderBy(x => x)), $"open {round}: the edited map is back ({string.Join(", ", Props("project_map"))})");

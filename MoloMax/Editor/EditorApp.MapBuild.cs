@@ -143,7 +143,7 @@ public sealed partial class EditorApp
             Dirty = true; SetStatus($"MMX saved. {mapMsg}"); return false;
         }
         Dirty = false;
-        SetStatus($"Saved {Path.GetFileName(path)} ({objs} objects modeled on the map)" + (n > 0 ? " · " + mapMsg : ""));
+        SetStatus($"Saved {Path.GetFileName(path)} ({objs} objects modeled on the map)" + (n > 0 || mapMsg.StartsWith("Map save:") ? " · " + mapMsg : "")); // a part that was not written is always said
         return true;
     }
 
@@ -361,6 +361,7 @@ public sealed partial class EditorApp
             if (Directory.Exists(buildDir))
             {
                 var aside = Path.Combine(dir, "_polymorph_backup", "build_" + DateTime.Now.ToString("yyyyMMdd_HHmmss"));
+                for (int i = 2; Directory.Exists(aside); i++) aside = Path.Combine(dir, "_polymorph_backup", $"build_{DateTime.Now:yyyyMMdd_HHmmss}_{i}"); // two saves in the same second
                 Directory.CreateDirectory(Path.GetDirectoryName(aside));
                 Directory.Move(buildDir, aside);
             }
