@@ -189,6 +189,7 @@ public sealed partial class EditorApp
                 catch (Exception e) { worldStatus = "Map index failed: " + e.Message; }
             });
         }
+        NameMapEntities();
         PumpMapLoad(); Prof("map load");
         PumpWorldEntities(); TrimWorldModels();
         renderer.Textures.Trim(MapTextureBudget());
@@ -211,6 +212,31 @@ public sealed partial class EditorApp
         Prof("map stream");
         if (++mapCullTick % 15 == 0) UpdateMapCull();
     }
+
+    MoloMax.Core.Gta.Game.GameFiles namedWith;
+
+    /// <summary>Maps opened before the game files were ready only had the hashes of the game's props: they get their names once, when the game is loaded.</summary>
+    void NameMapEntities()
+    {
+        if (game == null || ReferenceEquals(namedWith, game)) return;
+        namedWith = game;
+        string NameOf(uint h) { var n = StreamName(h) ?? game.NameOf(h); return string.IsNullOrEmpty(n) ? null : n.ToLowerInvariant(); }
+        void Show(SceneObject o, uint h, string n)
+        {
+            if (o == null || !string.Equals(o.Gta.MapArchetype, h.ToString("X8"), StringComparison.OrdinalIgnoreCase)) return;
+            o.Gta.MapArchetype = n; o.Name = o.Name.Replace($"0x{h:X8}", n);
+        }
+        var byId = SceneById();
+        foreach (var d in mapDocs.Values)
+            foreach (var e in d.Entities)
+                if (e.Archetype == null && NameOf(e.ArchetypeHash) is { } n) { e.Archetype = n; if (objOf.TryGetValue(e, out var id)) Show(byId.GetValueOrDefault(id), e.ArchetypeHash, n); }
+        foreach (var (id, (_, e)) in intEntOf)
+            if (e.Archetype == null && NameOf(e.ArchetypeHash) is { } n) { e.Archetype = n; Show(byId.GetValueOrDefault(id), e.ArchetypeHash, n); }
+    }
+
+    /// <summary>A map object whose model has no known name carries its hash as text (a copy of such a prop too).</summary>
+    static uint? RawArchetype(SceneObject o) =>
+        o.Gta.MapArchetype is { Length: 8 } a && string.Equals(o.InstanceKey, "map:" + a, StringComparison.OrdinalIgnoreCase) && uint.TryParse(a, System.Globalization.NumberStyles.HexNumber, null, out var h) ? h : null;
 
     /// <summary>A streamed map is view only (not in the Scene Explorer) until it is opened by hand, edited, or one of its models picked.</summary>
     bool IsViewOnlyMap(string folder) =>
@@ -288,7 +314,7 @@ public sealed partial class EditorApp
             if (o.Folder != doc.Name) { res.Add(doc.Name); if (o.Folder != null && mapDocs.ContainsKey(o.Folder)) res.Add(o.Folder); continue; }
             var sc = new Vector3(o.Scale.X, o.Scale.X, o.Scale.Z);
             bool moved = Vector3.DistanceSquared(o.Position, e.Position) > 1e-8f || MathF.Abs(MathF.Abs(Quaternion.Dot(o.Rotation, e.Rotation)) - 1) > 1e-6f || Vector3.DistanceSquared(sc, e.Scale) > 1e-8f;
-            bool renamed = o.Gta.MapArchetype != null && !string.Equals(o.Gta.MapArchetype, e.Archetype ?? e.ArchetypeHash.ToString("X8"), StringComparison.OrdinalIgnoreCase);
+            bool renamed = o.Gta.MapArchetype != null && !MapDocument.SameArchetype(o.Gta.MapArchetype, e.Archetype, e.ArchetypeHash);
             if (moved || renamed) res.Add(doc.Name);
         }
         // objects new to a map folder (placed props)
@@ -344,6 +370,7 @@ public sealed partial class EditorApp
         if (mapLoadTask == null || !mapLoadTask.IsCompleted) return;
         var (info, doc, err) = mapLoadTask.Result; mapLoadTask = null;
         if (doc == null) { SetStatus($"{info.Name}: {err}"); mapDocs[info.Name] = MapDocument.New(info.Name); return; } // remember the failure: no retry loop
+        if (mapDocs.TryGetValue(doc.Name, out var mine) && mine.FilePath != null) return; // your file of that name was opened meanwhile: the game's version never replaces it
         AddMapDoc(doc);
         UpdateBackdropHidden();
     }
@@ -383,6 +410,7 @@ public sealed partial class EditorApp
 
     void UnloadMapDoc(MapDocument d)
     {
+        CloseInteriorsOf(d);
         var ids = new HashSet<int>(d.Entities.Where(objOf.ContainsKey).Select(e => objOf[e]));
         Scene.Objects.RemoveAll(o => ids.Contains(o.Id) || (o.Folder == d.Name && !entOf.ContainsKey(o.Id) && o.Gta.MapArchetype != null));
         foreach (var id in ids) { entOf.Remove(id); Selected.Remove(id); }
@@ -835,7 +863,7 @@ public sealed partial class EditorApp
             if (o.Folder != d.Name) continue; // moved to another ymap: handled from there
             var sc = new Vector3(o.Scale.X, o.Scale.X, o.Scale.Z);
             bool moved = Vector3.DistanceSquared(o.Position, e.Position) > 1e-8f || MathF.Abs(MathF.Abs(Quaternion.Dot(o.Rotation, e.Rotation)) - 1) > 1e-6f || Vector3.DistanceSquared(sc, e.Scale) > 1e-8f;
-            bool renamed = o.Gta.MapArchetype != null && !string.Equals(o.Gta.MapArchetype, e.Archetype ?? e.ArchetypeHash.ToString("X8"), StringComparison.OrdinalIgnoreCase);
+            bool renamed = o.Gta.MapArchetype != null && !MapDocument.SameArchetype(o.Gta.MapArchetype, e.Archetype, e.ArchetypeHash);
             if (moved || renamed)
             {
                 changed = true;
@@ -865,6 +893,7 @@ public sealed partial class EditorApp
             if (apply)
             {
                 var e = d.Add(o.Gta.MapArchetype, o.Position, o.Rotation, new Vector3(o.Scale.X, o.Scale.X, o.Scale.Z), 200);
+                if (RawArchetype(o) is { } raw) { e.ArchetypeHash = raw; e.Archetype = null; } // the text is the hash itself, not a name to hash again
                 entOf[o.Id] = (d, e); objOf[e] = o.Id;
             }
         }
@@ -906,7 +935,7 @@ public sealed partial class EditorApp
                 var target = dirOverride == null && d.FilePath != null && File.Exists(d.FilePath) ? d.FilePath : Path.Combine(stream, d.Name + ".ymap");
                 Directory.CreateDirectory(Path.GetDirectoryName(target));
                 File.WriteAllBytes(target, bytes);
-                d.FilePath = target;
+                d.FilePath = target; mapPinned.Add(d.Name); // yours now: never dropped for the game's version when the camera leaves
                 n++;
             }
             catch (Exception e) { errors.Add($"{d.Name}: {e.Message}"); }

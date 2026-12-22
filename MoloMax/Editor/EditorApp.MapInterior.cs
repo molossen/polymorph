@@ -170,6 +170,17 @@ public sealed partial class EditorApp
     }
 
     /// <summary>Brings an open interior in line with the scene (world placement back to interior space).</summary>
+    /// <summary>Same rotation (q and -q are one). Not by the dot product: its rounding (1.2e-7) alone made untouched props count as
+    /// turned, and every open garage or shop was written into the resource on save.</summary>
+    static bool SameTurn(Quaternion a, Quaternion b) => MathF.Min((a - b).LengthSquared(), (a + b).LengthSquared()) < 1e-10f;
+
+    /// <summary>The untouched interiors of maps that leave go with them (their instance is gone: they stayed open, twice once the map came back).</summary>
+    void CloseInteriorsOf(MapDocument d)
+    {
+        foreach (var oi in interiors.Values.Where(i => entOf.TryGetValue(i.InstanceId, out var src) && src.Doc == d).ToList())
+            if (!oi.Doc.Modified && !SyncInterior(oi, apply: false)) CloseInterior(oi);
+    }
+
     bool SyncInterior(OpenInterior oi, bool apply) => SyncInterior(oi, apply, SceneById());
 
     /// <summary>The scene's objects by id, built in one pass. Scene.Find rebuilds its index on every id it misses, and an open
@@ -205,7 +216,7 @@ public sealed partial class EditorApp
             }
             // moved, turned or scaled since it was placed (compared in world space, where it was put: no round trip)
             bool moved = !oi.Placed.TryGetValue(id, out var was)
-                || Vector3.DistanceSquared(o.Position, was.P) > 1e-10f || MathF.Abs(MathF.Abs(Quaternion.Dot(o.Rotation, was.R)) - 1) > 1e-7f
+                || Vector3.DistanceSquared(o.Position, was.P) > 1e-10f || !SameTurn(o.Rotation, was.R)
                 || Vector3.DistanceSquared(o.Scale, was.S) > 1e-10f;
             if (moved)
             {
@@ -234,6 +245,7 @@ public sealed partial class EditorApp
             {
                 if (entOf.TryGetValue(o.Id, out var de)) { de.Doc.Remove(de.Ent); objOf.Remove(de.Ent); entOf.Remove(o.Id); } // came from a .ymap
                 var e = oi.Doc.Add(o.Gta.MapArchetype, Vector3.Transform(o.Position - oi.Pos, inv), Quaternion.Normalize(inv * o.Rotation), new Vector3(o.Scale.X, o.Scale.X, o.Scale.Z));
+                if (RawArchetype(o) is { } raw) { e.ArchetypeHash = raw; e.Archetype = null; }
                 intEntOf[o.Id] = (oi, e); oi.ObjOf[e] = o.Id; oi.Placed[o.Id] = (o.Position, o.Rotation, o.Scale);
             }
         }

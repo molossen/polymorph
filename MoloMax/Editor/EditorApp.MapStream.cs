@@ -84,7 +84,9 @@ public sealed partial class EditorApp
         SetStatus($"Opening {files.Count} model(s) of {Path.GetFileName(dir.TrimEnd('\\', '/'))}...");
     }
 
-    public void OpenStreamFolder(string dir)
+    bool streamSkipBuild; // the open project holds the models of stream/build itself
+
+    public void OpenStreamFolder(string dir, bool skipBuild = false)
     {
         if (!Directory.Exists(dir)) { SetStatus("Folder not found: " + dir); return; }
         // the resource folder itself (fxmanifest.lua next to "stream"): its stream folder
@@ -94,7 +96,8 @@ public sealed partial class EditorApp
         try { sf = StreamFolder.Read(dir); }
         catch (Exception e) { SetStatus("Could not read the folder: " + e.Message); return; }
         if (stream != null) CloseStreamFolder();
-        stream = sf;
+        if (skipBuild) sf.Ymaps.RemoveAll(IsBuildFile);
+        stream = sf; streamSkipBuild = skipBuild;
         // models of the folder: forget what was read for these names (the folder's own files are used now)
         foreach (var h in sf.Models.Keys.Concat(sf.DictionaryOf.Keys))
             if (archSlots.Remove(h)) mapSlotOf.Remove("map:" + h.ToString("X8"));
@@ -195,7 +198,7 @@ public sealed partial class EditorApp
         Ui.Heading("Stream folder: " + Path.GetFileName(stream.Folder.TrimEnd('\\', '/')));
         if (ImGui.IsItemHovered()) ImGui.SetTooltip(stream.Folder);
         Ui.TextDisabled($"{stream.Ymaps.Count} .ymap · {stream.Ytyps.Count} .ytyp · {stream.Interiors.Count} interior(s) · {stream.Models.Count + stream.Dictionaries.Count} models");
-        if (ImGui.Button(MoloMax.L.TL("Reload##sf"), new Vector2(w2, 0))) { var f = stream.Folder; CloseStreamFolder(); OpenStreamFolder(f); }
+        if (ImGui.Button(MoloMax.L.TL("Reload##sf"), new Vector2(w2, 0))) { var f = stream.Folder; CloseStreamFolder(); OpenStreamFolder(f, streamSkipBuild); }
         Theme.Tip("Reads the folder again (unsaved changes in it are lost).");
         ImGui.SameLine(0, 4);
         if (ImGui.Button(MoloMax.L.TL("Close##sf"), new Vector2(w2, 0))) CloseStreamFolder();
