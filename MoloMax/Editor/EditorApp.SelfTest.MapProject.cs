@@ -18,7 +18,6 @@ public sealed partial class EditorApp
         void CloseAll()
         {
             ClearMapBuild();
-            foreach (var oi in interiors.Values.ToList()) CloseInterior(oi);
             if (stream != null) CloseStreamFolder();
             foreach (var d in mapDocs.Values.ToList()) UnloadMapDoc(d);
             MapWorkFile = null; mapActive = null; mapDeleted.Clear(); Dirty = false;
@@ -151,7 +150,10 @@ public sealed partial class EditorApp
         Expect(mapDocs.TryGetValue(map, out var live) && ReferenceEquals(live, de.Doc) && ChangedMapDocs().Contains(map), "still open and changed a second later");
         Note("interiors that count as changed: " + string.Join(", ", interiors.Values.Where(i => i.Doc.Modified || SyncInterior(i, false)).Select(i => i.Folder).Take(8)));
         var mmx = StPath("engine_project.mmx"); var dir = StPath("engine_res");
+        foreach (var oi in interiors.Values) Note($"open: {oi.Folder} auto {oi.Auto} instance there {Scene.Find(oi.InstanceId) != null} map {(entOf.TryGetValue(oi.InstanceId, out var sm) ? sm.Doc.Name : "none")}");
+        Note($"before save: docs {string.Join(", ", mapDocs.Values.Select(x => $"{x.Name} {x.Entities.Count} mod {x.Modified} pin {mapPinned.Contains(x.Name)} file {x.FilePath}"))} · deleted {mapDeleted.Count}");
         Expect(SaveMapWork(false, mmx, dir), status);
+        Note($"after save: docs {string.Join(", ", mapDocs.Values.Select(x => $"{x.Name} {x.Entities.Count} mod {x.Modified} file {x.FilePath}"))}");
         closeAll(); SetMapMode(false); yield return Frames(30);
         OpenFile(mmx);
         yield return Until(() => MapMode && MapEngineOn && MapEngineReady, 120);
