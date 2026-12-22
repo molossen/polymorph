@@ -276,6 +276,10 @@ public sealed class MapDocument
         return Cw.JenkHash.GenHash(name);
     }
 
+    /// <summary>Is this text (a name, or the 8 hex digits shown while the name was unknown) that archetype?</summary>
+    public static bool SameArchetype(string text, string name, uint hash) =>
+        string.Equals(text, name, StringComparison.OrdinalIgnoreCase) || string.Equals(text, hash.ToString("X8"), StringComparison.OrdinalIgnoreCase);
+
     static uint NewGuid(string name, Vector3 p) => Cw.JenkHash.GenHash($"{name}_{p.X:0.00}_{p.Y:0.00}_{p.Z:0.00}_{Environment.TickCount64}");
 
     /// <summary>

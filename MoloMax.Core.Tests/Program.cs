@@ -271,6 +271,7 @@ void Check(string name, Func<bool> test)
     catch (Exception e) { fail++; Console.WriteLine($"  FAIL {name}: {e.GetType().Name} {e.Message}"); }
 }
 Regression224.Run(Check);
+MapProjectTests.Run(Check);
 TimecycleInstallerTests.Run(Check);
 Check("cached category masks agree with individual classification", () =>
 {

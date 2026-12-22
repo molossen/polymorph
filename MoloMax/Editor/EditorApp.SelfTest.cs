@@ -173,6 +173,8 @@ public sealed partial class EditorApp
         if ((Environment.GetEnvironmentVariable("POLYMORPH_ST_ONLY") ?? "").Contains("ASSET DROP")) T("ASSET DROP: docked, fast, floating and GTA", () => AssetDropTest(gtaFolder));
         if ((Environment.GetEnvironmentVariable("POLYMORPH_ST_ONLY") ?? "").Contains("MAP REPLACE"))
             T("MAP REPLACE: stable names, game YDR and copy", () => MapReplacementTest(gtaFolder));
+        if ((Environment.GetEnvironmentVariable("POLYMORPH_ST_ONLY") ?? "").Contains("MAP PROJECT"))
+            T("MAP PROJECT: a saved project opens again with its maps", () => MapProjectTest(gtaFolder));
         T("MLO LIVE: selected tube and sign glow", MloLiveTest);
         T("EDGE DECALS: Normal Only and Wear", EdgeDecalsTest);
         T("ASSETS DOCK: the Asset Browser docks at the bottom and the views make room", AssetsDockTest);

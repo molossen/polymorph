@@ -107,8 +107,9 @@ public sealed partial class EditorApp
     public bool SaveMapWork(bool saveAs, string pathOverride = null, string mapDir = null)
     {
         var path = pathOverride ?? MapWorkFile;
-        // nothing modeled on the map yet: Save only writes the map resource, no file window
-        if (pathOverride == null && !saveAs && path == null && !Scene.Objects.Any(MapEditable)) { SaveMaps(mapDir); Dirty = false; return true; }
+        // nothing modeled on the map yet: Save only writes the map resource, no file window. Game maps edited without a stream
+        // folder do ask for a .mmx: it is what opens them again
+        if (pathOverride == null && !saveAs && path == null && !Scene.Objects.Any(MapEditable) && (stream != null || ChangedMapDocs().Count == 0)) { SaveMaps(mapDir); Dirty = false; return true; }
         if (pathOverride == null && (saveAs || path == null))
         {
             var start = path ?? (CurrentFile != null && CurrentFile.EndsWith(".mmx", StringComparison.OrdinalIgnoreCase) ? CurrentFile : null);
@@ -117,23 +118,26 @@ public sealed partial class EditorApp
             if (ShowFileDialog(d) != DialogResult.OK) { Input.ReleaseAllKeys(); SetStatus("Save cancelled"); return false; }
             path = d.FileName; Input.ReleaseAllKeys();
         }
+        // the map first: the project file remembers where each .ymap was written
+        int n = 0; string mapMsg;
+        try { n = SaveMaps(mapDir); mapMsg = status; } catch (Exception e) { n = -1; mapMsg = "map resource not written: " + e.Message; }
         int objs;
         try
         {
             BakeAllPaint();
-            var work = MapWorkScene();
+            var work = MapWorkScene(BuiltCopies(mapDir, out bool buildInScene));
+            work.MapProject = CurrentMapProject(path, buildInScene);
             objs = work.Objects.Count;
             SceneIO.Save(work, path);
             MapWorkFile = path; AddRecent(path);
         }
         catch (Exception e)
         {
+            Dirty = true;
             if (inApi) throw;
             MessageBox.Show(form, "Could not save:\n" + e.Message, "Polymorph", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return false;
         }
-        int n = 0; string mapMsg;
-        try { n = SaveMaps(mapDir); mapMsg = status; } catch (Exception e) { n = -1; mapMsg = "map resource not written: " + e.Message; }
         if (n < 0)
         {
             Dirty = true; SetStatus($"MMX saved. {mapMsg}"); return false;
@@ -144,11 +148,12 @@ public sealed partial class EditorApp
     }
 
     /// <summary>A scene of its own with the objects modeled on the map (world positions kept) and only the materials they use.</summary>
-    Scene MapWorkScene()
+    Scene MapWorkScene(List<SceneObject> built = null)
     {
         // occluders and car spots shown by the map layers are the .ymap's own data (saved there): not copied into the .mmx,
         // they came back twice when it was opened again
         var objs = Scene.Objects.Where(o => MapEditable(o) && !occOf.ContainsKey(o.Id) && !genOf.ContainsKey(o.Id)).ToList();
+        if (built != null) objs.AddRange(built);
         var sc = new Scene(); sc.Materials.Clear(); sc.Folders.Clear();
         var used = new HashSet<int>(objs.SelectMany(o => o.Mesh.Faces.Select(f => f.MatId)));
         sc.Materials.AddRange(Scene.Materials.Where(m => used.Contains(m.Id) || m.Id == 0));
@@ -168,8 +173,71 @@ public sealed partial class EditorApp
         return sc;
     }
 
+    /// <summary>
+    /// The models of stream/build that are open as a map, as editable objects for the .mmx. <paramref name="complete"/>: the
+    /// build was written from this scene, so the .mmx holds all of it.
+    /// </summary>
+    List<SceneObject> BuiltCopies(string mapDir, out bool complete)
+    {
+        var dir = mapDir ?? (stream != null ? StreamResourceDir() : MapOutputDir());
+        var kept = BuiltEntities(Path.Combine(dir, "stream", "build"));
+        // same conditions as SaveMapBuild: otherwise it left the folder as it was, and the folder stays the only full copy
+        complete = MapBuildObjects().Count > 0 && !kept.Any(o => o.Mesh == null || o.Mesh.Faces.Count == 0 || ReferenceEquals(o.Mesh, GpuOnlyStub));
+        return complete ? kept.Select(BuiltCopy).ToList() : null;
+    }
+
+    static SceneObject BuiltCopy(SceneObject o)
+    {
+        var c = o.Clone(); c.Mesh = o.Mesh.Clone(); c.InstanceKey = null; c.Gta.MapArchetype = null; c.Gta.Role = GtaRole.Auto; c.Gta.PropCollision = GtaPropCollision.Mesh; c.Folder = MapBuildFolder;
+        return c;
+    }
+
+    static bool IsBuildFile(string f) => f != null && f.Replace('/', '\\').Contains("\\stream\\build\\", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The map files open now, for the project file.</summary>
+    MapProjectRef CurrentMapProject(string mmx, bool buildInScene)
+    {
+        var cam = Viewports[ActiveViewport].Camera;
+        return new MapProjectRef
+        {
+            StreamFolder = stream?.Folder,
+            Ymaps = mapDocs.Values.Where(d => d.FilePath != null && File.Exists(d.FilePath) && !IsBuildFile(d.FilePath) && !(stream != null && stream.Contains(d.FilePath)))
+                .Select(d => Path.GetFullPath(d.FilePath)).OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToList(),
+            BuildInScene = buildInScene, ActiveMap = mapActive, SavedIn = Path.GetDirectoryName(Path.GetFullPath(mmx)),
+            View = new[] { cam.Target.X, cam.Target.Y, cam.Target.Z, cam.Distance, cam.Yaw, cam.Pitch },
+        };
+    }
+
+    /// <summary>Opens the maps a project was saved with. Returns the ones that are not on the disk any more.</summary>
+    List<string> OpenProjectMaps(MapProjectRef p, string mmx)
+    {
+        var missing = new List<string>();
+        if (p.StreamFolder != null)
+        {
+            var dir = p.Resolve(p.StreamFolder, mmx);
+            if (dir == null) missing.Add(p.StreamFolder);
+            else if (stream == null || !string.Equals(Path.GetFullPath(stream.Folder), Path.GetFullPath(dir), StringComparison.OrdinalIgnoreCase)) OpenStreamFolder(dir, p.BuildInScene);
+        }
+        foreach (var y in p.Ymaps ?? new())
+        {
+            var f = p.Resolve(y, mmx);
+            if (f == null) { missing.Add(y); continue; }
+            if (mapDocs.Values.Any(d => d.FilePath != null && string.Equals(Path.GetFullPath(d.FilePath), Path.GetFullPath(f), StringComparison.OrdinalIgnoreCase))) continue;
+            OpenYmapFile(f);
+            if (!mapDocs.ContainsKey(Path.GetFileNameWithoutExtension(f))) missing.Add(f); // damaged file
+        }
+        if (p.ActiveMap != null && mapDocs.ContainsKey(p.ActiveMap)) mapActive = p.ActiveMap;
+        if (p.View is { Length: 6 } v && v.All(float.IsFinite))
+        {
+            var cam = Viewports[ActiveViewport].Camera;
+            if (cam.Ortho) { cam.Kind = ViewKind.Perspective; cam.Ortho = false; }
+            cam.Target = new Vector3(v[0], v[1], v[2]); cam.Distance = v[3]; cam.Yaw = v[4]; cam.Pitch = v[5];
+        }
+        return missing;
+    }
+
     /// <summary>File > Open in MAP mode: the objects of a .mmx come onto the map where they were saved (one undo step), editable.</summary>
-    public void OpenMapWork(string path)
+    public void OpenMapWork(string path, Scene loaded = null)
     {
         if (MapWorkFile != null && string.Equals(Path.GetFullPath(path), Path.GetFullPath(MapWorkFile), StringComparison.OrdinalIgnoreCase)
             && Scene.Objects.Any(MapEditable))
@@ -178,8 +246,10 @@ public sealed partial class EditorApp
             return;
         }
         Scene src;
-        try { src = SceneIO.Load(path); }
+        try { src = loaded ?? SceneIO.Load(path); }
         catch (Exception e) { if (inApi) throw; MessageBox.Show(form, "Could not open the scene:\n" + e.Message, "Polymorph", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+        // before the undo step: loading maps is not an edit
+        var missing = src.MapProject != null ? OpenProjectMaps(src.MapProject, path) : new List<string>();
         int added = 0;
         Do("Open " + Path.GetFileName(path), () =>
         {
@@ -218,7 +288,8 @@ public sealed partial class EditorApp
         renderer.Textures.SearchFolders.Add(Path.GetDirectoryName(Path.GetFullPath(path)));
         renderer.Textures.ClearResolveCache();
         Dirty = false;
-        SetStatus($"{Path.GetFileName(path)}: {added} objects put back on the map, editable (Ctrl+S saves them there again)");
+        SetStatus($"{Path.GetFileName(path)}: {added} objects put back on the map, editable (Ctrl+S saves them there again)"
+            + (missing.Count > 0 ? $" | {missing.Count} map file(s) not found: " + string.Join(", ", missing.Take(3).Select(Path.GetFileName)) : ""));
     }
 
     /// <summary>New object in MAP mode: in the build folder.</summary>
@@ -248,11 +319,7 @@ public sealed partial class EditorApp
             errors.Add("build: models of stream\\build are not loaded yet (zoom on them), the build was not written again");
             return 0;
         }
-        foreach (var o in kept)
-        {
-            var c = o.Clone(); c.Mesh = o.Mesh.Clone(); c.InstanceKey = null; c.Gta.MapArchetype = null; c.Gta.Role = GtaRole.Auto; c.Gta.PropCollision = GtaPropCollision.Mesh; c.Folder = MapBuildFolder;
-            objs.Add(c);
-        }
+        objs.AddRange(kept.Select(BuiltCopy));
         objs = objs.Select(o => { if (!o.Hidden) return o; var c = o.Clone(); c.Hidden = false; return c; }).ToList(); // a model hidden to work around it is still part of the map
         BakeAllPaint();
         // a small scene of its own, around an anchor (an MLO is placed by its origin; world-sized offsets inside it are avoided)

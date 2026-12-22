@@ -234,6 +234,7 @@ public sealed partial class EditorApp
             {
                 if (entOf.TryGetValue(o.Id, out var de)) { de.Doc.Remove(de.Ent); objOf.Remove(de.Ent); entOf.Remove(o.Id); } // came from a .ymap
                 var e = oi.Doc.Add(o.Gta.MapArchetype, Vector3.Transform(o.Position - oi.Pos, inv), Quaternion.Normalize(inv * o.Rotation), new Vector3(o.Scale.X, o.Scale.X, o.Scale.Z));
+                if (RawArchetype(o) is { } raw) { e.ArchetypeHash = raw; e.Archetype = null; }
                 intEntOf[o.Id] = (oi, e); oi.ObjOf[e] = o.Id; oi.Placed[o.Id] = (o.Position, o.Rotation, o.Scale);
             }
         }

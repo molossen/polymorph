@@ -34,7 +34,10 @@ public sealed partial class EditorApp
         if (MapMode) { OpenMapWork(path); return; }
         try
         {
-            Scene = SceneIO.Load(path);
+            var opened = SceneIO.Load(path);
+            // saved from MAP mode: opened there, with its maps (in MODEL mode only the added models would show)
+            if (opened.MapProject != null) { SetMapMode(true); OpenMapWork(path, opened); return; }
+            Scene = opened;
             lastAdd = null; ActiveId = -1;
             Undo.Clear(); Selected.Clear(); subSel.Clear(); Level = SubObject.Object;
             CurrentFile = path; Dirty = false; renderer.Invalidate(); edgeCache.Clear();

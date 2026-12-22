@@ -6,6 +6,7 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 
 | Version | Highlights |
 |---|---|
+| [2.2.14](#2214) | A saved MAP project opens again with its edited maps, stream folder and camera; prop names instead of hashes |
 | [2.2.13](#2213) | MAP preserves names on reopen and offers Replace Original or Create Copy for standalone YDRs |
 | [2.2.12](#2212) | MLO workspace, live neon and glow editing, edge effects and Asset Browser fixes |
 | [2.2.11](#2211) | Live vertex selection count in the viewport |
@@ -67,6 +68,14 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 | [1.0.0](#100) | First public release |
 
 ---
+
+## 2.2.14
+
+- **MAP projects** reopen as you left them: opening the `.mmx` brings back your models, the `.ymap` files you edited (removed, moved and added props), the stream folder and the camera. From MODEL mode too: a MAP project opens in MAP.
+- The `.mmx` remembers where the map files are, it does not contain them: keep the resource folder with it. Projects saved with an older version need one save with their maps open.
+- Game props show their names even when the stream folder was opened before the GTA files had finished loading (they stayed as hashes).
+- Copying a prop shown as a hash no longer writes a different, unknown model into the `.ymap`.
+- An edited game map is never replaced by the original when the camera moves away.
 
 ## 2.2.13
 

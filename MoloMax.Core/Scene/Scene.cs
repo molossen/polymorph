@@ -518,6 +518,8 @@ public sealed class Scene
     public GtaProjectSettings Gta = new();
     /// <summary>Keyframe animation: timeline range and the curves of each object / the camera.</summary>
     public MoloMax.Core.Anim.SceneAnim Anim = new();
+    /// <summary>MAP projects only: the map files that were open with the scene.</summary>
+    public MapProjectRef MapProject;
 
     // 3ds Max wire colours, picked in turn for new objects
     static readonly Vector3[] wires =
@@ -767,7 +769,7 @@ public sealed class Scene
             Materials = Materials.Select(m => m.Clone()).ToList(),
             Folders = Folders.ToList(),
             Plan = System.Text.Json.JsonSerializer.Deserialize<MoloMax.Core.Tools.RoomPlanData>(System.Text.Json.JsonSerializer.Serialize(Plan ?? new())),
-            Anim = (Anim ?? new()).Clone(),
+            Anim = (Anim ?? new()).Clone(), MapProject = MapProject?.Clone(),
         };
         s.PreviewOff.UnionWith(PreviewOff);
         return s;
