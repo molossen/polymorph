@@ -12,10 +12,13 @@ public sealed partial class EditorApp
     {
         Fresh();
         var old = (MapStream, Settings.MapEngine, Settings.GtaFolder, inApi);
+        Directory.CreateDirectory(StPath(engine ? "engine" : "own"));
         const string bench = "prop_bench_01a", bin = "prop_bin_01a", tree = "prop_cs_cardbox_01";
+        var part = engine ? "engine" : "own"; // each run in its own folders: a build left by the other one is a real map to open
         void CloseAll()
         {
             ClearMapBuild();
+            foreach (var oi in interiors.Values.ToList()) CloseInterior(oi);
             if (stream != null) CloseStreamFolder();
             foreach (var d in mapDocs.Values.ToList()) UnloadMapDoc(d);
             MapWorkFile = null; mapActive = null; mapDeleted.Clear(); Dirty = false;
@@ -27,7 +30,7 @@ public sealed partial class EditorApp
             Settings.MapEngine = engine; MapStream = engine; // with the engine: exactly what users have
 
             // 1. a stream folder opened before the game files: hashes, then names without touching anything
-            var res = StPath("late_names"); Directory.CreateDirectory(Path.Combine(res, "stream"));
+            var res = StPath(part, "late_names"); Directory.CreateDirectory(Path.Combine(res, "stream"));
             var src = MapDocument.New("late_names");
             src.Add(bench, new Vector3(0, 0, 30), Quaternion.Identity, Vector3.One);
             File.WriteAllBytes(Path.Combine(res, "stream", "late_names.ymap"), src.Save());
@@ -56,7 +59,7 @@ public sealed partial class EditorApp
             CloseAll();
 
             // 2. a stream folder edited: a prop removed, one added, a model made on the map
-            res = StPath("project_res"); Directory.CreateDirectory(Path.Combine(res, "stream"));
+            res = StPath(part, "project_res"); Directory.CreateDirectory(Path.Combine(res, "stream"));
             src = MapDocument.New("project_map");
             src.Add(bench, new Vector3(0, 0, 30), Quaternion.Identity, Vector3.One);
             src.Add(bin, new Vector3(4, 0, 30), Quaternion.Identity, Vector3.One);
@@ -68,7 +71,7 @@ public sealed partial class EditorApp
             doc.Add(tree, new Vector3(8, 0, 30), Quaternion.Identity, Vector3.One); SpawnEntity(doc, doc.Entities.Last());
             var box = Scene.Add("my_box", Primitives.Box(1, 1, 1), new Vector3(0, 6, 30)); box.Name = "my_box"; MapAdopt(box);
             var cam = Viewports[ActiveViewport].Camera; cam.Target = new Vector3(1, 2, 31); cam.Distance = 42;
-            var mmx = StPath("project.mmx");
+            var mmx = StPath(part, "project.mmx");
             for (int round = 1; round <= 3; round++)
             {
                 Expect(SaveMapWork(false, mmx) && status.Contains("file(s) saved"), $"save {round}: {status}");
@@ -90,7 +93,7 @@ public sealed partial class EditorApp
             int before = gd.Entities.Count;
             var kill = Scene.Find(objOf[gd.Entities.First(e => e.IsHd && objOf.ContainsKey(e) && e.NumChildren == 0)]);
             SelectOnly(kill); DeleteSelection(); yield return Frames(2);
-            var mmx2 = StPath("game_map.mmx"); var outDir = StPath("game_map_res");
+            var mmx2 = StPath(part, "game_map.mmx"); var outDir = StPath(part, "game_map_res");
             Expect(SaveMapWork(false, mmx2, outDir), "game map saved: " + status);
             CloseAll(); SetMapMode(false); yield return Frames(3);
             OpenFile(mmx2); yield return Frames(6);
@@ -124,10 +127,14 @@ public sealed partial class EditorApp
         var sel = Current; Expect(sel != null && entOf.ContainsKey(sel.Id), "it is selected: " + sel?.Name);
         if (sel == null || !entOf.TryGetValue(sel.Id, out var de)) yield break;
         string map = de.Doc.Name, prop = sel.Name; var at = sel.Position; int count = de.Doc.Entities.Count;
+        Expect(Selected.Count == 1 && Selected.Contains(sel.Id) && Level == SubObject.Object, $"only it is selected ({Selected.Count}, {Level})");
         DeleteSelection();
+        Expect(Scene.Find(sel.Id) == null && ChangedMapDocs().Contains(map), "deleted: its map is marked changed");
         var box = Scene.Add("engine_box", Primitives.Box(3, 3, 3), new Vector3(188, -927, 34)); box.Name = "engine_box"; MapAdopt(box);
         yield return Frames(60);
         yield return Shot("engine_2_edited");
+        Expect(mapDocs.TryGetValue(map, out var live) && ReferenceEquals(live, de.Doc) && ChangedMapDocs().Contains(map), "still open and changed a second later");
+        Note("interiors that count as changed: " + string.Join(", ", interiors.Values.Where(i => i.Doc.Modified || SyncInterior(i, false)).Select(i => i.Folder).Take(8)));
         var mmx = StPath("engine_project.mmx"); var dir = StPath("engine_res");
         Expect(SaveMapWork(false, mmx, dir), status);
         closeAll(); SetMapMode(false); yield return Frames(30);
