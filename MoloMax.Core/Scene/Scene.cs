@@ -597,28 +597,36 @@ public sealed class Scene
     HashSet<string> nameSet; Dictionary<string, int> nameHint; List<SceneObject> nameList; int nameCount;
 
     // id index: big maps hold thousands of objects and Find runs many times per frame
-    Dictionary<int, SceneObject> index; List<SceneObject> indexList; int indexCount = -1;
+    Dictionary<int, int> index; List<SceneObject> indexList; int indexCount = -1; // id -> place in the list
     public SceneObject Find(int id)
     {
         if (index == null || !ReferenceEquals(indexList, Objects) || indexCount != Objects.Count) RebuildIndex();
-        if (index.TryGetValue(id, out var o) && o.Id == id) return o;
+        SceneObject o = null;
+        if (index.TryGetValue(id, out var at))
+        {
+            // the place is checked: one object removed and another added leave the same count, the removed one was still found
+            if ((o = At(at, id)) != null) return o;
+            RebuildIndex();
+            return index.TryGetValue(id, out at) ? At(at, id) : null;
+        }
         // not there: an id that no longer exists is asked for many times per frame (a stale active object); the index
         // is rebuilt once for it, not on every call (that cost 20-40 ms per frame on big maps)
-        if (o == null && id == lastMissId && lastMissCount == Objects.Count && ReferenceEquals(lastMissList, Objects)) return null;
+        if (id == lastMissId && lastMissCount == Objects.Count && ReferenceEquals(lastMissList, Objects)) return null;
         // an id at or under the highest one indexed, with the same objects: not a new object, just not there. No rebuild:
         // an open map interior asks for hundreds of such ids (each rebuild walks the whole scene: 1 fps on a 48,000-object map)
-        if (o == null && id <= indexMaxId) return null;
+        if (id <= indexMaxId) return null;
         RebuildIndex(); // ids changed in place, or a new object since the last build
-        if (index.TryGetValue(id, out o)) return o;
+        if (index.TryGetValue(id, out at)) return At(at, id);
         lastMissId = id; lastMissCount = Objects.Count; lastMissList = Objects;
         return null;
     }
     int lastMissId = int.MinValue, lastMissCount = -1, indexMaxId = int.MinValue; List<SceneObject> lastMissList;
+    SceneObject At(int place, int id) => place < Objects.Count && Objects[place] is { } x && x.Id == id ? x : null;
     void RebuildIndex()
     {
-        index = new Dictionary<int, SceneObject>(Objects.Count);
+        index = new Dictionary<int, int>(Objects.Count);
         indexMaxId = int.MinValue;
-        foreach (var o in Objects) { index.TryAdd(o.Id, o); if (o.Id > indexMaxId) indexMaxId = o.Id; }
+        for (int i = 0; i < Objects.Count; i++) { var o = Objects[i]; index.TryAdd(o.Id, i); if (o.Id > indexMaxId) indexMaxId = o.Id; }
         indexList = Objects; indexCount = Objects.Count;
     }
 

@@ -75,6 +75,9 @@ Download the latest version from the [website](https://molossen.github.io/polymo
 - The `.mmx` remembers where the map files are, it does not contain them: keep the resource folder with it. Projects saved with an older version need one save with their maps open.
 - Game props show their names even when the stream folder was opened before the GTA files had finished loading (they stayed as hashes).
 - Copying a prop shown as a hash no longer writes a different, unknown model into the `.ymap`.
+- Saving no longer writes interiors you did not touch (garages, shops near the camera) into your resource.
+- An object removed and another added at the same moment (scripts, MCP): the removal is no longer lost on save.
+- Two saves within the same second both work, and a part of the map that could not be written is always shown.
 - An edited game map is never replaced by the original when the camera moves away.
 
 ## 2.2.13

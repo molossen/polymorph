@@ -35,6 +35,17 @@ static class MapProjectTests
                 return p.BuildInScene && p.ActiveMap == "my_edit" && p.View[5] == 6 && found.StartsWith(moved)
                     && back.Entities.Select(e => e.Archetype).OrderBy(x => x).SequenceEqual(new[] { "prop_bench_01a", "prop_tree_01" });
             });
+            check("One object removed and another added at once: the removed one is not found any more", () =>
+            {
+                var sc = new Scene();
+                var a = sc.Add("a", Primitives.Box(1, 1, 1), Vector3.Zero); var b = sc.Add("b", Primitives.Box(1, 1, 1), Vector3.Zero); var c = sc.Add("c", Primitives.Box(1, 1, 1), Vector3.Zero);
+                if (sc.Find(a.Id) != a || sc.Find(c.Id) != c) return false;
+                sc.RemoveObjects(o => o == a);
+                var d = sc.Add("d", Primitives.Box(1, 1, 1), Vector3.Zero);
+                if (sc.Find(a.Id) != null || sc.Find(b.Id) != b || sc.Find(c.Id) != c || sc.Find(d.Id) != d || sc.Find(9999) != null) return false;
+                sc.Objects.Reverse();
+                return sc.Find(b.Id) == b && sc.Find(d.Id) == d && sc.Find(a.Id) == null;
+            });
             check("Scenes without a map stay plain; a missing map file is reported as missing", () =>
             {
                 var f = Path.Combine(dir, "plain.mmx"); SceneIO.Save(new Scene(), f);

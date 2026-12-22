@@ -410,6 +410,7 @@ public sealed partial class EditorApp
 
     void UnloadMapDoc(MapDocument d)
     {
+        CloseInteriorsOf(d);
         var ids = new HashSet<int>(d.Entities.Where(objOf.ContainsKey).Select(e => objOf[e]));
         Scene.Objects.RemoveAll(o => ids.Contains(o.Id) || (o.Folder == d.Name && !entOf.ContainsKey(o.Id) && o.Gta.MapArchetype != null));
         foreach (var id in ids) { entOf.Remove(id); Selected.Remove(id); }

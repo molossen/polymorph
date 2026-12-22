@@ -18,7 +18,6 @@ public sealed partial class EditorApp
         void CloseAll()
         {
             ClearMapBuild();
-            foreach (var oi in interiors.Values.ToList()) CloseInterior(oi);
             if (stream != null) CloseStreamFolder();
             foreach (var d in mapDocs.Values.ToList()) UnloadMapDoc(d);
             MapWorkFile = null; mapActive = null; mapDeleted.Clear(); Dirty = false;
@@ -129,14 +128,17 @@ public sealed partial class EditorApp
         string map = de.Doc.Name, prop = sel.Name; var at = sel.Position; int count = de.Doc.Entities.Count;
         Expect(Selected.Count == 1 && Selected.Contains(sel.Id) && Level == SubObject.Object, $"only it is selected ({Selected.Count}, {Level})");
         DeleteSelection();
-        Expect(Scene.Find(sel.Id) == null && ChangedMapDocs().Contains(map), "deleted: its map is marked changed");
+        // added at once, before anything looks the removed object up: same number of objects as before
         var box = Scene.Add("engine_box", Primitives.Box(3, 3, 3), new Vector3(188, -927, 34)); box.Name = "engine_box"; MapAdopt(box);
+        Expect(Scene.Find(sel.Id) == null && ChangedMapDocs().Contains(map), "deleted: its map is marked changed");
         yield return Frames(60);
         yield return Shot("engine_2_edited");
         Expect(mapDocs.TryGetValue(map, out var live) && ReferenceEquals(live, de.Doc) && ChangedMapDocs().Contains(map), "still open and changed a second later");
-        Note("interiors that count as changed: " + string.Join(", ", interiors.Values.Where(i => i.Doc.Modified || SyncInterior(i, false)).Select(i => i.Folder).Take(8)));
+        var touched = interiors.Values.Where(i => i.Doc.Modified || SyncInterior(i, false)).Select(i => i.Folder).ToList();
+        Expect(interiors.Count > 0 && touched.Count == 0, $"{interiors.Count} interiors open around, none counts as changed {string.Join(", ", touched.Take(5))}");
         var mmx = StPath("engine_project.mmx"); var dir = StPath("engine_res");
         Expect(SaveMapWork(false, mmx, dir), status);
+        Expect(!Directory.GetFiles(Path.Combine(dir, "stream"), "*.ytyp", SearchOption.TopDirectoryOnly).Any(), "no game interior written that was not edited");
         closeAll(); SetMapMode(false); yield return Frames(30);
         OpenFile(mmx);
         yield return Until(() => MapMode && MapEngineOn && MapEngineReady, 120);
